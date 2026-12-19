@@ -187,7 +187,7 @@ function layoutIdeas() {
       !n.intentNote &&
       !n.focus?.length
     f.classList.toggle('unmarkedStroke', bareStroke && !(sel.length === 1 && sel[0] === n.id))
-    f.hidden = inlineEdit?.id === n.id || z * factor(n) < 0.15
+    f.hidden = (n.guide && (z < .52 || (n.type === 'picture' && !sel.includes(n.id)))) || inlineEdit?.id === n.id || z * factor(n) < 0.15
   }
   drawRegions()
 }

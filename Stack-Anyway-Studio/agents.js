@@ -76,6 +76,7 @@ const jobText = {
   delivery: '正在检查交付清单',
 }
 function welcomeCopy() {
+  if(guide.active()) return '可以先讲讲最近哪件事让你觉得麻烦。'
   if(isRobo())return ({main:'想先讨论什么情况下需要提醒你？',design:'完成任务时，RoboCam 应该怎么回应？',signal:'从桌面消息到双眼反馈，一起检查信号路径。',hardware:'想看看双眼灯板和镜头的位置吗？',firmware:'一起检查点阵映射和表情时长。',structure:'先看显示器夹具，还是镜头开口？',desktop:'任务连续完成时，状态条怎么更新？',delivery:'一起核对演示包和待实测项目。'})[activeRoom]
   return {
     desktop: '要在电脑上预览设备的反馈效果吗？',
@@ -279,7 +280,7 @@ function postTurn(m) {
         updateStack()
       }
     },
-    m.planId ? relayTiming.report : 2040,
+    m.guideTurn ? 780 : m.planId ? relayTiming.report : 2040,
   )
   if (m.planId) {
     startHandoff(plans[m.planId])

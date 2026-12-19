@@ -32,6 +32,7 @@ const stamp = () =>
     hour12: false,
   })
 function loadProject(id) {
+  guide.resetUI()
   desktopSpace.finish()
   closeIdeas()
   const p = library[id]
@@ -261,7 +262,7 @@ function go(next) {
   const blocked = lockedReason(next)
   if (blocked) return notify(blocked)
   const changed = stage !== next
-  if (changed) stopApprovalCue()
+  if (changed) { guide.resetUI(); stopApprovalCue() }
   if (changed) {
     closeIdeas()
     if (mode === 'lasso') mode = 'select'
@@ -305,6 +306,7 @@ function nav(next) {
   } else go(next)
 }
 function startDesign() {
+  if (guide.active()) return guide.next()
   if (stage !== 'canvas' || !hasIdea()) return
   if (!unlockedStage()) S.handoff = 'design'
   projectReach = Math.max(1, projectReach)
@@ -675,9 +677,10 @@ function chooseProject(id) {
   if (narrow.matches && chatVisible()) toggleAI()
   go('canvas')
   fit()
+  guide.opened()
 }
 function createProject(template) {
-  const data = template ? roboProject() : blankProject($('#newname').value.trim() || defaultProjectTitle)
+  const data = template ? guide.project(template) : blankProject($('#newname').value.trim() || defaultProjectTitle)
 
   const id = 'p' + uid++
   library[id] = { data, snaps: [], messages: [] }
@@ -757,6 +760,7 @@ function chat() {
 function ask(q) {
   if (!q) return chat()
   if (isWorking()) return notify(roles[getRole()] + '正在回复，请稍候')
+  if (guide.prompt(q)) return
   if (desktopRequest(q)) return
   const revising = inIteration() && stage !== 'ship' && wantsEdit(q)
   if (revising && !isRobo()) {
@@ -1029,6 +1033,7 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd) {
+  if (guide.command(cmd)) return
   const [c, id] = cmd.split(':'),
     i = +id
   if (ideasAction(c, id)) return

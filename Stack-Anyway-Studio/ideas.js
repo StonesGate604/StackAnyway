@@ -188,6 +188,7 @@ function updateAssistant(force = false, view = null) {
       updateJumpButton()
     })
   }
+  guide.sync()
   const badge = stage === 'canvas' ? ideaScope() : contextName()
   $('#ask').innerHTML =
     I(ix ? roleIcon[current] : 'Layers', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)

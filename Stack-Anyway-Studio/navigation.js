@@ -67,6 +67,7 @@ const unlockHint = [
   '在工程页记录验证通过后进入交付',
 ]
 function lockedReason(target) {
+  if (guide.active() && target==='design') return '由小栈整理构思，确认后进入设计'
   return stages.indexOf(target) > unlockedStage() ? unlockHint[stages.indexOf(target)] : ''
 }
 function syncNavigation(current, workspace) {

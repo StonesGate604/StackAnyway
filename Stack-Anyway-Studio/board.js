@@ -42,6 +42,7 @@ const handles = (n) =>
     )
     .join('')
 function drawNode(n) {
+  if (n.guide) {const guided=guide.draw(n); if (guided) return guided}
   const edit = bt('edit:' + n.id, 'MoreHorizontal', '编辑素材', 'icon', 18)
   const txt = `<p data-field="text">${esc(n.text || '')}</p>`
   switch (n.type) {

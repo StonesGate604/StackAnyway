@@ -1,0 +1,50 @@
+/* The guide sits over the existing board. Each image and note remains a native canvas object. */
+#guideBar:not([hidden]){position:absolute;z-index:15;right:16px;top:14px;background:var(--surface);display:flex;gap:3px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:4px 5px;box-shadow:var(--lift);color:var(--ink)}
+#guideBar button{display:flex;align-items:center;height:31px;border-radius:9px;padding:0 8px;gap:9px;font-size:13px}
+#guideBar button:hover,#guideWelcome button:hover{background:color-mix(in srgb,var(--ink) 10%,var(--surface))}
+#guideBar strong{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--secondary);font-variant-numeric:tabular-nums}
+#guideBar #guidePlay{background:#ffcf43;color:#191a1b}
+#guideWelcome{position:absolute;inset:15% 0;display:grid;align-content:center;justify-items:center;text-align:center;pointer-events:none;color:var(--ink)}
+#guideWelcome h2{font-size:26px;letter-spacing:-.8px;margin:23px 0 10px}
+#guideWelcome p{font-size:14px;color:var(--secondary);margin:0 auto 22px;line-height:1.7;max-width:90%}
+#board #guideWelcome button{position:relative;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:25px;font-size:13px}
+.guideDots{display:flex;gap:4px;align-items:center}
+.guideDots i{width:58px;height:62px;background:#a2cdff;transform:rotate(-14deg) translateY(6px);border-radius:7px;box-shadow:0 4px 8px #0001}
+.guideDots i+i{margin-left:-18px;transform:rotate(7deg);background:#ffdc75}
+.guideDots i:last-child{background:#aff2bc;transform:rotate(15deg) translateY(9px)}
+#guideTools{display:flex;align-items:center;justify-content:flex-end;gap:5px;width:100%;color:var(--secondary);font-size:12px}
+#guideTools>span{margin-right:auto}
+#guideTools .ideaChip{font-size:12px;padding:6px 9px}
+.guideList{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}
+.panel .guideList button.wide{margin:0;justify-content:flex-start;gap:7px;font-size:13px;text-align:left;padding:8px;line-height:1.45;min-height:48px;height:auto}
+.guideList small{opacity:.6}
+#world .guidedItem.simple{display:block;min-height:144px;padding:23px 24px 28px;border-radius:9px;box-shadow:0 4px 10px #0001,0 1px 0 #0001;color:#18202a}
+#world .guidedItem.simple small{display:block;font-size:15px;font-weight:600;line-height:1.5;color:#253341;opacity:.87;margin-bottom:14px}
+#world .guidedItem.simple p{font-size:23px;font-weight:600;text-align:left;letter-spacing:-.6px;line-height:1.5;overflow-wrap:anywhere}
+#world #n-origin p{font-size:21px;font-weight:500}
+#world .guidedItem.picture{padding:8px;border-radius:11px}
+#world .guidedItem.picture>img{max-height:none;object-fit:contain;background:#f5f5f5;border-radius:6px}
+#world .guidedItem.picture .row{margin:5px 4px 0;font-size:14px}
+#world .guidedItem.picture .row .icon{height:26px;width:26px}
+#world .guideHeading p{font-size:31px;letter-spacing:-.6px;color:var(--ink);font-weight:700}
+#world .guideHeading.notInAI{opacity:1;filter:none}
+#board.guideSmall :is(#flags,#edgeCaptions){visibility:hidden}
+#board [data-flag^=group]{display:none}
+#world .guideTest.simple{padding:30px;border-radius:24px}
+.trialDemo h3{font-size:29px;margin:8px 0 20px}
+.trialDemo>div{display:flex;align-items:center;justify-content:space-between;padding:15px 0;font-size:21px;border-top:1px solid #0002}
+.trialDemo b{color:#176346}.trialDemo b.running{color:#915c00}
+.trialDemo .trialEyes{background:#161a20;color:white;border-radius:15px;padding:16px;margin:16px 0;justify-content:start;gap:24px}
+.trialEyes span{font-weight:bold;color:#8fedff;font-size:30px}
+.trialEyes strong{font-size:19px}
+.trialDemo button{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;background:#ffcf43;border-radius:20px}
+@media(max-width:1050px){#guideBar span{display:none}}
+@media(max-width:450px){#guideBar:not([hidden]){right:5px;gap:0}#guideBar button{padding:0 4px;font-size:11px}}
+
+#board #world .guidedItem.picture .row .icon img{width:16px;height:16px;border-radius:0}
+#world .guidedItem p{text-wrap:pretty}
+#board #world .guidedItem.picture.notInAI:not(.selected){filter:grayscale(.85);opacity:.78}
+#world .guidedItem.simple p{font-size:22px}
+#board #world #n-group0.paired{visibility:hidden}
+#board #world #n-group0.paired.selected{visibility:visible}
+#board .guideSmall #guideWelcome{display:none}

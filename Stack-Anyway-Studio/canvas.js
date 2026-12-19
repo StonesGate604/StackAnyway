@@ -178,7 +178,7 @@ function refresh() {
   $('#redo').disabled = !future.length
   $('#project span').textContent = S.title
   $('#project').title = S.title + ' · 项目设置'
-  $('#empty').hidden = !!S.nodes.length
+  $('#empty').hidden = !!S.nodes.length || guide.active()
   $('.refs').innerHTML = (stage === 'canvas' ? sel.filter((k) => by(k) && included(by(k))) : [])
     .filter(by)
     .map((id) => btn('unref:' + id, esc(by(id).title.slice(0, 14)) + I('X', 13), ''))
@@ -377,7 +377,7 @@ function render() {
         '" id="n-' +
         n.id +
         '" class="node ' +
-        n.type +
+        n.type + (n.guide ? ' guidedItem' : '') +
         (n.simple ? ' simple' : '') +
         (n.form ? ' ' + n.form : '') +
         '" style="--scale:' +
@@ -397,8 +397,9 @@ function render() {
       )
     })
     .join('')
+  guide.decorate()
   mountModels()
-  $$('.picture img').forEach((k) => (k.onload = wire))
+  $$('.picture:not(.guidedItem) img').forEach((k) => (k.onload = wire))
   wire()
   refresh()
   layout()
@@ -412,6 +413,7 @@ function layout() {
   $('#ratio').textContent = Math.round(100 * z) + '%'
   world.style.setProperty('--iz', 1 / z)
   layoutIdeas()
+  guide.density()
   updateMenu()
 }
 function adapt() {
