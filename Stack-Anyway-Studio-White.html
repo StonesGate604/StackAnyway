@@ -23170,8 +23170,7 @@ const prd = (() => {
     if (!entry(chosen)) chosen = d.rows[0].id
     if (entering && !pending()) arrival = true
     if (generating()) {
-      previousRoom = 'design'
-      roleOverride = 0
+      roleOverride = null
       beat = 0
       space = 'book'
       paperTop = 0
@@ -23749,54 +23748,53 @@ const prd = (() => {
     const root = $('.pvRoot')
     if (!chatVisible() && !narrow.matches) openAI()
     const fast = reducedMotion.matches || !chatVisible()
-    if (activeRoom !== 'main') {
-      roleOverride = 0
+    if (activeRoom !== 'design') {
+      roleOverride = null
       syncChrome()
     }
     $('#assistant').classList.add('vxPassing')
-    const peek = $('#agentBack .peekText')
-    if (peek) peek.textContent = '等待接收构思'
+    $('#agentBack').inert = true
     $('#phases [data-c=design]').classList.add('agentRunning')
     startHandoff({ source: 'main', recipient: 'design', id: 'prd-intro' })
     introRun = handoff
     const settle = 360
-    const { swap } = relayTiming
     const received = relayTiming.peek + relayTiming.letter
     const fold = received + 500
+
+    // Keep the designer in front. Only the envelope crosses between sheets.
+    const reveal = (step) => {
+      if (!root.isConnected) return
+      beat = step
+      sync()
+      if (!fast) {
+        thread.lastElementChild?.animate(
+          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 280, easing: 'ease-out' },
+        )
+      }
+      stageTimer = setTimeout(() => {
+        if (!root.isConnected) return
+        if (step === 1) reveal(2)
+        else finish()
+      }, fast ? 180 : step === 1 ? 700 : 1580)
+    }
     if (introRun && !fast) {
       const run = introRun
       afterBeat(run, settle, () => {
-        const sender = unfurl(run, false, 0, fold)
-        const receiver = unfurl(run, true, 65, fold + 115)
+        const sender = unfurl(run, true, 0, fold)
+        const receiver = unfurl(run, false, 65, fold + 115)
         if (!sender || !receiver) return
         exchangeLetter(run, sender, receiver, '#ffffff', 'design')
-        afterBeat(run, received, () => {
-          const status = $('#agentBack .peekText')
-          if (status) status.textContent = '已收到构思'
-        })
       })
     }
-    // Allow both corners to settle before the two sheets trade places.
-    stageTimer = setTimeout(
-      () => {
-        if (!root.isConnected) return
-        beat = 1
-        if (activeRoom === 'main') exchangeSheets(null, true)
-        else updateAssistant(true)
-        stageTimer = setTimeout(
-          () => {
-            if (root.isConnected) finish()
-          },
-          fast ? 260 : swap + 420,
-        )
-      },
-      fast ? 360 : settle + fold + 630,
-    )
+    // The transcript still advances if resizing or switching tabs stops the flight.
+    stageTimer = setTimeout(() => reveal(1), fast ? 200 : settle + received + 70)
   }
   function stopIntro() {
     clearTimeout(stageTimer)
     if (introRun && handoff === introRun) stopHandoff()
     introRun = null
+    $('#agentBack').inert = false
     $('#assistant').classList.remove('vxPassing')
   }
   function finish(skip = false) {
@@ -24242,11 +24240,14 @@ const prd = (() => {
     if (!active() || !doc()) return
     if (generating()) {
       const peek = $('#agentBack .peekText')
-      if (peek) peek.textContent = beat ? '已交接构思' : '等待接收构思'
+      if (peek) peek.textContent = beat ? '已交接构思' : '正在发送构思'
       thread.classList.remove('greeting')
-      thread.innerHTML = beat
-        ? receipt() + response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1)
-        : response('我会把确认过的目标和参考范围交给设计师。', '', 0)
+      if (!beat) thread.replaceChildren()
+      else {
+        if (!thread.querySelector('.vxReceipt')) thread.innerHTML = receipt()
+        if (beat === 2 && !thread.querySelector('.reply'))
+          thread.insertAdjacentHTML('beforeend', response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1))
+      }
       $('#prompts').innerHTML = beat ? '<small>设计师正在整理构思…</small>' : '<small>小栈正在交接构思…</small>'
       promptBox.disabled = true
       composer()
