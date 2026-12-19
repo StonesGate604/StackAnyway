@@ -1,0 +1,133 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stack Anyway · 产品工作台</title><link rel="stylesheet" href="canvas.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="ideas.css"><link rel="stylesheet" href="chrome.css"><link rel="stylesheet" href="phase-theme.css"><link rel="stylesheet" href="ideation.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="references.css"><link rel="stylesheet" href="agents.css"><link rel="stylesheet" href="portraits.css"><link rel="stylesheet" href="collaboration.css"><link rel="stylesheet" href="relay.css"><link rel="stylesheet" href="desktop-space.css"><link rel="stylesheet" href="robocam.css"></head>
+<body data-phase="canvas"><header>
+<script src="appearance.js"></script>
+<div class="appBar" role="group" aria-label="应用菜单">
+  <img src="assets/stack-anyway.svg" alt="Stack Anyway" class="wordmark">
+  <i class="sep"></i>
+  <button class="menuLabel" data-menu="file" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu">文件</button>
+  <button class="menuLabel" data-menu="edit" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu">编辑</button>
+  <div class="appearance" role="group" aria-label="软件外观">
+    <button type="button" data-theme-option="light" title="切换到浅色模式" aria-label="浅色模式"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.25"/><path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.5 4.5l1.8 1.8m11.4 11.4 1.8 1.8m0-15-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg><span>浅色</span></button>
+    <button type="button" data-theme-option="dark" title="切换到深色模式" aria-label="深色模式"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true"><path d="M21.2 14.5A9.5 9.5 0 0 1 9.5 2.8a9.5 9.5 0 1 0 11.7 11.7Z"/></svg><span>深色</span></button>
+  </div>
+</div>
+<div class="left">
+  <button class="icon" id="back" data-c="projects" title="返回我的项目" aria-label="返回我的项目" data-i="ArrowLeft"></button>
+  <button id="project" data-c="project" title="项目设置"><span>未命名项目</span><i data-i="ChevronDown"></i></button>
+  <div id="cloud" title="本地自动保存"></div>
+</div>
+<nav id="phases" aria-label="项目阶段"></nav>
+<div class="right">
+<button id="avatar" data-menu="profile" title="个人菜单" aria-label="个人菜单" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu">
+  <span class="portrait">
+  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none">
+    <circle cx="20" cy="20" r="20" fill="#9dcfff"/>
+    <path d="M4 42Q5 31 16 29L25 29Q34 30 36 42Z" fill="#fb6039"/>
+    <path d="M14 30Q20 37 26 30" stroke="#fff7e8" stroke-width="2.6"/>
+    <path d="M16 23V30Q20 34 24 30L24 24Z" fill="#ffbe8f"/>
+    <path d="M16 25L24 26V30Q18 29 16 25" fill="#db8757"/>
+    <g transform="rotate(-7 20 19)">
+      <path d="M12 14Q12 8 22 8Q31 8 30 20Q30 28 22 28Q14 28 12 23Q7 22 8 19Q8 17 12 17Z" fill="#ffd1a3"/>
+      <path d="M9 18C4 16 6 9 10 9C10 4 16 2 20 5C24 1 31 5 30 8C36 10 31 16 27 14Q23 14 22 11Q19 16 14 14L13 20L11 18Q10 17 9 18" fill="#222328"/>
+      <g stroke="#222328" stroke-width="1.6">
+        <circle cx="18" cy="18.5" r="3.7" fill="#fff4da"/>
+        <circle cx="28" cy="18.5" r="3.7" fill="#fff4da"/>
+        <path d="M21.5 18H24.5M14.5 18L11 17"/>
+      </g>
+      <path d="M18.8 18V19M28.6 18V19M21 24Q23 26 25 24" stroke="#222328" stroke-linecap="round" stroke-width="1.5"/>
+    </g>
+  </svg>
+  </span>
+  <svg class="quotaRing" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke-width="2.6">
+    <circle cx="22" cy="22" r="20" stroke="#41444a"/>
+    <circle id="usageArc" cx="22" cy="22" r="20" transform="rotate(-90 22 22)" pathLength="100" stroke="currentColor" stroke-linecap="round" stroke-dasharray="0 100"/>
+  </svg>
+</button>
+<button class="icon" id="expandAI" data-c="toggleAI" title="项目 AI" aria-label="打开项目 AI" data-i="PanelRight"></button>
+</div></header>
+<div id="engineeringNav" role="navigation" aria-label="工程工作区" hidden></div>
+<div id="appMenu" role="menu" hidden></div>
+<input type="file" id="pickAvatar" accept="image/jpeg,image/png,image/webp" hidden>
+<main id="board"><div id="world"><svg id="regions" width="1" height="1"></svg><svg id="edges" width="1" height="1"></svg><div id="nodes"></div><div id="edgeCaptions"></div><div id="flags"></div><div id="regionsBar"></div><svg id="loopPreview" width="1" height="1"></svg></div>
+<div class="island" id="ideaHead">
+<button data-c="inspectAI" id="inspectAI" aria-expanded="false" aria-controls="ideaPopup"></button>
+<i></i><button data-c="ideaTheme" id="ideaTheme" title="构思强调色" aria-label="构思强调色"></button>
+</div>
+<div id="ideaPopup" class="island" hidden role="region"></div>
+<div id="empty" hidden>
+  <svg class="ideaArt" viewBox="0 0 230 130" fill="none" aria-hidden="true">
+    <path d="M17 85C-4 109 30 117 50 111C76 104 80 78 107 78" stroke="#a7b3c1" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 5"/>
+    <g class="draftPaper">
+      <g transform="rotate(-12 78 56)">
+        <rect x="37" y="13" width="82" height="81" rx="7" fill="#fff2c7"/>
+        <g stroke="#1a1b1d" stroke-width="3.7" stroke-linecap="round">
+          <path d="M52 32H81M52 44H101M52 56H74"/>
+          <path d="M51 76Q58 64 60 72T70 73T80 73" stroke-width="2.6"/>
+        </g>
+      </g>
+    </g>
+    <g class="ideaPaper">
+      <g transform="rotate(8 132 72)">
+        <path d="M94 28H167Q174 28 174 35V98L156 116H94Q87 116 87 109V35Q87 28 94 28" fill="var(--canvas-color)"/>
+        <path d="M156 116V104Q156 98 162 98H174L156 116Z" fill="#dc9625"/>
+        <g stroke="#1b1c1e" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M122 87C122 80 114 80 114 69A16 16 0 1 1 146 69C146 79 138 81 138 87Z"/>
+          <path d="M124 94H136M128 100H132M130 87V73M125 68L130 73L135 68M130 45V40M150 52L154 48M157 68H162M110 52L106 48M103 68H98"/>
+        </g>
+      </g>
+    </g>
+    <g class="ideaPointer" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M164 73L211 91L191 98L184 119Z" fill="#ff633d" stroke="#191a1c" stroke-width="4"/>
+      <path d="M174 63L182 54M184 72L196 70M163 57L164 47" stroke="#ff633d" stroke-width="3.3"/>
+    </g>
+  </svg>
+  <h2>从一个想法开始</h2>
+  <p>写下需求、拖入草图或 3D 模型，和 AI 一起梳理想法。</p>
+  <div class="startChoices"><button class="main" data-c="example">载入 RoboCam 示例 <i data-i="ArrowRight"></i></button><button data-c="modelEntry" class="importStart"><i data-i="Box"></i>导入 3D 模型</button></div>
+</div>
+<div class="canvasDock">
+<div class="tools island" role="toolbar" aria-label="画布工具"></div>
+<div class="boardActions island">
+<button class="icon" id="undo" title="撤销 (Ctrl+Z)" data-c="undo" data-i="Undo2"></button>
+<button class="icon" id="redo" title="重做 (Ctrl+Shift+Z)" data-c="redo" data-i="Redo2"></button>
+</div></div>
+<div class="zoom island"><button class="icon" data-c="minus" title="缩小" data-i="Minus"></button><button id="ratio" data-c="original" title="恢复 100%"></button><button data-c="plus" class="icon" data-i="Plus" title="放大"></button><i class="sep"></i><button class="icon" data-c="fit" data-i="Scan" title="适应画布 (F)"></button></div><div class="help island"><button class="icon" data-c="help" data-i="CircleHelp" title="操作帮助 (?)"></button></div>
+<div id="objectMenu" class="island" hidden></div><div id="colorMenu" class="island" hidden></div><div id="shapeMenu" class="island" hidden></div><div class="box" hidden></div></main>
+<main id="workspace" hidden></main>
+<button type="button" class="chatScrim" data-c="toggleAI" aria-label="收起对话"></button>
+<aside id="assistant" aria-label="项目 AI">
+<div id="resizeAI" role="separator" tabindex="0" aria-label="调整对话区宽度" aria-orientation="vertical"></div>
+<button type="button" id="agentBack" data-c="flipAgent" aria-controls="chatCard" hidden></button>
+<div id="chatCard">
+<div class="assistantHead">
+<span id="chatStage"></span>
+<h2>新对话</h2>
+<button id="shareChat" type="button" data-c="shareChat" aria-label="共享当前对话" title="共享当前对话"><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>共享</button>
+<button class="icon" data-c="newChat" title="新建对话" aria-label="新建对话" data-i="Plus"></button>
+<button class="icon" data-c="toggleAI" aria-label="收起对话" title="收起对话" data-i="PanelRight"></button>
+</div>
+<div class="conversation" tabindex="0" role="log" aria-live="polite" aria-label="当前对话"></div>
+<div class="conversationBottom">
+<button class="jump" data-c="jumpLatest" title="回到最新消息" hidden data-i="ArrowUp"></button>
+<div id="prompts"></div>
+<button type="button" id="aiReadout" data-c="referencePreview" hidden></button>
+<form id="bar">
+<div class="refs"></div>
+<textarea id="prompt" rows="2" placeholder="和 AI 讨论画布上的想法…" aria-label="向项目 AI 提问" maxlength="1500"></textarea>
+<div class="typeActions">
+<button type="button" id="attach" data-c="attachChat" class="icon" title="添加附件或引用" aria-label="添加附件或引用" data-i="Plus"></button>
+<button type="button" id="ask" data-c="chatContext" title="选择对话上下文"></button>
+<button class="sendChat" type="submit" title="发送" aria-label="发送" data-i="ArrowUp"></button>
+</div></form>
+<div class="nextStep"><button id="stepInfo" data-c="history"></button><button id="next" class="main" data-c="design">进入设计</button></div>
+</div></div></aside>
+<div id="mobileDock"><button data-c="toggleAI" id="quickChat"></button><button class="main" data-c="design" id="quickNext"></button></div>
+<div class="hint" role="status"></div>
+<dialog id="modal" aria-labelledby="panelTitle"><aside class="panel"></aside></dialog>
+<input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/gif,.glb,.gltf,.obj,.stl,.step,.stp" hidden>
+<input type="file" id="pickModel" accept=".glb,.gltf,.obj,.stl,.step,.stp" hidden>
+<script src="step-runtime.js"></script>
+<script src="agent-art.js"></script><script src="portraits.js"></script><script src="agents.js"></script>
+<script src="collaboration.js"></script><script src="relay.js"></script>
+<script src="workflow.js"></script>
+<script src="fig-icons.js"></script><script src="icons.js"></script><script src="model.js"></script><script src="canvas.js"></script><script src="board.js"></script><script src="ideas.js"></script><script src="navigation.js"></script><script src="ideation.js"></script><script src="references.js"></script><script src="model-board.js"></script><script src="desktop-space.js"></script><script src="robocam.js"></script><script src="studio.js"></script><script src="chrome.js"></script></body></html>

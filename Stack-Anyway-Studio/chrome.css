@@ -1,0 +1,695 @@
+/* App menu and project workspace */
+:root body {
+  --app-height: 33px;
+  --project-height: 58px;
+  --main-bar: calc(var(--app-height) + var(--project-height));
+  --engineering-bar: 0px;
+  --bar: calc(var(--main-bar) + var(--engineering-bar));
+  --app-rule: #46494e;
+}
+:root body[data-phase='engine'] {
+  --engineering-bar: 55px;
+}
+header {
+  height: var(--main-bar);
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: var(--app-height) var(--project-height);
+  gap: 0;
+  align-items: center;
+  background: #131416;
+  box-shadow: inset 0 -1px var(--app-rule);
+}
+.appBar {
+  grid-column: 1/-1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  background: #101113;
+  padding: 0 19px;
+  box-shadow: inset 0 -1px #ffffff12;
+  gap: 2px;
+}
+.appBar .wordmark {
+  display: block;
+  width: 111px;
+  height: auto;
+}
+.appBar .sep {
+  height: 14px;
+  margin: 0 8px 0 14px;
+  background: #393a3e;
+}
+header .menuLabel {
+  padding: 0 10px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #d1d2d5;
+  border-radius: 6px;
+}
+header .menuLabel[aria-expanded='true'] {
+  background: #ffffff18;
+  color: white;
+}
+header .left {
+  gap: 5px;
+  padding: 0 12px 0 14px;
+  min-width: 0;
+}
+header .right {
+  gap: 13px;
+  padding-right: 18px;
+  justify-self: end;
+}
+header .left > :not(#project),
+header .right {
+  flex-shrink: 0;
+}
+#back,
+#project {
+  height: 36px;
+  border-radius: 9px;
+  color: #f4f4f4;
+}
+#back {
+  width: 36px;
+}
+#back svg {
+  height: 20px;
+  width: 20px;
+}
+#project {
+  padding: 0 6px;
+  gap: 8px;
+  max-width: min(330px, 75%);
+  min-width: 0;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+#project i {
+  display: flex;
+  align-items: center;
+  opacity: 0.78;
+}
+#project span {
+  min-width: 0;
+}
+#cloud {
+  display: flex;
+  margin: 0 2px;
+  opacity: 0.75;
+}
+#avatar {
+  width: 43px;
+  height: 43px;
+  flex: none;
+  position: relative;
+  border-radius: 50%;
+  background: none;
+}
+#avatar .portrait {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: block;
+}
+#avatar .portrait > * {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#avatar .quotaRing {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  color: var(--usage-color);
+  pointer-events: none;
+}
+#avatar:hover .portrait,
+#avatar[aria-expanded='true'] .portrait {
+  box-shadow: 0 0 0 1px #cccfd5;
+}
+#appMenu .quotaSummary {
+  padding: 9px 11px 7px;
+  color: #f8f9fa;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.quotaSummary div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.quotaSummary span {
+  font-size: 11px;
+  line-height: 18px;
+  color: #c7c9cd;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #ffffff10;
+}
+.quotaSummary strong {
+  margin-left: auto;
+  color: var(--usage-color);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.quotaSummary p {
+  color: #cbcdd2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.usageTrack {
+  height: 5px;
+  margin: 11px 0 7px;
+  background: #45474c;
+  border-radius: 4px;
+}
+.usageTrack i {
+  display: block;
+  background: var(--usage-color);
+  height: 100%;
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #usageArc {
+    transition:
+      stroke-dasharray 0.34s ease,
+      color 0.34s ease;
+  }
+}
+/* The active stage spans the gap down to the workspace divider. */
+header nav {
+  position: static;
+  transform: none;
+  align-self: end;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  isolation: isolate;
+  width: 590px;
+  height: var(--project-height);
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+header nav [data-c='canvas'] {
+  --tab-hue: var(--canvas-color);
+}
+header nav [data-c='design'] {
+  --tab-hue: var(--design-color);
+}
+header nav [data-c='engine'] {
+  --tab-hue: var(--engineering-color);
+}
+header nav [data-c='ship'] {
+  --tab-hue: var(--delivery-color);
+}
+header nav button,
+header nav button.here {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 0;
+  height: 100%;
+  color: #a2a5ad;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  transform: none;
+}
+header nav .phaseLabel {
+  display: block;
+  width: min(90%, 96px);
+}
+header nav .phaseMark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+header nav .here .phaseLabel {
+  --foot: 12px;
+  position: relative;
+  isolation: isolate;
+  transition: none;
+  display: grid;
+  place-items: center;
+  width: min(98%, 104px);
+  height: 100%;
+}
+header nav .here .phaseLabel::before,
+header nav .here .phaseLabel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+header nav .here .phaseLabel::before {
+  inset: 8px 0 0;
+  border-radius: 13px 13px 0 0;
+  background: var(--tab-hue);
+}
+header nav .here .phaseLabel::after {
+  --curve: transparent calc(var(--foot) - 0.5px), var(--tab-hue) calc(var(--foot) + 0.5px);
+  inset: auto calc(-1 * var(--foot)) 0;
+  height: calc(var(--foot) + 2px);
+  background:
+    radial-gradient(circle at top left, var(--curve)) left / 51% 100% no-repeat,
+    radial-gradient(circle at top right, var(--curve)) right / 51% 100% no-repeat;
+}
+header nav .here .phaseMark {
+  transform: translateY(3px);
+}
+header nav .phaseArrow {
+  width: 20px;
+  height: 16px;
+  color: #80848b;
+  margin-inline: 7px;
+}
+header nav button[data-state='available']:hover .phaseLabel {
+  transform: translateY(-2px);
+}
+header nav button:focus-visible {
+  outline: none;
+}
+header nav button:focus-visible .phaseMark {
+  outline: 2px solid var(--tab-hue);
+  outline-offset: 2px;
+  border-radius: 9px;
+}
+header nav button.here:focus-visible .phaseMark {
+  outline-color: var(--on-accent);
+  outline-offset: -3px;
+}
+#engineeringNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  height: var(--engineering-bar);
+  position: absolute;
+  inset: var(--main-bar) 0 auto;
+  background: var(--base);
+  box-shadow: inset 0 -1px #36393e;
+  z-index: 22;
+}
+/* The same brand orange with 60%, 40%, 20% and 0% white. */
+#engineeringNav [data-c='tab:0'] {
+  --tab-hue: #ffc9b8;
+}
+#engineeringNav [data-c='tab:1'] {
+  --tab-hue: #ffaf94;
+}
+#engineeringNav [data-c='tab:2'] {
+  --tab-hue: #ff9471;
+}
+#engineeringNav [data-c='tab:3'] {
+  --tab-hue: var(--engineering-color);
+}
+#engineeringNav button {
+  flex: none;
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  width: 96px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  transform: none;
+}
+#engineeringNav .workMark {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+}
+#engineeringNav button.here:after {
+  position: absolute;
+  content: '';
+  height: 3px;
+  bottom: 0;
+  width: 78%;
+  background: var(--tab-hue);
+  border-radius: 3px 3px 0 0;
+}
+#engineeringNav button.here .workMark {
+  transform: scale(1.065);
+}
+#engineeringNav button:focus-visible {
+  outline: none;
+}
+#engineeringNav button:focus-visible .workMark {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+#engineeringNav button:not(.here):hover .workMark {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  header nav .phaseLabel,
+  #engineeringNav .workMark {
+    transition: transform 0.16s ease-out;
+  }
+  #engineeringNav:not([hidden]) {
+    animation: revealWorkspaces 0.18s ease-out;
+  }
+  @keyframes revealWorkspaces {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+#appMenu {
+  position: fixed;
+  z-index: 42;
+  width: 235px;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  background: #27282b;
+  border: 1px solid #44464b;
+  padding: 6px;
+  border-radius: 14px;
+  box-shadow:
+    0 14px 38px #0005,
+    0 2px 6px #0003;
+}
+#appMenu[hidden] {
+  display: none;
+}
+#appMenu button {
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  height: 37px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #fafafa;
+  font-weight: 400;
+}
+#appMenu button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+#appMenu button > :is(svg, img) {
+  opacity: 0.87;
+  flex: none;
+}
+#appMenu kbd {
+  margin-left: auto;
+  font:
+    12px 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: #b5b7be;
+}
+#appMenu hr {
+  margin: 5px 7px;
+  border: 0;
+  border-top: 1px solid #ffffff18;
+}
+#appMenu button[data-option='deleteNode']:enabled,
+#appMenu button[data-option='deleteEdge']:enabled {
+  color: #ff968e;
+}
+/* Align the panel's left edge with the canvas boundary, keeping resize accessible. */
+#assistant {
+  --inset: 12px;
+  right: var(--inset);
+  top: calc(var(--bar) + var(--inset));
+  bottom: var(--inset);
+  width: calc(var(--chat-width) - var(--inset));
+  border: 1px solid #393b40;
+  border-radius: 22px;
+  background: #202123;
+  box-shadow: 0 6px 20px #0002;
+}
+#resizeAI {
+  top: 22px;
+  bottom: 22px;
+  width: 10px;
+  left: -6px;
+}
+#resizeAI:before {
+  border-radius: 4px;
+}
+.assistantHead {
+  height: 57px;
+  gap: 3px;
+  padding: 0 13px 0 20px;
+}
+.assistantHead h2 {
+  font-size: 15px;
+  margin: 0 5px 0 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.assistantHead .icon {
+  flex: none;
+}
+@media (min-width: 901px) and (min-height: 801px) {
+  #assistant .nextStep {
+    padding-block: 16px;
+  }
+}
+
+@media (max-width: 1040px) {
+  header nav {
+    width: 472px;
+  }
+  header .left {
+    padding: 0 7px;
+    gap: 2px;
+  }
+  header .right {
+    padding-right: 12px;
+    gap: 9px;
+  }
+  #cloud {
+    display: none;
+  }
+  #project {
+    font-size: 14px;
+  }
+  header nav .phaseArrow {
+    width: 16px;
+    margin-inline: 5px;
+  }
+}
+@media (max-width: 760px) {
+  :root body {
+    --app-height: 32px;
+    --project-height: 48px;
+    --main-bar: calc(var(--app-height) + var(--project-height) + 45px);
+  }
+  :root body[data-phase='engine'] {
+    --engineering-bar: 49px;
+  }
+  header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: var(--app-height) var(--project-height) 45px;
+  }
+  .appBar {
+    padding-left: 14px;
+  }
+  .appBar .wordmark {
+    width: 101px;
+  }
+  .appBar .sep {
+    margin-inline: 9px 6px;
+  }
+  header nav {
+    grid-area: 3/1/4/-1;
+    width: min(480px, 100% - 20px);
+    height: 44px;
+  }
+  header nav .here .phaseLabel {
+    --foot: 7px;
+  }
+  header nav .here .phaseLabel::before {
+    top: 4px;
+    border-radius: 9px 9px 0 0;
+  }
+  header nav .here .phaseMark {
+    transform: translateY(2px);
+  }
+  header nav .phaseArrow {
+    width: 14px;
+    margin-inline: 2px;
+  }
+  header .right {
+    gap: 7px;
+    padding-right: 9px;
+  }
+  #back {
+    width: 32px;
+  }
+  #avatar {
+    width: 37px;
+    height: 37px;
+  }
+  #avatar .portrait {
+    width: 27px;
+    height: 27px;
+  }
+  #engineeringNav {
+    gap: 10px;
+    padding-inline: 13px;
+  }
+  #engineeringNav button {
+    flex: 1;
+    max-width: 94px;
+  }
+}
+@media (max-width: 430px) {
+  header nav .phaseArrow {
+    width: 11px;
+    margin-inline: 1px;
+  }
+  header nav .phaseLabel {
+    width: 93%;
+  }
+  #engineeringNav {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 453px) {
+  header nav .phaseMark text:first-of-type {
+    font-size: 14px;
+  }
+  header nav .phaseMark text:last-of-type {
+    font-size: 16px;
+  }
+  #engineeringNav .workMark text {
+    font-size: 15px;
+  }
+}
+@media (max-width: 365px) {
+  header nav .phaseMark text:first-of-type {
+    font-size: 15.5px;
+  }
+  header nav .phaseMark text:last-of-type {
+    font-size: 17.5px;
+  }
+  #engineeringNav .workMark text {
+    font-size: 16px;
+  }
+  header nav {
+    width: calc(100% - 14px);
+  }
+  header nav .phaseArrow {
+    width: 9px;
+    margin-inline: 1px;
+  }
+}
+@media (max-width: 900px) {
+  #assistant {
+    --inset: 9px;
+    width: min(395px, 100vw - 2 * var(--inset));
+    border-radius: 20px;
+    box-shadow: 0 6px 32px #0006;
+  }
+}
+@media (max-height: 700px) {
+  #assistant {
+    --inset: 8px;
+    border-radius: 17px;
+  }
+  .assistantHead {
+    height: 46px;
+  }
+}
+#shareChat {
+  flex: none;
+  height: 29px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 11px;
+  margin-right: 5px;
+  gap: 6px;
+  border-radius: 9px;
+  color: #f5f5f5;
+  background: #303134;
+  border: 1px solid #484a4e;
+}
+#shareChat:hover,
+#shareChat:focus-visible {
+  background: #414348;
+  border-color: #63656a;
+}
+#modal.sharePreview {
+  width: min(460px, calc(100vw - 30px));
+}
+#modal.sharePreview .modalTop {
+  margin-bottom: 12px;
+}
+.sharePreview .panel p {
+  font-size: 13px;
+  color: #bbbfc7;
+}
+.sharePreview #shareContent {
+  display: block;
+  margin: 14px 0 0;
+  padding: 14px;
+  height: clamp(120px, 32vh, 330px);
+  color: #eceef1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    14px/1.65 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  background: #1c1d20;
+  border: 1px solid #3d3f43;
+  border-radius: 12px;
+  resize: none;
+  user-select: text;
+}
+.sharePreview .shareActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 17px;
+}
+.sharePreview .shareActions button {
+  margin-top: 0;
+  flex: 1;
+  min-width: 0;
+  border-radius: 20px;
+  height: 40px;
+  font-size: 14px;
+}
+.sharePreview .shareActions .main {
+  background: #fafaf8;
+  color: #151619;
+}
+#copyStatus:not(:empty) {
+  font-size: 13px;
+  margin-top: 9px;
+  color: #fafafa;
+}
+@container chat (max-width:320px) {
+  .assistantHead {
+    padding-inline: 14px 9px;
+    gap: 1px;
+  }
+  #shareChat {
+    padding-inline: 8px;
+    gap: 4px;
+    margin-right: 2px;
+  }
+}

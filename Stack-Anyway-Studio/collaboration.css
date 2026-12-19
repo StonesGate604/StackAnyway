@@ -1,0 +1,163 @@
+/* In-thread progress stays with the original request as the other rooms work. */
+#assistant {
+  --review-panel: #ffffff08;
+  --review-rule: #ffffff16;
+  --review-ink: #f5f5f6;
+  --review-soft: #b6b9c0;
+  --review-ok: #79dbac;
+}
+body[data-theme='light'] #assistant {
+  --review-panel: #f7f8fa;
+  --review-rule: #20273516;
+  --review-ink: #19202b;
+  --review-soft: #575e6a;
+  --review-ok: #17784f;
+}
+.planPanel {
+  margin: 13px 0 5px;
+  border: 1px solid var(--review-rule);
+  background: var(--review-panel);
+  border-radius: 16px;
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--review-ink);
+}
+.planHead,
+.reviewLine,
+.teamQuote > div,
+.reportDone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.planHead {
+  min-height: 42px;
+  border-bottom: 1px solid var(--review-rule);
+}
+.planHead .tiny,
+.teamQuote .tiny {
+  width: 27px;
+  height: 27px;
+  margin-left: -3px;
+}
+.planHead span:last-child,
+.teamQuote > div > span:last-child {
+  color: var(--review-soft);
+  font-size: 12px;
+  margin-left: auto;
+}
+.planPanel[data-progress='done'] .planHead > span:last-child {
+  color: var(--review-ok);
+}
+.reviews {
+  padding: 4px 0;
+}
+.reviewLine {
+  padding: 6px 0;
+  gap: 9px;
+}
+.reviewLine .tiny {
+  margin-left: -3px;
+  width: 35px;
+  height: 35px;
+}
+.reviewLine > div {
+  flex: 1;
+  min-width: 0;
+}
+.reviewLine strong {
+  font-weight: 600;
+  font-size: 13px;
+}
+.reviewLine > div span {
+  display: block;
+  font-size: 12px;
+  color: var(--review-soft);
+  line-height: 1.5;
+  margin-top: 1px;
+}
+.reviewMark {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  color: var(--review-ok);
+}
+#assistant .reviewMark .glyph,
+#assistant .reportDone .glyph {
+  filter: none;
+}
+.reviewLine[data-progress='done'] .reviewMark {
+  background: color-mix(in srgb, var(--review-ok) 17%, transparent);
+  border-radius: 50%;
+}
+.reviewDot {
+  height: 8px;
+  width: 8px;
+  border: 1px solid var(--review-soft);
+  border-radius: 50%;
+}
+.reviewLine[data-progress='working'] .reviewDot {
+  border: 0;
+  background: var(--review-ink);
+  box-shadow: 0 0 0 4px var(--review-rule);
+}
+.reviewLine[data-progress='waiting'] .portraitBox {
+  opacity: 0.56;
+}
+.planSummary {
+  border-top: 1px solid var(--review-rule);
+  padding: 10px 0 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.teamQuote {
+  background: var(--review-panel);
+  padding: 9px 14px 12px;
+  border-radius: 15px;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  color: var(--review-ink);
+}
+.teamQuote p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+}
+.teamReply {
+  margin-top: 8px;
+}
+.teamReply .planPanel {
+  margin-top: 10px;
+}
+.teamReply .planHead {
+  min-height: 36px;
+}
+.reportDone {
+  margin-top: 7px;
+  font-size: 12px;
+  gap: 5px;
+  color: var(--review-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reviewLine[data-progress='working'] .reviewDot {
+    animation: dotBreath 0.82s ease-in-out infinite;
+  }
+}
+@container chat (max-width:335px) {
+  .planPanel {
+    padding-inline: 10px;
+  }
+  .planHead,
+  .reviewLine {
+    gap: 6px;
+  }
+  .reviewLine .tiny {
+    width: 30px;
+    height: 30px;
+  }
+  .planHead span:last-child {
+    font-size: 11px;
+  }
+}

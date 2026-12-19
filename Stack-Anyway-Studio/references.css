@@ -1,0 +1,599 @@
+/* Board-local reference controls */
+@container board (max-width: 520px) {
+  #board .tools [data-c='modelEntry'] {
+    display: none;
+  }
+}
+@media (max-height: 430px) {
+  #board #empty .startChoices button[data-c] {
+    height: 33px;
+  }
+  #board #empty div.startChoices {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 360px) and (max-width: 900px) {
+  #board #empty h2 {
+    display: none;
+  }
+}
+#board #ideaPopup[data-kind='intent'] .ideaFoot {
+  position: sticky;
+  bottom: -12px;
+  margin: 6px -4px -8px;
+  padding: 6px 4px 8px;
+  background: var(--ipanel);
+  box-shadow: 0 -1px 0 var(--iedge);
+}
+@media (max-height: 780px) {
+  #board #ideaPopup[data-kind='intent'] .useGrid {
+    margin: 3px 1px 6px;
+    gap: 4px;
+  }
+  #board #ideaPopup[data-kind='intent'] .useGrid button {
+    min-height: 32px;
+  }
+  #board #ideaPopup[data-kind='intent'] #useNote {
+    padding: 6px 9px;
+  }
+  #board #ideaPopup[data-kind='intent'] .focusSet .ideaChips {
+    margin-top: 5px;
+  }
+  #board #ideaPopup[data-kind='intent'] .keepRef {
+    margin-top: 6px;
+  }
+}
+#board .meshCard {
+  color: var(--ifg);
+  overflow: hidden;
+  box-shadow: 0 2px 8px #0b173214;
+  border-radius: 17px;
+  border: 1px solid var(--iedge);
+  background: var(--ipanel);
+}
+.meshImage {
+  height: 228px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 25%, #555e6c, #30343b);
+  color: #f4f5f6;
+}
+body[data-theme='light'] .meshImage {
+  background: radial-gradient(ellipse at 50% 25%, #f8f9fc, #e3e8ef);
+  color: #20252b;
+}
+.meshImage:before {
+  content: '';
+  position: absolute;
+  width: 64%;
+  height: 18%;
+  bottom: 15%;
+  background: #111a2a36;
+  border-radius: 60%;
+  filter: blur(15px);
+  transform: rotate(9deg);
+}
+#world .meshImage > img {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  inset: 0;
+  pointer-events: none;
+}
+#world .meshImage > img[hidden] {
+  display: none;
+}
+.meshImage > b {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+}
+#world .meshImage button {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  color: var(--ifg);
+  background: var(--ipanel);
+  padding: 0 11px;
+  font-size: 12.5px;
+  gap: 6px;
+  height: 32px;
+  border-radius: 10px;
+  box-shadow: 0 1px 7px #19263b21;
+}
+#world .meshImage button:hover {
+  box-shadow: 0 0 0 1px var(--isub);
+}
+.meshTitle {
+  padding: 12px 16px 14px;
+  display: grid;
+  gap: 4px;
+}
+.meshTitle b,
+.meshTitle small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  min-width: 0;
+}
+.meshTitle small {
+  font-size: 12px;
+  color: var(--isub);
+}
+#modal.modelViewer {
+  width: min(660px, 100vw - 24px);
+}
+#modal .meshDrop {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  align-items: center;
+  padding: 22px 8px;
+  gap: 10px;
+  border: 1.5px dashed var(--muted);
+  border-radius: 15px;
+  width: 100%;
+  background: var(--phase-bg);
+  color: var(--ink);
+}
+#modal .meshDrop.hover,
+#modal .meshDrop:hover {
+  border-color: var(--accent-ink);
+  background: var(--phase-tool);
+}
+#modal #modelProgress:empty {
+  display: none;
+}
+#modal #modelProgress.error {
+  color: var(--accent-ink);
+}
+#modal .modelFile {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+#modal #orbitArea {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 15%, #515a68, #30343c);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  height: clamp(200px, 44vh, 440px);
+  width: 100%;
+}
+body[data-theme='light'] #modal #orbitArea {
+  background: radial-gradient(ellipse at 50% 15%, #f8f9fc, #e1e6ee);
+}
+#orbitArea canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#orbitArea canvas:active {
+  cursor: grabbing;
+}
+.orbitRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+.orbitRow small {
+  margin-right: auto;
+}
+.orbitRow button {
+  height: 32px;
+  gap: 6px;
+  font-size: 13px;
+  padding-inline: 8px;
+  border-radius: 9px;
+}
+.orbitRow button[aria-pressed='true'] {
+  background: var(--phase-tool);
+  color: var(--accent-ink);
+}
+#modal .modelViewer select,
+#modal #meshPart {
+  max-width: 100%;
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  padding-inline: 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--base);
+}
+#modal .meshFacts {
+  font-size: 12.5px;
+  margin: 9px 0;
+  line-height: 1.6;
+}
+#modal.modelViewer .panel {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+#modal.modelViewer .modalTop {
+  margin-bottom: 5px;
+}
+#board {
+  --wire: #a9b6ce;
+  --wireSelected: #ffcf52;
+  --conflict: #ff8a80;
+  --alternate: #bb9cff;
+}
+body[data-theme='light'] #board {
+  --wire: #72849f;
+  --wireSelected: #2263cd;
+  --conflict: #ca4444;
+  --alternate: #7856b8;
+}
+#board #empty .startChoices {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 25px;
+}
+#board #empty .startChoices button {
+  margin: 0;
+  pointer-events: auto;
+  height: 41px;
+  font-size: 13px;
+  padding: 0 18px;
+  gap: 8px;
+  border-radius: 24px;
+}
+#board #empty .startChoices .importStart {
+  border: 1px solid var(--iedge);
+  background: var(--ipanel);
+  color: var(--ifg);
+  box-shadow: 0 2px 5px #00000008;
+}
+#board #empty .startChoices .importStart:hover {
+  border-color: var(--isub);
+}
+#board #empty .importStart img {
+  filter: brightness(0) invert(0.88);
+}
+body[data-theme='light'][data-phase='canvas'] #empty .importStart img {
+  filter: brightness(0) invert(0.12);
+}
+#objectMenu .intentTool {
+  flex: none;
+}
+#board .ideaFlag .flagUse {
+  flex: none;
+  padding-left: 6px;
+  border-left: 1px solid var(--iedge);
+  color: var(--ifg);
+}
+#board .ideaFlag.smallFlag .flagUse {
+  display: none;
+}
+#board #ideaPopup[data-kind='intent'] {
+  width: min(302px, 100% - 16px);
+}
+#ideaPopup .useGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 11px 1px 9px;
+}
+#ideaPopup .useGrid button {
+  background: var(--iwell);
+  border: 1px solid var(--iedge);
+  border-radius: 9px;
+  min-height: 36px;
+  color: var(--ifg);
+  gap: 7px;
+  font-size: 12.5px;
+}
+#ideaPopup .useGrid button:hover {
+  border-color: var(--isub);
+}
+#ideaPopup .useGrid button[aria-pressed='true'] {
+  background: var(--ifg);
+  color: var(--ipanel);
+  border-color: var(--ifg);
+  font-weight: 600;
+}
+#ideaPopup .useGrid button[aria-pressed='true'] img {
+  filter: brightness(0) invert(0.12);
+}
+body[data-theme='light'] #board #ideaPopup .useGrid button[aria-pressed='true'] img {
+  filter: brightness(0) invert(1);
+}
+#ideaPopup :is(.refHint, #usageHint) {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--isub);
+  padding: 3px;
+  margin: 4px 0 9px;
+}
+#ideaPopup label[for='useNote'],
+#ideaPopup .keepRef {
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  gap: 8px;
+  margin: 10px 3px 6px;
+}
+#ideaPopup .keepRef input {
+  margin: 0;
+  accent-color: var(--isel);
+  width: 15px;
+  height: 15px;
+}
+#ideaPopup #useNote,
+#ideaPopup #relationNote {
+  font: inherit;
+  color: var(--ifg);
+  width: 100%;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--iedge);
+  border-radius: 9px;
+  background: var(--iwell);
+  line-height: 1.55;
+}
+#ideaPopup .strength[hidden] {
+  display: none;
+}
+#ideaPopup .focusSet {
+  border: 0;
+  min-width: 0;
+  margin: 6px 2px 10px;
+  padding: 0;
+}
+#ideaPopup .focusSet legend {
+  font-size: 12.5px;
+  padding: 0;
+}
+#ideaPopup .focusSet .ideaChips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+#ideaPopup .focusSet .ideaChips button {
+  padding: 5px 1px;
+  border-radius: 8px;
+  height: 29px;
+  line-height: 1;
+}
+#ideaPopup .focusSet button[aria-pressed='mixed'] {
+  border-style: dashed;
+}
+#board #ideaPopup .focusSet [aria-pressed='true'] {
+  color: var(--ipanel);
+  background: var(--isel);
+  border-color: transparent;
+}
+#ideaPopup [data-do='applyAsk'],
+#ideaPopup [data-do='flip'] {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#ideaPopup .relGrid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.relNodes {
+  display: grid;
+  grid-template-columns: 1fr 16px 1fr;
+  gap: 7px;
+  align-items: center;
+  text-align: center;
+}
+.relNodes b {
+  font-size: 12px;
+  padding: 6px;
+  border-radius: 7px;
+  background: var(--iwell);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#edgeCaptions .wireLabel {
+  position: absolute;
+  z-index: 5;
+  transform-origin: 0 0;
+  transform: scale(var(--iz)) translate(-50%, -50%);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: var(--ifg);
+  background: var(--ipanel);
+  height: 24px;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--lc) 55%, var(--ipanel));
+  border-radius: 8px;
+  box-shadow: 0 2px 4px #0b17320e;
+  cursor: pointer;
+}
+#edgeCaptions .wireLabel i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lc);
+}
+#edgeCaptions .wireLabel:is(:hover, .current) {
+  border-color: var(--wireSelected);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wireSelected) 20%, transparent);
+}
+#board:not([data-tool='select']) .wireLabel,
+#board.inspectingIdeas .wireLabel {
+  pointer-events: none;
+}
+#board.inspectingIdeas .wireLabel.excluded {
+  opacity: 0.19;
+}
+#ideaPopup .edgeJump,
+#ideaPopup .ctxPreview {
+  justify-content: start;
+  width: 100%;
+  font-size: 12px;
+  gap: 8px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 7px;
+}
+#ideaPopup .edgeJump em {
+  color: var(--ifg);
+  background: var(--iedge);
+  font-style: normal;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+#ideaPopup .edgeJump span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--isub);
+}
+#ideaPopup .ctxPreview {
+  margin: 2px 0 5px;
+  color: var(--ifg);
+  background: var(--iwell);
+  padding-inline: 9px;
+}
+#ideaPopup .ctxPreview :last-child,
+#aiReadout b {
+  margin-left: auto;
+}
+#aiReadout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 10px;
+  font-size: 12px;
+  background: var(--phase-tool);
+  color: var(--ink);
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+}
+#aiReadout[hidden],
+body:not([data-phase='canvas']) #aiReadout {
+  display: none;
+}
+#aiReadout span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#aiReadout b {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--accent-ink);
+  flex: none;
+}
+#aiReadout:hover {
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+#aiReadout :is(svg, img) {
+  flex: none;
+}
+#prompts .ideaChip {
+  gap: 4px;
+}
+#modal.refPanel {
+  width: min(500px, 100% - 24px);
+}
+#modal.refPanel #referenceText {
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  max-height: 50vh;
+  overflow: auto;
+  padding: 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+#modal .refActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-block: 15px 3px;
+}
+#modal .refActions button {
+  flex: auto;
+  margin: 0;
+  min-width: 0;
+  padding-inline: 10px;
+  width: auto;
+  font-size: 13px;
+  gap: 6px;
+}
+#modal .refActions + small {
+  display: block;
+  margin-top: 12px;
+}
+@container board (max-width:530px) {
+  #board #objectMenu {
+    padding: 4px;
+    gap: 1px;
+  }
+  #board #objectMenu .icon,
+  #board #objectMenu .swatch {
+    width: 29px;
+    min-width: 0;
+  }
+  #board #objectMenu .intentTool {
+    gap: 3px;
+    padding: 0 4px;
+  }
+  #board #objectMenu .swatch img,
+  #board #objectMenu .intentTool :is(svg, img, .power) {
+    display: none;
+  }
+  #board #objectMenu .ideaSep {
+    margin: 0 2px;
+  }
+}
+@container board (max-width:378px) {
+  #board #objectMenu .icon,
+  #board #objectMenu .swatch {
+    width: 24px;
+    padding: 0;
+  }
+  #board #objectMenu .intentTool {
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  #board #objectMenu .ideaSep {
+    margin: 0;
+  }
+  #board #empty .startChoices button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+}
+@media (max-height: 600px) {
+  #board #empty .startChoices {
+    margin-top: 12px;
+  }
+}

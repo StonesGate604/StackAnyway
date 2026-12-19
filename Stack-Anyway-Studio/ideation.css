@@ -1,0 +1,828 @@
+/* Intent tools. Visual priority uses bars as well as words. */
+#board {
+  --ifg: #f4f3ee;
+  --isel: var(--canvas-color);
+  --isub: #b7b8bd;
+  --imuted: #8e8e93;
+  --iwell: #18191c;
+  --ipanel: #252527;
+  --ihover: #ffffff0c;
+  --iedge: #ffffff18;
+  --ibox-shadow: 0 12px 30px #0003, 0 2px 7px #0002;
+}
+#board #ideaHead {
+  left: 14px;
+  top: 13px;
+  z-index: 9;
+  border-radius: 13px;
+  padding: 3px;
+  gap: 3px;
+  color: var(--ifg);
+  box-shadow: 0 3px 14px #0001;
+}
+#ideaHead > i,
+.ideaSep {
+  width: 1px;
+  height: 16px;
+  background: var(--iedge);
+  flex: none;
+}
+#ideaHead button {
+  height: 32px;
+  gap: 8px;
+  padding: 0 9px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+#ideaHead button:hover,
+#ideaHead [aria-expanded='true'] {
+  background: var(--ihover);
+}
+#ideaHead b {
+  font-weight: 550;
+}
+#ideaHead #inspectAI svg {
+  color: var(--isel);
+}
+#inspectAI span {
+  font-variant-numeric: tabular-nums;
+  color: var(--isub);
+  font-size: 12px;
+}
+#ideaHead #ideaTheme {
+  width: 33px;
+  padding: 0;
+}
+#ideaHead #inspectAI[aria-expanded='true'] {
+  color: var(--isel);
+}
+#board .canvasDock {
+  width: min(515px, 100% - 20px);
+}
+#board .tools {
+  flex: 10 1 0;
+}
+@container board (max-width:980px) {
+  body.chatHidden #board .zoom {
+    left: auto;
+    right: 58px;
+  }
+  body.chatHidden #board .help {
+    left: auto;
+    right: 10px;
+  }
+}
+@container board (max-width:370px) {
+  #board .canvasDock {
+    width: calc(100% - 10px);
+    gap: 4px;
+  }
+  #board .canvasDock .island {
+    padding: 3px 2px;
+  }
+}
+#board #objectMenu {
+  color: var(--ifg);
+  max-width: calc(100% - 12px);
+}
+#objectMenu .intentTool {
+  padding: 0 9px;
+  height: 32px;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+#objectMenu button:hover,
+#objectMenu button.open {
+  background: var(--ihover);
+  color: var(--isel);
+}
+#objectMenu .ideaSep {
+  margin: 0 4px;
+}
+#board .power {
+  display: inline-flex;
+  gap: 2px;
+  align-items: end;
+  height: 13px;
+  width: 13px;
+  flex: none;
+  line-height: 1;
+}
+#board .power i {
+  display: block;
+  border-radius: 1px;
+  width: 3px;
+  opacity: 0.25;
+  background: currentColor;
+}
+#board .power i:nth-child(1) {
+  height: 5px;
+}
+#board .power i:nth-child(2) {
+  height: 9px;
+}
+#board .power i:nth-child(3) {
+  height: 13px;
+}
+#board .p1 i:first-child,
+#board .p2 i:not(:last-child),
+#board .p3 i {
+  opacity: 1;
+}
+#board .p0 {
+  opacity: 0.7;
+}
+#board .p-1 i {
+  opacity: 0.45;
+}
+#board .ideaFlag {
+  position: absolute;
+  z-index: 5;
+  transform-origin: top left;
+  transform: scale(var(--iz)) translateY(calc(-100% - 11px));
+  color: var(--ifg);
+  height: 24px;
+  line-height: 1;
+  gap: 5px;
+  font-size: 11px;
+  padding: 0 8px 0 6px;
+  background: var(--ipanel);
+  border: 1px solid var(--iedge);
+  border-radius: 7px;
+  box-shadow: 0 2px 5px #0001;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+#board .ideaFlag:hover {
+  border-color: var(--isel);
+}
+.ideaFlag .level {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex: none;
+}
+.ideaFlag .level b {
+  font-weight: 550;
+}
+.ideaFlag .flagTag,
+.ideaFlag .flagDim,
+.ideaFlag small {
+  font-size: 11px;
+  color: var(--isub);
+  white-space: nowrap;
+}
+.ideaFlag .flagTag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ideaFlag :is(.flagTag, .flagDim) {
+  padding-left: 6px;
+  border-left: 1px solid var(--iedge);
+}
+.ideaFlag.omitted {
+  color: var(--isub);
+}
+#board .ideaFlag .power {
+  transform: scale(0.84);
+}
+#board .ideaFlag.smallFlag :is(.flagTag, .flagDim, small),
+#board:not(.inspectingIdeas) .ideaFlag.unmarkedStroke,
+#board .ideaFlag[hidden] {
+  display: none;
+}
+#board .ideaFlag.smallFlag {
+  height: 19px;
+  gap: 3px;
+}
+#board .ideaFlag.smallFlag .level {
+  gap: 3px;
+}
+#board .level[data-prio='3'],
+#board .intentTool .p3 {
+  color: var(--isel);
+}
+#regions,
+#loopPreview {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+#loopPreview {
+  z-index: 6;
+}
+#regionsBar button {
+  position: absolute;
+  z-index: 5;
+  transform-origin: left top;
+  transform: scale(var(--iz)) translate(-50%, calc(-100% - 3px));
+  background: var(--tone);
+  color: #16181b;
+  gap: 6px;
+  padding: 0 8px 0 5px;
+  font-size: 12px;
+  line-height: 1;
+  height: 27px;
+  border-radius: 9px;
+  cursor: grab;
+  touch-action: none;
+}
+#regionsBar button b {
+  max-width: 135px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#regionsBar button:active {
+  cursor: grabbing;
+}
+#regionsBar button small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+#regionsBar img {
+  filter: brightness(0);
+}
+#board:not([data-tool='select']) :is(.ideaFlag, #regionsBar button),
+#board[data-tool='lasso'] .node * {
+  pointer-events: none !important;
+}
+#board[data-tool='lasso'] #empty {
+  pointer-events: none;
+  visibility: hidden;
+}
+.tracing {
+  stroke: var(--loopColor, var(--isel));
+  stroke-width: 2px;
+  stroke-dasharray: 6 5;
+  fill: var(--loopColor, var(--isel));
+  fill-opacity: 0.09;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+#board .node.inLoop {
+  outline: 2px solid var(--isel);
+  outline-offset: 5px;
+}
+#board .node {
+  transition: opacity 0.18s;
+}
+#board .node.moving {
+  transition: none;
+}
+#board.inspectingIdeas .node.notInAI,
+#board.inspectingIdeas .ideaFlag.omitted {
+  opacity: 0.28;
+}
+#board.inspectingIdeas .node:not(.notInAI) {
+  outline: 1.5px solid var(--isel);
+  outline-offset: 4px;
+}
+#board.inspectingIdeas #edges {
+  opacity: 0.4;
+}
+#board.inspectingIdeas #edges path {
+  pointer-events: none !important;
+}
+#board #ideaPopup {
+  z-index: 12;
+  display: block;
+  padding: 12px;
+  background: var(--ipanel);
+  color: var(--ifg);
+  border: 1px solid var(--iedge);
+  box-shadow: var(--ibox-shadow);
+  font-size: 13px;
+  text-align: left;
+  line-height: 1.4;
+  width: min(292px, 100% - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+}
+#board #ideaPopup[hidden] {
+  display: none;
+}
+#board #ideaPopup[data-kind='context'] {
+  width: min(302px, 100% - 16px);
+}
+#board #ideaPopup[data-kind='theme'] {
+  width: min(202px, 100% - 16px);
+}
+#ideaPopup button {
+  color: inherit;
+  letter-spacing: 0;
+  font-size: inherit;
+}
+#ideaPopup button:hover,
+#ideaPopup summary:hover {
+  background: var(--ihover);
+}
+#ideaPopup :is(input, textarea):focus-visible,
+#board .island button:focus-visible {
+  outline: 2px solid var(--isel);
+  outline-offset: 1px;
+}
+#ideaPopup .intentTop,
+#ideaPopup .contextTotal,
+#ideaPopup .ideaFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.intentTop {
+  padding: 0 0 8px 6px;
+}
+.intentTop strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+#ideaPopup .ideaIcon {
+  height: 25px;
+  width: 25px;
+  color: var(--isub);
+  flex: none;
+  border-radius: 7px;
+}
+#ideaPopup .rankChoices {
+  display: grid;
+  gap: 3px;
+}
+#ideaPopup .rankChoices button {
+  height: 38px;
+  justify-content: start;
+  padding: 0 10px;
+  gap: 12px;
+}
+#ideaPopup .rankChoices button span:nth-child(2) {
+  font-weight: 550;
+}
+#ideaPopup .rankChoices small {
+  font-weight: 400;
+  color: var(--isub);
+  font-size: 12px;
+}
+#ideaPopup .rankChoices svg {
+  margin-left: auto;
+}
+#ideaPopup .rankChoices [aria-pressed='true'],
+#ideaPopup .ideaChips [aria-pressed='true'] {
+  background: var(--fog);
+  color: var(--isel);
+  border-color: color-mix(in srgb, var(--isel) 30%, transparent);
+}
+#ideaPopup details {
+  border-top: 1px solid var(--iedge);
+  margin-top: 9px;
+  padding-top: 6px;
+}
+#ideaPopup summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  cursor: pointer;
+  border-radius: 8px;
+  list-style: none;
+}
+#ideaPopup summary small {
+  color: var(--isub);
+  font-size: 11px;
+}
+#ideaPopup summary img:last-child {
+  margin-left: auto;
+}
+#ideaPopup details[open] summary img:last-child {
+  transform: rotate(180deg);
+}
+#ideaPopup .intensity label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 30px;
+  padding: 0 7px;
+  font-weight: 400;
+  color: var(--isub);
+  font-size: 12px;
+}
+#ideaPopup [type='range'] {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  cursor: pointer;
+  accent-color: var(--isel);
+  padding: 0;
+  touch-action: none;
+}
+#ideaPopup output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  width: 38px;
+  color: var(--ifg);
+}
+#ideaPopup .ideaFoot {
+  margin-top: 10px;
+  gap: 10px;
+}
+#ideaPopup .ideaFoot button,
+#ideaPopup .askArea {
+  border-radius: 9px;
+  height: 34px;
+  padding: 0 12px;
+}
+#ideaPopup button.applyIdea {
+  background: var(--canvas-color);
+  color: #161819;
+  font-weight: 600;
+}
+#ideaPopup .askArea {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--fog);
+  color: var(--isel);
+}
+#ideaPopup .askArea:hover {
+  background: color-mix(in srgb, var(--isel) 19%, transparent);
+}
+#ideaPopup .tagInput,
+#ideaPopup :is(#areaName, #areaNote) {
+  display: flex;
+  align-items: center;
+  color: var(--ifg);
+  background: var(--iwell);
+  padding: 8px 10px;
+  border: 1px solid var(--iedge);
+  border-radius: 10px;
+  width: 100%;
+  resize: none;
+}
+#ideaPopup .tagInput {
+  padding: 5px 7px 5px 10px;
+}
+#ideaPopup #customTag {
+  background: none;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  outline: 0;
+}
+#ideaPopup .tagInput:focus-within {
+  border-color: var(--isel);
+}
+#ideaPopup ::placeholder {
+  color: var(--imuted);
+}
+#ideaPopup .ideaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0 2px;
+}
+#ideaPopup .ideaChips button {
+  max-width: 100%;
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 16px;
+  gap: 5px;
+  border: 1px solid var(--iedge);
+  white-space: normal;
+  word-break: break-all;
+}
+#ideaPopup .themeChoice {
+  justify-content: start;
+  width: 100%;
+  height: 38px;
+  padding: 0 8px;
+  gap: 10px;
+}
+#ideaPopup .themeChoice svg {
+  margin-left: auto;
+  color: var(--isel);
+}
+.themeChoice i {
+  width: 23px;
+  height: 20px;
+  background: linear-gradient(135deg, var(--ink) 50%, var(--paper) 50%);
+  border-radius: 6px;
+  border: 1px solid var(--iedge);
+}
+#ideaPopup .areaPalette {
+  display: flex;
+  gap: 10px;
+  padding: 12px 4px;
+}
+#ideaPopup .areaPalette button {
+  background: var(--tone);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+#ideaPopup .areaPalette [aria-pressed='true'] {
+  outline: 1px solid var(--tone);
+  outline-offset: 3px;
+}
+#ideaPopup .areaList label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  cursor: pointer;
+  color: var(--isub);
+  font-size: 12px;
+}
+#ideaPopup .areaList input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--isel);
+}
+#ideaPopup .areaList span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ideaPopup .removeArea {
+  color: #ff937c;
+}
+#ideaPopup .contextTotal {
+  font-size: 12px;
+  color: var(--isub);
+  border-top: 1px solid var(--iedge);
+  margin: 4px 0;
+  padding: 9px 4px 1px;
+}
+#ideaPopup .contextTotal button {
+  color: var(--isel);
+  padding: 4px;
+}
+.ctxRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 5px;
+  border-radius: 9px;
+}
+.ctxRow:hover {
+  background: var(--ihover);
+}
+#ideaPopup .ctxRow button:hover {
+  background: none;
+  color: var(--isel);
+}
+#ideaPopup .ctxRow .ctxCheck {
+  border: 1px solid var(--imuted);
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  flex: none;
+}
+#ideaPopup .ctxCheck[aria-pressed='true'] {
+  background: var(--canvas-color);
+  border-color: var(--canvas-color);
+  color: #191919;
+}
+#ideaPopup .ctxRow .ctxTitle {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  text-align: left;
+}
+#ideaPopup .ctxTitle span,
+#ideaPopup .ctxTitle small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ideaPopup .ctxTitle i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 3px;
+}
+#ideaPopup .ctxTitle small,
+.contextNote {
+  color: var(--isub);
+  font-size: 11.5px;
+  line-height: 1.55;
+  font-weight: 400;
+}
+#ideaPopup .ctxRow .ctxRank {
+  font-size: 12px;
+  color: var(--isub);
+  gap: 6px;
+  padding: 5px 0;
+}
+#ideaPopup .contextNote {
+  padding: 10px 5px 3px;
+}
+@container board (max-width:475px) {
+  #ideaHead {
+    left: 8px !important;
+  }
+  #ideaHead button {
+    padding: 0 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #ideaHead #inspectAI span {
+    font-size: 10px;
+  }
+  #ideaHead #inspectAI svg {
+    display: none;
+  }
+  #objectMenu .intentTool {
+    padding: 0 5px;
+    gap: 4px;
+  }
+  #objectMenu .icon,
+  #objectMenu .swatch {
+    width: 30px;
+  }
+  #objectMenu .swatch img {
+    display: none;
+  }
+  #objectMenu .ideaSep {
+    margin: 0 1px;
+  }
+}
+@container board (max-width:365px) {
+  #ideaHead #inspectAI span {
+    display: none;
+  }
+  #board #ideaHead {
+    padding: 2px;
+    gap: 0;
+  }
+  #ideaHead #ideaTheme {
+    width: 26px;
+  }
+  #board .zoom .icon {
+    width: 27px;
+  }
+  #board .zoom #ratio {
+    width: 40px;
+  }
+  #objectMenu .intentTool svg,
+  #objectMenu .intentTool .power {
+    display: none;
+  }
+  #objectMenu .icon,
+  #objectMenu .swatch {
+    width: 27px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ideaPopup:not([hidden]) {
+    animation: ideaEnter 0.14s ease-out;
+  }
+  @keyframes ideaEnter {
+    from {
+      opacity: 0;
+      translate: 0 3px;
+    }
+  }
+}
+/* The ink of the idea stage is independent of the app's appearance. */
+body[data-phase='canvas'][data-idea-theme='white'] {
+  --canvas-color: #fafaf8;
+}
+body[data-theme='dark'][data-phase='canvas'][data-idea-theme='white'] {
+  --phase-dot: #383a3c;
+  --phase-bg: #191a1c;
+}
+body[data-theme='light'] #board {
+  --ifg: #202126;
+  --isel: #20242c;
+  --isub: #5e636b;
+  --imuted: #757984;
+  --iwell: #f4f5f7;
+  --ipanel: #fff;
+  --ihover: #23252b0a;
+  --iedge: #1e222d1a;
+  --ibox-shadow: 0 7px 28px #1d29371a, 0 2px 4px #1d293708;
+}
+body[data-theme='light'][data-phase='canvas'] {
+  & #empty {
+    color: #181a1f;
+  }
+  & #empty p {
+    color: #606570;
+  }
+  & #empty .draftPaper rect {
+    fill: #bdddff;
+  }
+  & #empty .ideaPaper path:first-child {
+    fill: #ffdc70;
+  }
+  & #board .island {
+    color: var(--ifg);
+    box-shadow:
+      0 4px 13px #1718200c,
+      0 1px 3px #1014250a;
+  }
+  & #board :is(.island, .ideaFlag) .glyph {
+    filter: brightness(0.14);
+  }
+  & #board .tools .icon:not(.active),
+  & #board .boardActions button,
+  & #board .zoom button,
+  & #board .help .icon {
+    color: #303239;
+  }
+  & #board .tools hr,
+  & .zoom .sep {
+    background: #dedfe3;
+  }
+  & #board .tools .icon.active,
+  & #board .tools .icon.active:hover,
+  & #ideaPopup button.applyIdea,
+  & #ideaPopup .ctxCheck[aria-pressed='true'],
+  & #empty button {
+    background: #202227;
+    color: #fff;
+    border-color: #202227;
+  }
+  & #ideaPopup .ctxCheck[aria-pressed='true']:hover {
+    color: #fff;
+  }
+  & #board .tools .icon.active .glyph,
+  & #empty button img {
+    filter: brightness(0) invert(1);
+  }
+  & #board .tools .icon.active svg {
+    color: white;
+  }
+  & #world .node.selected:after,
+  & #world .node.target:after {
+    border-color: #2b65cb;
+  }
+  & #world .node .corner {
+    border-color: #2b65cb;
+    background: white;
+  }
+  & #world .node .port {
+    background: #2b65cb;
+    border-color: white;
+  }
+  & #world .node .port:hover {
+    box-shadow: 0 0 0 6px #276fcd22;
+  }
+  & #world .node.textnode[style*='#f1f1ec'] p,
+  & #world .node.stroke:is([style*='#f2f2ef'], [style*='#f1f1ec']) {
+    color: #212329;
+  }
+  & #edges polyline[stroke='#f2f2ef'] {
+    stroke: #212329;
+  }
+  & #board .box {
+    border-color: #275cbb;
+    background: #467ed51a;
+  }
+  & #world .node:is(.sticky, .memo, .shape) {
+    filter: drop-shadow(0 2px 3px #2f3a4f10);
+  }
+  & #world .picture {
+    background: #fff;
+    color: #202326;
+  }
+  & #ideaPopup .removeArea {
+    color: #b13b2d;
+  }
+  & #board #ideaPopup .ctxCheck[aria-pressed='true']:hover {
+    color: #fff;
+  }
+  & #board .node:is(.memo, .sticky) button .glyph {
+    filter: brightness(0.12);
+  }
+  & #board #ideaPopup .applyIdea:hover {
+    background: #3b3d42;
+  }
+  & #board #world .node.textnode p {
+    text-shadow: 0 0 1px #10131822;
+  }
+  & #board :is(#objectMenu, #shapeMenu, #colorMenu) {
+    box-shadow: var(--ibox-shadow);
+  }
+  & #board .swatch i {
+    border-color: #1518281a;
+  }
+  & #world .simple {
+    box-shadow: 0 2px 8px #15182812;
+  }
+  & #board [data-c='ideaTheme']::after {
+    content: '';
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--canvas-color);
+    box-shadow: 0 0 0 1px #34394340;
+  }
+}

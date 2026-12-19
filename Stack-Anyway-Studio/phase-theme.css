@@ -1,0 +1,384 @@
+/* Shared orientation cues. The project data, preview and validity indicators
+   keep their own semantics. Stage colors come from the four logo swatches. */
+body {
+  --on-accent: #141518;
+  --phase-bg: color-mix(in srgb, var(--accent) 3%, #17181b);
+  --phase-surface: color-mix(in srgb, var(--accent) 5%, #212226);
+  --phase-border: color-mix(in srgb, var(--accent) 19%, #34353a);
+  --phase-dot: color-mix(in srgb, var(--accent) 16%, var(--phase-bg));
+  --phase-tool: color-mix(in srgb, var(--accent) 10%, #232427);
+  --contour: color-mix(in srgb, var(--accent) 32%, #666971);
+  background-color: var(--phase-bg);
+}
+header {
+  background: color-mix(in srgb, var(--accent) 4%, #121316);
+  box-shadow: inset 0 -2px var(--accent);
+}
+/* Current tabs join the workspace divider. Available tabs float above it.
+   Locked tabs keep the dark swatch even under the pointer. */
+#phases button[data-state='available'] .phaseMark {
+  fill: #000;
+}
+#phases button[data-state='available']:not(:hover, :focus-visible) .phaseMark rect {
+  fill: color-mix(in srgb, var(--tab-hue) 82%, #242429);
+}
+#phases button:disabled {
+  pointer-events: auto;
+  opacity: 1;
+  cursor: not-allowed;
+}
+#phases button:disabled .phaseMark {
+  color: #000;
+  fill: currentColor;
+  & rect {
+    fill: color-mix(in srgb, var(--tab-hue) 7%, #18181c);
+  }
+  & path {
+    stroke: currentColor;
+  }
+}
+#phases .phaseArrow:has(+ button:disabled) {
+  color: #434449;
+}
+@media (prefers-contrast: more) {
+  #phases button:disabled .phaseMark {
+    color: #b1b2b7;
+  }
+  #phases button:disabled .phaseMark rect {
+    fill: #242429;
+  }
+}
+#engineeringNav {
+  background: var(--phase-surface);
+  box-shadow: inset 0 -1px var(--phase-border);
+}
+#workspace,
+#workspace.engine,
+#board {
+  background-color: var(--phase-bg);
+}
+#board,
+#board:has(#empty:not([hidden])),
+#workspace.engine {
+  background-image: radial-gradient(circle, var(--phase-dot) 0.85px, transparent 1.12px);
+}
+#workspace.engine {
+  --phase-dot: color-mix(in srgb, var(--accent) 14%, var(--phase-bg));
+}
+#workspace :is(.props, .files, .packing, .inspect, .wave, .parts, .screen),
+#world .screen {
+  border-color: var(--phase-border);
+  background-color: var(--phase-surface);
+}
+#workspace .eyebrow,
+.propInfo h5 {
+  color: var(--accent-ink);
+}
+#workspace .eyebrow img,
+#quickChat img,
+.speaker img {
+  filter: brightness(0) invert(0.93);
+}
+
+/* The stage stays visible when the conversation is scrolled or resized. */
+#assistant {
+  --edge: 22px;
+  border-radius: var(--edge);
+  background: color-mix(in srgb, var(--accent) 2%, #1f2022);
+  border-color: var(--phase-border);
+}
+.assistantHead {
+  margin: -1px -1px 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--edge) var(--edge) 0 0;
+  padding-inline: 17px 11px;
+  border: none;
+}
+#chatStage {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 650;
+}
+#chatStage::after {
+  content: '';
+  height: 15px;
+  width: 1px;
+  margin: 0 8px 0 5px;
+  background: #17191d4d;
+}
+.assistantHead h2 {
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+.assistantHead :is(.icon, .icon:hover),
+.assistantHead #shareChat {
+  color: inherit;
+}
+.assistantHead .glyph,
+.param .glyph {
+  filter: brightness(0) invert(0.08);
+}
+.assistantHead #shareChat {
+  background: transparent;
+  border-color: #11141755;
+}
+.assistantHead #shareChat:hover,
+.assistantHead .icon:hover {
+  background: #13141616;
+}
+#assistant .assistantHead button:focus-visible {
+  outline-color: var(--on-accent);
+}
+.conversation .question,
+.seedNote {
+  background: var(--phase-tool);
+}
+.speaker,
+#assistant .fromNote,
+.quote {
+  color: var(--accent-ink);
+}
+#bar {
+  border-color: var(--phase-border);
+  background: var(--phase-surface);
+}
+#bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--fog);
+}
+#prompt {
+  caret-color: var(--accent);
+}
+#ask:hover,
+.ideaChip:hover,
+.ideaChip:focus-visible,
+#quickChat {
+  color: var(--accent-ink);
+  background: var(--phase-tool);
+  border-color: var(--phase-border);
+}
+#stepInfo svg {
+  color: var(--accent-ink);
+}
+#stepInfo:has(+ #next:disabled) span {
+  display: inline;
+}
+#next:disabled,
+#quickNext:disabled {
+  pointer-events: auto;
+  cursor: not-allowed;
+  background: #36373a;
+  color: #a3a4aa;
+  opacity: 1;
+  transform: none;
+}
+#next:disabled .glyph,
+#quickNext:disabled .glyph {
+  filter: brightness(0) invert(0.65);
+}
+@media (max-width: 900px) {
+  #assistant {
+    --edge: 20px;
+  }
+  #mobileDock button {
+    box-shadow:
+      0 0 0 2px var(--phase-bg),
+      0 4px 15px #0006;
+  }
+}
+@media (max-height: 700px) {
+  #assistant {
+    --edge: 17px;
+  }
+}
+@container chat (max-width: 385px) {
+  .assistantHead {
+    padding-inline: 15px 9px;
+    gap: 2px;
+  }
+  .assistantHead h2 {
+    margin-right: 3px;
+  }
+  #chatStage {
+    gap: 6px;
+  }
+  #chatStage::after {
+    margin: 0 6px 0 4px;
+  }
+  .assistantHead #shareChat {
+    gap: 4px;
+    padding-inline: 8px;
+    margin-right: 2px;
+  }
+}
+@container chat (max-width: 339px) {
+  .assistantHead {
+    padding-inline: 13px 8px;
+  }
+  #chatStage {
+    gap: 4px;
+    font-size: 14px;
+  }
+  #chatStage::after {
+    margin: 0 5px 0 4px;
+  }
+  .assistantHead #shareChat {
+    padding-inline: 8px;
+    margin-right: 1px;
+  }
+}
+@container chat (max-width: 305px) {
+  #chatStage > :is(svg, img),
+  #shareChat svg {
+    display: none;
+  }
+}
+
+/* Ideation. The paper, canvas guides and tools share yellow.
+   Existing sticky notes and user-assigned colors are left alone. */
+#board .island {
+  background: var(--phase-surface);
+  border-color: var(--phase-border);
+}
+#board .tools .icon:not(.active):hover,
+#board .boardActions .icon:hover,
+#board .zoom button:hover,
+#board .help button:hover {
+  background: var(--fog);
+}
+#world .node:is(.selected, .target):after {
+  border-color: var(--canvas-color);
+}
+#world .node .corner {
+  border-color: var(--canvas-color);
+  background: var(--on-accent);
+}
+#world .node .port {
+  background: var(--canvas-color);
+  border-color: #261f14;
+}
+#world .node .port:hover {
+  box-shadow: 0 0 0 5px var(--fog);
+}
+#board .box {
+  background: var(--fog);
+  border-color: var(--canvas-color);
+}
+
+/* Light feedback is editable on both the idea board and the design page. */
+.screen .time {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.screen .time:hover {
+  background: var(--accent-ink);
+}
+.screen .rail svg path:nth-child(2) {
+  stroke: var(--accent-ink);
+}
+.screen .rail svg path:nth-child(3) {
+  fill: var(--fog);
+}
+.screen .rail i,
+.screen .rail i:after {
+  background: #fff;
+}
+.screen .rail:focus-visible,
+#board .rail:focus-visible {
+  outline-color: var(--accent);
+}
+.screen .label,
+.screen .label svg {
+  color: var(--accent-ink);
+}
+
+/* The design brief reads as one set of progressively darker violet sheets. */
+.plan .dfile {
+  --tab: color-mix(in srgb, var(--design-color) 39%, #f4efff);
+}
+.plan .d1 {
+  --tab: color-mix(in srgb, var(--design-color) 65%, #e3ceff);
+}
+.plan .d2 {
+  --tab: var(--design-color);
+}
+.plan .scope button,
+.planInfo > .row button,
+.shipHead .pill {
+  background: var(--phase-tool);
+  color: var(--accent-ink);
+  border-color: var(--phase-border);
+}
+.plan .scope button:hover,
+.planInfo > .row button:hover,
+.shipHead .pill:hover {
+  background: var(--phase-border);
+}
+/* Engineering. Highlight the selected node and the matching parameter. */
+.bench .block.focus,
+.param {
+  background: var(--engineering-color);
+  color: var(--on-accent);
+}
+.bench .block.focus :is(span, small, strong) {
+  color: var(--on-accent);
+  border-color: #14151840;
+}
+.bench .block.focus span svg,
+.param .pill {
+  background: #1012141c;
+  color: var(--on-accent);
+}
+.bench .block.focus span img {
+  filter: brightness(0) invert(0.08);
+}
+.param .pill:hover {
+  background: #10121432;
+}
+.bench .parts .entry:hover,
+.propInfo .entry:hover {
+  background: var(--fog);
+}
+.bench .parts b {
+  color: var(--accent-ink);
+}
+.bench .editor > .source {
+  border-color: var(--phase-border);
+}
+.bench .editor > .source code i {
+  color: var(--accent-ink);
+}
+
+/* The delivery summary stays green. Only an actual pass gets a check mark. */
+.shipment .bigstamp {
+  background: var(--delivery-color);
+  color: var(--on-accent);
+}
+.bigstamp:not(.passed) .row:first-child span {
+  background: #1c2421;
+  color: #ffda7f;
+  border-radius: 20px;
+  padding: 4px 9px;
+}
+.bigstamp.failed .row:first-child span {
+  color: #ffada0;
+}
+.packing .row small,
+.inspect .row button {
+  color: var(--accent-ink);
+}
+.deliverLine.chosen {
+  background: var(--phase-tool);
+  border-color: var(--accent);
+}
+.deliverLine.chosen .entry > svg {
+  color: var(--accent);
+}
+.deliverLine:hover:not(.chosen) {
+  background: var(--phase-tool);
+}

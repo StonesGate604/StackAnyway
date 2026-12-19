@@ -1,0 +1,472 @@
+/* Compact receipts remain in the conversation after a handoff. */
+.planPanel {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--review-panel) 94%, transparent);
+  container: relay / inline-size;
+}
+.relayBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  gap: 4px;
+}
+.relayBar b {
+  color: var(--review-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.relayBar b svg {
+  flex: none;
+}
+.relayStage {
+  color: var(--review-soft);
+  font:
+    500 11px/1.1 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.planPanel[data-progress='done']:not(.replaying) .relayBar b > svg {
+  color: var(--review-ok);
+}
+#assistant button.relayReplay {
+  padding: 4px 6px;
+  height: 28px;
+  margin-right: -4px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--review-soft);
+  border-radius: 8px;
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#assistant button.relayReplay[aria-pressed='true'],
+#assistant button.relayReplay:hover {
+  background: var(--review-rule);
+  color: var(--review-ink);
+}
+#assistant button.relayReplay:focus-visible {
+  outline: 2px solid var(--review-ink);
+  outline-offset: 0;
+}
+.planPanel .reviews {
+  padding: 5px 0 8px;
+}
+.planPanel .reviewLine {
+  display: grid;
+  grid-template-columns: 15px auto 1fr;
+  align-items: baseline;
+  padding: 3px 0;
+  gap: 7px;
+  color: var(--review-ink);
+  line-height: 1.55;
+}
+.planPanel .reviewLine strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.reviewLine .relayResult {
+  font-size: 12px;
+  color: var(--review-soft);
+  overflow-wrap: anywhere;
+}
+.planPanel .reviewMark {
+  align-self: start;
+  margin-top: 2px;
+  width: 15px;
+  height: 15px;
+}
+.planPanel .reviewMark svg {
+  width: 12px;
+  height: 12px;
+}
+.planPanel .reviewDot {
+  height: 6px;
+  width: 6px;
+}
+.planPanel .reviewLine[data-progress='working'] .reviewDot {
+  box-shadow: 0 0 0 3px var(--review-rule);
+}
+.planPanel .reportDone {
+  margin: 6px 0 10px;
+  color: var(--review-soft);
+  font-size: 12px;
+}
+.planPanel .reportDone svg {
+  color: var(--review-ok);
+}
+/* Keep sender and recipient visible when multiple roles share one transcript. */
+/* The rear title stays readable, but falls behind the working surface. */
+#agentBack:not([hidden]) {
+  --resting:color-mix(in srgb, var(--rear-color) 67%, #282831);
+  background:var(--resting);
+  color:#121319;
+  box-shadow:inset 0 -21px 14px -8px #0004;
+  transition:background .22s ease, transform .22s ease;
+}
+body[data-theme='light'] #agentBack:not([hidden]) {
+  --resting:color-mix(in srgb, var(--rear-color) 74%, #747884);
+}
+#agentBack .peekText {color:#1a1a20}
+/* Rest and movement use the same graphic on the title surface. */
+#assistant .headerMark {
+  display:inline-flex;
+  align-self:center;
+  flex:none;
+  width:24px;
+  height:24px;
+  margin-inline:-3px;
+}
+#agentBack .headerMark {margin-inline:1px 0}
+#assistant .headerMark > svg {
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  overflow:visible;
+}
+:is(.headerMark,.budFace) :is(.Square,.mouth,.Brows), .headerMark :is(.Glasses,.Lenses) {display:none}
+:is(.headerMark,.budFace) .eyelids {transform-box:fill-box;transform-origin:center;scale:1.12 1.32}
+:is(.headerMark,.budFace)[data-agent="0"] .eyelids {scale:1.32 1.48}
+:is(.headerMark,.budFace)[data-agent="2"] .eyelids {scale:1 1.15}
+#assistant:has(.rearBud) #agentBack .headerMark,
+#assistant:has(.frontBud) #chatStage .headerMark {visibility:hidden}
+#agentBack:not([hidden]):is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--rear-color) 88%,#767783)
+}
+#assistant.hasStack #chatCard {
+  box-shadow:0 -5px 12px #0002,0 6px 20px #0002;
+}
+body[data-theme='light'] #assistant.hasStack #chatCard {
+  box-shadow:0 -4px 9px #2527361e,var(--lift)
+}
+#assistant.sortingSheets #agentBack {
+  position:relative;
+  transition:none;
+  transform-origin:50% 30%;
+}
+#assistant.sortingSheets #chatCard {z-index:1}
+#assistant .departingSheet {
+  pointer-events:none;
+  transform-origin:50% 0;
+  z-index:2;
+  overflow:hidden;
+}
+#assistant .departingSheet .assistantHead > span:first-child {display:inline-flex;align-items:center;}
+#assistant .departingSheet .assistantHead > span:first-child::after {
+  content:""; height:12px; width:1px; margin:0 6px; background:#191b203f;
+}
+#assistant .departingSheet .assistantHead h2{min-width:0}
+#assistant .departingSheet .assistantHead button {color:#18191c}
+#assistant .departingSheet .conversationBottom{position:relative}
+#assistant .departingSheet .conversationBottom textarea{resize:none}
+#assistant:has(.cornerBud) #agentBack:not([hidden]) {
+  transition:none;
+  transform:none;
+  background:var(--resting)
+}
+.cornerBud{
+  position:absolute;
+  z-index:3;
+  pointer-events:none;
+  width:0;height:0;
+  overflow:visible;
+  user-select:none;
+}
+.budAnchor,.budFace,.budFace>svg {
+  position:absolute;
+  top:0;left:0;
+  overflow:visible;
+  display:block;
+  max-width:none;
+}
+.budAnchor {translate:-50% -50%}
+.cornerBud.frontBud{z-index:4}
+.budFace,.budFace>svg{width:100%;height:100%}
+.budFace{transform-origin:center}
+.budFace .joy{transform-box:fill-box;transform-origin:center;scale:1.46 1.62}
+.budFace .joy path{stroke-width:8px}
+/* Only the chat headers use edge artwork. The message and greeting avatars
+   retain their full original portraits. */
+#assistant .departingSheet:has(.roleEdge) {overflow:visible}
+#assistant .assistantHead:has(.roleEdge),
+#assistant #agentBack:has(.roleEdge) {position:relative}
+#assistant .headerMark:has(.roleEdge) {margin-right:1px}
+#assistant .headerMark > .roleEdge,
+#assistant .specialistBud .roleEdge,
+#assistant .relayCheek {
+  width:60px;height:40px;position:absolute;
+  left:0;top:0;display:block;overflow:visible;pointer-events:none;
+}
+#assistant #agentBack .headerMark > .roleEdge {left:-1px;top:-1px}
+.roleEdge .paperEdge {fill:var(--edge-paper,transparent)}
+.roleEdge :is(.hatPose,.framePose) {transform-origin:0 0;transform-box:view-box}
+.roleEdge .edgeEyes,.roleEdge .lensShine,.roleEdge .edgeTrim {
+  transform-box:fill-box;transform-origin:center;
+}
+#assistant .specialistBud .budAnchor {width:30px;height:30px;left:var(--face-x);top:var(--face-y)}
+#assistant .specialistBud .roleEdge {left:calc(15px - var(--face-x));top:calc(15px - var(--face-y))}
+@container chat (max-width:339px) {
+  #assistant .headerMark:has(.roleEdge) {margin-right:5px}
+}
+#assistant:has(.rearBud) #agentBack{border-color:transparent;box-shadow:none}
+#assistant:has(.frontBud) #chatCard{border-color:transparent}
+/* Busy and navigable are independent. A locked stage still receives work. */
+body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark rect,
+body[data-theme="light"] #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark rect{
+  fill:color-mix(in srgb,var(--tab-hue) 77%,#303138);
+}
+body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark{fill:#141519}
+@keyframes taskPulse {
+  0%,100% {filter:brightness(1.17) drop-shadow(0 0 8px color-mix(in srgb,var(--tab-hue) 71%, transparent))}
+  50% {filter:brightness(.68) drop-shadow(0 0 1px transparent)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #phases button:is(.agentRunning,.replayWorking) .phaseLabel,
+  #engineeringNav button.agentRunning .workMark { animation:taskPulse .94s ease-in-out infinite }
+}
+@media (prefers-reduced-motion:reduce) {
+  #agentBack:not([hidden]) {transition:none}
+}
+
+#assistant .outgoing {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 5px;
+  margin: 0 0 8px;
+}
+.outgoing .byline {
+  color: var(--review-soft);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 6px;
+  min-height: 29px;
+  line-height: 1.35;
+}
+.outgoing .byline strong,
+.teamReply .speaker strong {
+  font-weight: 600;
+  color: var(--review-ink);
+}
+.outgoing .byline .portraitBox.tiny {
+  width: 37px;
+  height: 37px;
+  margin: -2px -2px -1px 0;
+}
+.selfPortrait {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 2px 0 1px;
+  box-shadow: 0 0 0 1px var(--review-rule);
+}
+.selfPortrait > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#assistant .outgoing .question {
+  margin: 0;
+  max-width: 90%;
+}
+#assistant .outgoing:not([data-from='me']) .question {
+  background: var(--review-panel);
+  border: 1px solid var(--review-rule);
+  color: var(--review-ink);
+  padding: 10px 13px;
+  border-radius: 15px 4px 15px 15px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+#assistant .teamReply .speaker .portraitBox.small {
+  width: 49px;
+  height: 49px;
+}
+#assistant .teamReply .speaker {
+  gap: 5px;
+}
+#assistant .teamReply .planPanel {
+  margin-top: 10px;
+}
+#assistant .planPanel.onRecipient {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin-top: 5px;
+}
+.planPanel .reviews {
+  border-top: 1px solid var(--review-rule);
+}
+@container chat (max-width:355px) {
+  #assistant .assistantHead h2 {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  #assistant.hasStack #chatStage {
+    font-size: 13px;
+    gap: 5px;
+  }
+  #assistant.hasStack #shareChat svg {
+    display: none;
+  }
+
+}
+@container chat (max-width:312px) {
+  #assistant .assistantHead h2 {
+    font-size: 12px;
+  }
+  #assistant.hasStack #chatStage::after {
+    margin-inline: 1px 4px;
+  }
+  #assistant.hasStack .assistantHead {
+    gap: 1px;
+  }
+  #assistant.hasStack #shareChat {
+    padding-inline: 5px;
+  }
+}
+#phases .hasMail .phaseLabel,
+#engineeringNav .hasMail {
+  position: relative;
+}
+#phases .hasMail .phaseLabel .phaseMark {
+  overflow: visible;
+}
+#phases .hasMail:not(.here) .phaseLabel::after,
+#phases .hasMail.here::after,
+#engineeringNav .hasMail::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tab-hue);
+  box-shadow:
+    0 0 0 2px #17181b,
+    0 0 6px var(--tab-hue);
+  pointer-events: none;
+}
+#phases .hasMail.here::after {
+  top: 9px;
+  right: 4px;
+  background: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--tab-hue);
+}
+#engineeringNav .hasMail::after {
+  top: calc(50% - 18px);
+  right: -2px;
+}
+.letterRoute .deliveredMark {
+  position: absolute;
+  opacity: 0;
+  z-index: 1200;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 48%, transparent));
+}
+.stageLaunch {
+  position:fixed;z-index:1250;pointer-events:none;overflow:visible;
+}
+.stageLaunch .launchPill {
+  position:absolute;inset:0;overflow:hidden;background:currentColor;
+  display:flex;align-items:center;transform-origin:70% center;
+}
+.launchPill span {position:absolute;white-space:nowrap;line-height:1.1}
+.stageLaunch svg {
+  position:absolute;left:0;top:calc(50% - 15px);width:36px;height:30px;
+}
+.stageLaunch .launchTail {
+  position:absolute;right:25px;top:calc(50% - 2px);height:4px;transform-origin:right;
+  border-radius:3px;background:linear-gradient(90deg,transparent,currentColor);
+}
+:is(#next,#quickNext)[aria-busy="true"] {pointer-events:none}
+#assistant .nextStep:has(#next[hidden]) {min-height:71px}
+#assistant #next[hidden], #mobileDock #quickNext[hidden] {display:none}
+#stepInfo {min-width:0}
+#assistant .nextStep #stepInfo {white-space:nowrap}
+#assistant .nextStep #stepInfo span {overflow:hidden;text-overflow:ellipsis}
+@container chat (max-width:330px) {
+  .nextStep #stepInfo span {display:none}
+}
+
+/* One transparent screen-space layer. It never receives focus or pointer events. */
+.relayFlight,
+.letterRoute {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1200;
+}
+.letterRoute {
+  color: var(--letter);
+}
+.letterRoute .letterEcho,
+.letterRoute .letter,
+.letterRoute .arrival {
+  opacity: 0;
+}
+.letterRoute .letterEcho {
+  position:absolute;
+  left:-14px;
+  top:-10px;
+  width:28px;
+  height:20px;
+  border-radius:5px;
+  background:color-mix(in srgb,currentColor var(--strength),transparent);
+  filter:blur(3px);
+  z-index:1200;
+}
+.letterRoute .letter {
+  width: 34px;
+  height: 28px;
+  position: absolute;
+  left: -17px;
+  top: -14px;
+  z-index: 1201;
+  line-height: 0;
+  filter: drop-shadow(0 2px 3px #11141a66)
+    drop-shadow(0 0 7px color-mix(in srgb, currentColor 46%, transparent));
+}
+.letterRoute .arrival {
+  position: absolute;
+  border: 2px solid currentColor;
+  width: 39px;
+  height: 39px;
+  margin: -19.5px 0 0 -19.5px;
+  border-radius: 50%;
+  z-index: 1201;
+}
+body[data-theme='light'] .letterRoute .letter {
+  filter: drop-shadow(0 1px 1px #17182770) drop-shadow(0 3px 6px #15172b33);
+}
+@container relay (max-width:246px) {
+  .relayBar b {
+    gap: 4px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #assistant button.relayReplay,
+  .relayFlight {
+    display: none;
+  }
+}

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stack Anyway · 角色动效</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --bg: #17181b;
+        --ink: #fafaf8;
+        --secondary: #a3a4aa;
+        --edge: #36373c;
+        --pad: #232428;
+        margin: 0;
+        font:
+          14px/1.5 Inter,
+          'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      body[data-theme='light'] {
+        --bg: #f7f7f4;
+        --ink: #17181b;
+        --secondary: #68696f;
+        --edge: #d8d8d4;
+        --pad: #e9e9e6;
+      }
+      button {
+        appearance: none;
+        color: inherit;
+        background: transparent;
+        cursor: pointer;
+        border: 0;
+        padding: 0;
+        font: inherit;
+      }
+      button:focus-visible {
+        outline: 2px solid #79b0ff;
+        outline-offset: 3px;
+      }
+      header,
+      nav,
+      .controls,
+      .bar,
+      .switch,
+      footer,
+      header .title {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        padding: 0 clamp(18px, 4vw, 70px);
+        gap: 10px;
+      }
+      header {
+        height: 84px;
+        border-bottom: 1px solid var(--edge);
+      }
+      header .title {
+        gap: 20px;
+        font-weight: 500;
+        font-size: 15px;
+      }
+      header .title span {
+        border-left: 1px solid var(--edge);
+        padding-left: 20px;
+      }
+      header img {
+        width: 146px;
+        display: block;
+      }
+      [data-theme='dark'] img.ink,
+      [data-theme='light'] img.white {
+        display: none;
+      }
+      .switch {
+        color: var(--ink);
+        gap: 8px;
+        font-size: 13px;
+        min-height: 38px;
+        padding: 0 12px;
+        border-radius: 30px;
+      }
+      .switch:hover {
+        background: var(--pad);
+      }
+      .switch svg {
+        width: 18px;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        fill: none;
+      }
+      body[data-theme='light'] .sun,
+      body[data-theme='dark'] .moon {
+        display: none;
+      }
+      main {
+        display: flex;
+        flex-flow: column;
+        min-height: 100vh;
+        min-height: 100svh;
+        margin: auto;
+      }
+      section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: clamp(54px, 13vh, 176px);
+        padding: 68px 3.6vw 52px;
+      }
+      #cast {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        margin-inline: auto;
+        width: min(100%, 1500px);
+        gap: 1vw;
+      }
+      figure {
+        min-width: 0;
+        text-align: center;
+        margin: 0;
+      }
+      .slot {
+        height: clamp(159px, 15.6vw, 253px);
+        display: grid;
+        place-items: center;
+      }
+      #cast .hello {
+        width: 100%;
+        max-width: 224px;
+      }
+      figcaption {
+        margin-top: 12px;
+        line-height: 1.5;
+        letter-spacing: 0.015em;
+        font-weight: 600;
+        font-size: clamp(15px, 1.35vw, 22px);
+      }
+      figcaption small {
+        font:
+          500 clamp(10px, 0.93vw, 14px) / 1.3 'Segoe UI',
+          sans-serif;
+        display: block;
+        letter-spacing: 0.025em;
+        color: var(--secondary);
+        margin-top: 5px;
+      }
+      .controls,
+      nav {
+        justify-content: center;
+        gap: 18px;
+      }
+      nav {
+        flex-wrap: wrap;
+      }
+      .bar {
+        gap: 3px;
+        border-radius: 40px;
+        border: 1px solid var(--edge);
+        background: var(--pad);
+        padding: 5px;
+      }
+      .bar button {
+        min-height: 36px;
+        border-radius: 30px;
+        line-height: 1;
+        padding: 0 17px;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .bar button[aria-pressed='false'] {
+        color: var(--secondary);
+      }
+      .bar button:hover {
+        color: var(--ink);
+      }
+      .bar button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      footer {
+        min-height: 62px;
+        border-top: 1px solid var(--edge);
+        font-size: 12px;
+        color: var(--secondary);
+      }
+      footer b {
+        letter-spacing: 0.02em;
+        font-weight: 500;
+      }
+      footer span {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      footer i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2.5px;
+        background: currentColor;
+        transform: rotate(-11deg);
+      }
+      @media (max-width: 990px) {
+        #cast {
+          grid-template-columns: repeat(3, 1fr);
+          row-gap: 42px;
+          max-width: 735px;
+        }
+        .slot {
+          height: clamp(100px, 19vw, 172px);
+        }
+        #cast .hello {
+          width: clamp(100px, 19vw, 172px);
+        }
+        section {
+          gap: 56px;
+        }
+      }
+      @media (max-width: 580px) {
+        header {
+          height: 62px;
+        }
+        header img {
+          width: 112px;
+        }
+        header .title {
+          font-size: 12px;
+          gap: 10px;
+        }
+        header .title span {
+          padding-left: 10px;
+        }
+        .switch {
+          padding: 0 4px;
+        }
+        .switch span {
+          display: none;
+        }
+        #cast {
+          grid-template-columns: repeat(2, 1fr);
+          row-gap: 29px;
+        }
+        .slot {
+          height: clamp(94px, 24vw, 119px);
+        }
+        #cast .hello {
+          width: clamp(94px, 24vw, 119px);
+        }
+        figcaption {
+          margin-top: 7px;
+          font-size: 14px;
+        }
+        figcaption small {
+          font-size: 10px;
+          margin-top: 2px;
+        }
+        section {
+          gap: 34px;
+          padding: 34px 12px 28px;
+        }
+        nav {
+          gap: 10px;
+        }
+        .bar button {
+          padding: 0 clamp(9px, 3vw, 17px);
+        }
+        footer {
+          font-size: 11px;
+          min-height: 48px;
+        }
+        footer b {
+          display: none;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="portraits.css" />
+  </head>
+  <body data-theme="dark">
+    <main>
+      <header>
+        <div class="title">
+          <img src="assets/stack-anyway.svg" alt="Stack Anyway" class="white" /><img
+            src="assets/stack-anyway-ink.svg"
+            alt="Stack Anyway"
+            class="ink"
+          /><span>角色动效</span>
+        </div>
+        <button class="switch" aria-label="切换深浅背景">
+          <svg class="sun" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"
+            />
+          </svg>
+          <svg class="moon" viewBox="0 0 24 24"><path d="M21 14a9.5 9.5 0 1 1-11-11q-2.5 14 11 11Z" /></svg
+          ><span>浅色背景</span>
+        </button>
+      </header>
+      <section>
+        <div id="cast"></div>
+        <nav aria-label="动作预览">
+          <div class="bar" role="group" aria-label="动作">
+            <button data-state="idle">待机</button><button data-state="salute">打招呼</button
+            ><button data-state="thinking">工作中</button><button data-state="acknowledge">完成</button>
+          </div>
+          <div class="bar" role="group" aria-label="尺寸">
+            <button data-size="hello">欢迎页</button><button data-size="small">对话</button
+            ><button data-size="tiny">协作</button>
+          </div>
+        </nav>
+      </section>
+      <footer>
+        <span><i></i><span id="caption" aria-live="polite"></span></span
+        ><b>Stack Anyway &nbsp; / &nbsp; AI Team</b>
+      </footer>
+    </main>
+    <script src="agent-art.js"></script>
+    <script src="portraits.js"></script>
+    <script>
+      const roles = portraitNames
+      const cast = document.getElementById('cast')
+      const namesEN = [
+        'Project Assistant',
+        'Industrial Design',
+        'Hardware',
+        'Firmware',
+        'Mechanical',
+        'Delivery',
+      ]
+      let size = 'hello',
+        state = 'idle',
+        timer
+      function updateNav() {
+        document
+          .querySelectorAll('[data-state]')
+          .forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.state === state)))
+        document
+          .querySelectorAll('[data-size]')
+          .forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.size === size)))
+        document.getElementById('caption').textContent = reducedMotion.matches
+          ? '已按系统设置减少动态效果'
+          : state === 'thinking'
+            ? '工作中 · 选择「完成」查看反馈'
+            : state === 'salute'
+              ? '打招呼'
+              : state === 'acknowledge'
+                ? '已完成'
+                : size === 'hello'
+                  ? '点击任意角色，和它打个招呼。'
+                  : size === 'small'
+                    ? '对话头像 · 60 px'
+                    : '协作头像 · 33 px'
+      }
+      function render() {
+        clearTimeout(timer)
+        cast.innerHTML = roles
+          .map(
+            (name, i) =>
+              `<figure><div class="slot">${portrait(i, size, state === 'thinking')}</div><figcaption>${name}<small lang="en">${namesEN[i]}</small></figcaption></figure>`,
+          )
+          .join('')
+        for (const [i, p] of [...cast.querySelectorAll('.portraitBox')].entries()) {
+          p.classList.toggle('salute', state === 'salute')
+          p.classList.toggle('acknowledge', state === 'acknowledge')
+          if (state === 'thinking' && p.tagName === 'BUTTON') {
+            p.disabled = true
+            p.title = roles[i] + '工作中'
+            p.setAttribute('aria-label', p.title)
+          }
+        }
+        updateNav()
+        if (['acknowledge', 'salute'].includes(state))
+          timer = setTimeout(
+            () => {
+              cast
+                .querySelectorAll('.portraitBox')
+                .forEach((p) => p.classList.remove('acknowledge', 'salute'))
+              state = 'idle'
+              updateNav()
+            },
+            state === 'salute' ? 960 : 680,
+          )
+      }
+      document.querySelector('nav').addEventListener('click', (e) => {
+        if (e.target.dataset.state) state = e.target.dataset.state
+        else if (e.target.dataset.size) {
+          size = e.target.dataset.size
+          if (state !== 'thinking') state = 'idle'
+        } else return
+        render()
+      })
+      document.querySelector('.switch').onclick = () => {
+        const dark = document.body.dataset.theme === 'light'
+        document.body.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('.switch span').textContent = dark ? '浅色背景' : '深色背景'
+      }
+      installPortraitMotion(cast)
+      reducedMotion.addEventListener('change', render)
+      render()
+    </script>
+  </body>
+</html>

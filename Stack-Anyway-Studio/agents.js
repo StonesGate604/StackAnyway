@@ -1,0 +1,288 @@
+// One project, one shared assistant, and an independent discussion per specialist workspace.
+const roomNames = ['main', 'design', 'hardware', 'firmware', 'structure', 'delivery', 'desktop']
+const roleOf = (key) => (key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
+const workspaceRole = () => [0, 1, [2, 2, 3, 4, 6][eng], 5][stages.indexOf(stage)]
+const roomFor = (r) => (r === 2 && stage === 'engine' && eng === 0 ? 'signal' : roomNames[r])
+const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
+const subTab = { signal: 0, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
+const pendingTurns = new Map()
+const roomViews = new WeakMap()
+const emptyRoom = () => ({ messages: [], threads: [], freshChat: false })
+let agentRooms = {},
+  activeRoom = '',
+  behind = '',
+  lastSheet = '',
+  previousRoom = ''
+function restoreRooms(p) {
+  stopHandoff()
+  // Keep complete legacy transcripts together, including any archived threads.
+  plans = p.plans || {}
+  agentRooms = p.agentRooms || {
+    main: { messages: p.messages || [], threads: p.threads || [], freshChat: !!p.freshChat },
+  }
+  activeRoom = behind = lastSheet = previousRoom = ''
+}
+function storeRoom() {
+  if (!activeRoom) return
+  const room = agentRooms[activeRoom]
+  Object.assign(room, { messages, threads, freshChat })
+  roomViews.set(room, {
+    draft: promptBox.value,
+    top: thread.scrollTop,
+    pinned: thread.scrollHeight - thread.scrollTop - thread.clientHeight < 50,
+  })
+}
+function useRoom() {
+  const key = roomFor(getRole())
+  const changed = key !== activeRoom
+  if (changed) {
+    storeRoom()
+    previousRoom = activeRoom
+    activeRoom = key
+    const room = (agentRooms[key] ||= emptyRoom())
+    messages = room.messages
+    threads = room.threads
+    freshChat = room.freshChat
+    promptBox.value = roomViews.get(room)?.draft || ''
+    room.unread = false
+  }
+  behind =
+    key !== 'main'
+      ? 'main'
+      : roleOverride === 0 && previousRoom && previousRoom !== 'main'
+        ? previousRoom
+        : workspaceRole()
+          ? roomFor(workspaceRole())
+          : ''
+  if (roleOverride === null && !workspaceRole()) behind = ''
+  return changed
+}
+function flipAgent() {
+  if (!behind) return
+  stopHandoff()
+  const target = roleOf(behind)
+  exchangeSheets(target === workspaceRole() && target !== 0 ? null : target, false)
+  promptBox.focus({ preventScroll: true })
+}
+const isWorking = () => messages.some((m) => pendingTurns.has(m))
+const jobText = {
+  desktop: '正在检查桌面端预览',
+  main: '正在梳理你的想法',
+  design: '正在核对设计要求',
+  signal: '正在检查信号路径',
+  hardware: '正在核对硬件连接',
+  firmware: '正在检查固件逻辑',
+  structure: '正在核对结构参数',
+  delivery: '正在检查交付清单',
+}
+function welcomeCopy() {
+  if(isRobo())return ({main:'想先讨论什么情况下需要提醒你？',design:'完成任务时，RoboCam 应该怎么回应？',signal:'从桌面消息到双眼反馈，一起检查信号路径。',hardware:'想看看双眼灯板和镜头的位置吗？',firmware:'一起检查点阵映射和表情时长。',structure:'先看显示器夹具，还是镜头开口？',desktop:'任务连续完成时，状态条怎么更新？',delivery:'一起核对演示包和待实测项目。'})[activeRoom]
+  return {
+    desktop: '要在电脑上预览设备的反馈效果吗？',
+    main: '告诉我你的想法，我们一起探索。',
+    design: '想先聊外观，还是看看使用流程？',
+    signal: '一起看看信号是怎么传递的？',
+    hardware: '你想检查哪一处硬件连接？',
+    firmware: '想调整一下按键响应的时长吗？',
+    structure: '一起看看外壳厚度和装配间隙？',
+    delivery: '要一起核对交付清单吗？',
+  }[activeRoom]
+}
+function welcome() {
+  const r = getRole()
+  const title = r ? '嗨，我是' + roles[r] : '你想创造什么？'
+  return `<div class="agentWelcome">${portrait(r, 'hello')}<h3>${title}</h3><p>${welcomeCopy()}</p></div>`
+}
+function pendingReply() {
+  const status =
+    activeRoom !== 'main' && messages.at(-1)?.planId ? '收到，正在向小栈汇报' : jobText[activeRoom]
+  return `<div class="reply working"><div class="speaker">${portrait(getRole(), 'small', true)}</div><div class="activityText" role="status">${status}<span aria-hidden="true"><i></i><i></i><i></i></span></div></div>`
+}
+function refreshActivity() {
+  const jobs = [...pendingTurns.values()].filter((job) => job.project === pid)
+  jobs.push(...teamJobs())
+  for (const b of $$('#phases button, #engineeringNav button[data-c]')) {
+    const active = jobs.some((j) => b.dataset.c === j.stage || b.dataset.c === 'tab:' + j.tab)
+    // Reading a pending handoff and navigating to the stage have separate rules.
+    b.classList.toggle('agentRunning', active)
+    if (active) b.setAttribute('aria-busy', 'true')
+    else b.removeAttribute('aria-busy')
+    const pending = Object.entries(agentRooms).some(
+      ([room, data]) =>
+        data.unread &&
+        data.messages.some((m) => m.assignment) &&
+        (b.dataset.c === roleStage[roleOf(room)] || b.dataset.c === 'tab:' + subTab[room]),
+    )
+    b.classList.toggle('hasMail', pending)
+    b.setAttribute(
+      'aria-label',
+      (b.dataset.c.startsWith('tab:')
+        ? tabs[Number(b.dataset.c.slice(4))]
+        : phases[stages.indexOf(b.dataset.c)]) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
+    )
+  }
+  $('#assistant').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
+  $('#quickChat').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
+}
+function titleMark(role) {
+  const art = role === 1 ? designerMark() : edgeArt[role] ? specialistMark(role) : agentMini[role]
+  return `<span class="headerMark" data-agent="${role}" aria-hidden="true">${art}</span>`
+}
+function updateStack() {
+  const r = getRole(),
+    back = $('#agentBack'),
+    shell = $('#assistant')
+  const layered = !!behind
+  const title = $('#chatStage')
+  const label =
+    r === 0
+      ? '构思'
+      : activeRoom === 'signal'
+        ? '信号图'
+        : roleStage[r] === 'engine'
+          ? tabs[subTab[activeRoom]]
+          : phases[stages.indexOf(roleStage[r])]
+  // Keep the animated face mounted across intermediate chat renders.
+  const newFace = title.firstElementChild?.dataset.agent !== String(r) ||
+    title.lastChild?.nodeValue !== label
+  if (newFace || !edgeArt[r]) title.innerHTML = titleMark(r) + label
+  if (edgeArt[r]) {
+    const mark=title.firstElementChild
+    const working=isWorking() || !!roomActivity(activeRoom)
+    if (!switchingSheets && (newFace || (working && mark.dataset.working !== 'true')))
+      greetSpecialist(mark,r,working)
+    mark.dataset.working=String(working)
+  }
+  const header = $('.assistantHead h2')
+  header.textContent =
+    layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
+  header.title = messages[0]?.q || header.textContent
+  shell.setAttribute('aria-label', roles[r] + '对话')
+  thread.setAttribute('aria-label', roles[r] + '的当前对话')
+  promptBox.setAttribute('aria-label', '向' + roles[r] + '提问')
+  if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
+  shell.classList.toggle('hasStack', layered)
+  shell.style.setProperty('--sheet-color', !layered && r === 0 ? 'var(--accent)' : agentColors[r])
+  back.hidden = !layered
+  if (layered) {
+    const br = roleOf(behind),
+      room = agentRooms[behind]
+    const progress = roomActivity(behind)
+    const latest = room?.messages.at(-1)
+    const summary = latest?.assignment === 'main' && plans[latest.planId]
+    const busy = !!progress || room?.messages.some((m) => pendingTurns.has(m))
+    const reported = br && latest?.planId && plans[latest.planId]?.source === behind
+    const peek =
+      progress ||
+      (reported && (plans[latest.planId].phase === 'report' ? '正在向小栈汇报' : '已向小栈汇报')) ||
+      (busy
+        ? '正在工作…'
+        : room?.unread
+          ? summary
+            ? teamStatus(summary)
+            : '有新消息'
+          : room?.messages.at(-1)?.q || (br ? '返回专业对话' : '构思对话'))
+    back.style.setProperty('--rear-color', agentColors[br])
+    back.setAttribute('aria-label', '切换到' + roles[br] + '的对话')
+    back.title = '切换到' + roles[br] + '，保留当前工作区'
+    back.innerHTML =
+      titleMark(br) +
+      '<b>' +
+      senderName(br) +
+      '</b><span class="peekText">' +
+      esc(peek) +
+      '</span>' +
+      (busy || (room?.unread && !reported) ? '<i class="unread"></i>' : '') +
+      '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l-4 4m12-4v16l4-4"/></svg>'
+  }
+  const sheet = pid + ':' + activeRoom + ':' + behind
+  if (lastSheet && lastSheet !== sheet && !switchingSheets) stopHandoff()
+  if (
+    lastSheet &&
+    sheet !== lastSheet &&
+    layered &&
+    !switchingSheets &&
+    !reducedMotion.matches &&
+    chatVisible()
+  ) {
+    const card = $('#chatCard')
+    card.getAnimations().forEach((anim) => anim.cancel())
+    card.animate([{ transform: 'translateY(19px)' }, { transform: 'translateY(0)' }], {
+      duration: 295,
+      easing: 'cubic-bezier(.22,.8,.24,1)',
+    })
+  }
+  lastSheet = sheet
+  refreshActivity()
+}
+function settlePortrait(start) {
+  const small = thread.querySelector('.working .portraitBox')
+  if (!small || !start || !start.width || reducedMotion.matches) return
+  scrollLatest()
+  const end = small.getBoundingClientRect()
+  if (!end.width) return
+  const dx = start.x + start.width / 2 - end.x - end.width / 2,
+    dy = start.y + start.height / 2 - end.y - end.height / 2
+  small.animate(
+    [
+      { transform: `translate(${dx}px,${dy}px) scale(${start.width / end.width}) rotate(${start.angle})` },
+      { transform: 'translate(0,0) scale(.94) rotate(2deg)', offset: 0.8 },
+      { transform: 'none' },
+    ],
+    { duration: 480, easing: 'cubic-bezier(.26,.65,.28,1)' },
+  )
+}
+function postTurn(m) {
+  stopHandoff()
+  const hello = thread.querySelector('.hello')
+  const start = hello?.getBoundingClientRect()
+  if (start) start.angle = getComputedStyle(hello).getPropertyValue('--tilt') || '-6deg'
+  const r = getRole(),
+    key = activeRoom,
+    project = pid
+  m.name = roles[r]
+  m.speaker = r
+  if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
+  const jobStage = stages.indexOf(roleStage[r]) <= unlockedStage() ? roleStage[r] : stage
+  const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
+  pendingTurns.set(m, job)
+  if (shouldCoordinate(key, m)) planTurn(m, key)
+  if (m.proposal && !m.planId && inIteration()) {
+    // A hypothetical question may be discussed without modifying the revision.
+    m.cmd = ''
+    delete m.proposal
+  }
+  messages = [...messages, m].slice(-35)
+  countDemoTokens(m.q, m.a)
+  save()
+  if (m.applied) updateAssistant(true)
+  else chat()
+  settlePortrait(start)
+  // This offline prototype has an immediate local answer. Only presentation is timed.
+  setTimeout(
+    () => {
+      pendingTurns.delete(m)
+      const room = library[project]?.agentRooms?.[key]
+      if (pid !== project) return
+      if (activeRoom === key && messages.includes(m)) {
+        const pinned = thread.scrollHeight - thread.clientHeight - thread.scrollTop < 70
+        const oldTop = thread.scrollTop
+        updateAssistant(true, { pinned, top: oldTop, reveal: m })
+        const finished =
+          thread.querySelectorAll('.reply')[messages.indexOf(m) + (thread.querySelector('.seedNote') ? 1 : 0)]
+        if (finished) finished.classList.add('justDone')
+      } else {
+        if (room?.messages.includes(m) && !(handoff?.f.id === m.planId && m.planId && behind === key)) {
+          room.unread = true
+          roomViews.set(room, { ...roomViews.get(room), pinned: true, reveal: m })
+        }
+        updateStack()
+      }
+    },
+    m.planId ? relayTiming.report : 2040,
+  )
+  if (m.planId) {
+    startHandoff(plans[m.planId])
+    schedulePlan(project, plans[m.planId])
+  }
+}

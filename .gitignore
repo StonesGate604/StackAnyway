@@ -1,0 +1,10 @@
+/*
+!/.gitignore
+!/Stack-Anyway-Studio/
+!/Stack-Anyway-Studio.html
+!/Stack-Anyway-Studio-White.html
+node_modules/
+.env*
+*.log
+.DS_Store
+Thumbs.db

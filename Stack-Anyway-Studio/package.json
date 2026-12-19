@@ -1,0 +1,14 @@
+{
+  "name": "stack-anyway-studio",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "three": "0.174.0",
+    "occt-import-js": "0.0.23"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  }
+}

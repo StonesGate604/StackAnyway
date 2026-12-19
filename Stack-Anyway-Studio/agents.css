@@ -1,0 +1,312 @@
+/* The rear sheet is a real, focusable conversation switch, independent of page navigation. */
+#chatCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  border-radius: var(--edge);
+  transform-origin: 50% 0;
+}
+#chatCard .conversationBottom {
+  position: relative;
+}
+#chatCard .jump {
+  bottom: calc(100% + 5px);
+}
+#assistant .assistantHead {
+  background: var(--sheet-color, var(--accent));
+}
+body #assistant.hasStack {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+#assistant.hasStack #chatCard {
+  margin: 0 -1px -1px;
+  background: color-mix(in srgb, var(--sheet-color) 2%, #1f2022);
+  border: 1px solid var(--phase-border);
+  box-shadow:
+    0 6px 20px #0002,
+    0 -2px 6px #00000016;
+}
+body[data-theme='light'] #assistant.hasStack #chatCard {
+  background: #fff;
+  box-shadow: var(--lift);
+}
+body[data-theme='light'] #assistant .assistantHead {
+  box-shadow:
+    inset 0 -1px #07132614,
+    inset 0 0 0 1px #11182011;
+}
+#agentBack:not([hidden]) {
+  --overlap: 24px;
+  --peek: 48px;
+  margin: -1px 8px calc(-1 * var(--overlap));
+  padding: 0 15px var(--overlap) 10px;
+  flex: none;
+  height: calc(var(--peek) + var(--overlap));
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  color: #191b20;
+  background: var(--rear-color);
+  border: 1px solid #21293c20;
+  border-radius: calc(var(--edge) - 2px) calc(var(--edge) - 2px) 0 0;
+  font-size: 13px;
+  min-width: 0;
+  text-align: left;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+#agentBack b {
+  font-weight: 650;
+  white-space: nowrap;
+}
+#agentBack .peekText {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: rgba(16, 18, 23, 0.72);
+  font-size: 12px;
+  margin-left: 3px;
+}
+#agentBack > svg {
+  flex: none;
+}
+#agentBack:hover {
+  transform: translateY(-3px);
+  background: color-mix(in srgb, var(--rear-color) 94%, #8994af);
+}
+#agentBack .unread {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#assistant #agentBack:focus-visible {
+  outline: 2px solid #388aff;
+  outline-offset: 2px;
+}
+#assistant .conversation.greeting {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
+  container: helloPanel / size;
+}
+.agentWelcome {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: auto;
+  padding: 12px 0 24px;
+  width: 100%;
+  line-height: 1.5;
+}
+.agentWelcome h3 {
+  color: inherit;
+  letter-spacing: -0.02em;
+  font-size: clamp(16px, 5.8cqw, 21px);
+  font-weight: 600;
+  margin: clamp(9px, 3.5cqh, 20px) 0 5px;
+}
+.agentWelcome p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 0;
+  font-weight: 400;
+}
+#quickChat .tiny {
+  height: 26px;
+  width: 26px;
+}
+#assistant .speaker {
+  margin: 0 0 5px;
+  line-height: 1;
+}
+#assistant .question {
+  margin-bottom: 7px;
+}
+#assistant .seedNote {
+  margin-bottom: 8px;
+}
+#assistant .reply {
+  margin-bottom: 19px;
+}
+#assistant .reply:last-child {
+  margin-bottom: 4px;
+}
+#assistant .response {
+  line-height: 1.85;
+}
+#assistant .working {
+  min-height: 102px;
+}
+body[data-idea-theme='white'] #phases [data-c='canvas'] {
+  --tab-hue: #fafaf8;
+}
+#assistant .activityText {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 27px;
+}
+.activityText span {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  height: 100%;
+}
+.activityText i {
+  display: inline-block;
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.relayTitle {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  margin: 10px 0 0;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  background: transparent;
+}
+#assistant .relayTitle {
+  margin-top: 4px;
+}
+.relaySubject {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+  margin: 0 0 4px;
+}
+#assistant.hasJob #chatStage::after {
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  margin-inline: 2px 6px;
+}
+#phases button.agentRunning .phaseLabel,
+#engineeringNav .agentRunning .workMark {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tab-hue) 65%, transparent));
+}
+@container helloPanel (max-height:285px) {
+  .agentWelcome {
+    padding: 9px 0 8px;
+  }
+  .agentWelcome h3 {
+    margin: 5px 0 2px;
+    font-size: 16px;
+  }
+  .agentWelcome p {
+    font-size: 12px;
+  }
+}
+@container helloPanel (max-height:155px) {
+  .agentWelcome {
+    flex-direction: row;
+    justify-content: center;
+    gap: 14px;
+  }
+  .agentWelcome p {
+    display: none;
+  }
+  .agentWelcome .portraitBox.hello {
+    width: 58px;
+  }
+}
+@media (max-height: 730px) {
+  #agentBack:not([hidden]) {
+    --peek: 40px;
+  }
+  #assistant .portraitBox.small {
+    width: 52px;
+    height: 52px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .working .activityText i {
+    animation: typingDot 0.87s ease-in-out infinite;
+  }
+  .working .activityText i:nth-child(2) {
+    animation-delay: 0.13s;
+  }
+  .working .activityText i:nth-child(3) {
+    animation-delay: 0.26s;
+  }
+  .justDone .response {
+    animation: answerIn 0.23s ease-out;
+  }
+  #phases button.agentRunning .phaseLabel,
+  #engineeringNav .agentRunning .workMark {
+    animation: tabBreath 0.82s ease-in-out infinite;
+  }
+  .hasJob #chatStage::after,
+  #agentBack .unread,
+  #quickChat.hasJob .tiny {
+    animation: dotBreath 0.82s ease-in-out infinite;
+  }
+}
+@keyframes typingDot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes answerIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tabBreath {
+  0%,
+  100% {
+    filter: brightness(1.07) drop-shadow(0 0 7px color-mix(in srgb, var(--tab-hue) 62%, transparent));
+  }
+  50% {
+    filter: brightness(0.79) drop-shadow(0 0 1px transparent);
+  }
+}
+@keyframes dotBreath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.26;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #agentBack:hover {
+    transform: none;
+  }
+}

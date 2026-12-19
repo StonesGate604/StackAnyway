@@ -1,0 +1,768 @@
+/* Shared pose rig. Motion lives on separate layers for flight, posture,
+   gestures, facial expression, and prop follow-through. */
+.portraitBox {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  outline-offset: 4px;
+  user-select: none;
+  background: transparent;
+  isolation: isolate;
+  transform-origin: 50% 55%;
+  color: var(--agent-color);
+  --tilt: -5deg;
+  --look: 7px;
+  --down: 7px;
+  --offset: 0s;
+  --period: 4.6s;
+  --hello: popHello;
+  --job: readAlong;
+  --tempo: 1.42s;
+}
+.portraitBox[data-person='1'] {
+  --tilt: 4deg;
+  --look: 4px;
+  --down: 3.6px;
+  --offset: -1.8s;
+  --period: 5.1s;
+  --hello: checkFrames;
+  --job: sketchAlong;
+  --tempo: 1.6s;
+}
+.portraitBox[data-person='2'] {
+  --tilt: -4deg;
+  --look: 4px;
+  --down: 3px;
+  --offset: -3.6s;
+  --period: 4.9s;
+  --hello: inspect;
+  --job: scanAlong;
+  --tempo: 1.78s;
+}
+.portraitBox[data-person='3'] {
+  --tilt: 3deg;
+  --look: 4px;
+  --down: 5px;
+  --offset: -0.75s;
+  --period: 4.35s;
+  --hello: groove;
+  --job: tapAlong;
+  --tempo: 0.84s;
+}
+.portraitBox[data-person='4'] {
+  --tilt: -2deg;
+  --look: 5px;
+  --down: 4px;
+  --offset: -2.8s;
+  --period: 5.4s;
+  --hello: hardNod;
+  --job: levelCheck;
+  --tempo: 1.65s;
+}
+.portraitBox[data-person='5'] {
+  --tilt: 5deg;
+  --look: 6px;
+  --down: 6px;
+  --offset: -1.2s;
+  --period: 4.95s;
+  --hello: tipCap;
+  --job: dispatch;
+  --tempo: 1.3s;
+}
+.portraitBox::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 23%;
+  width: 54%;
+  height: 12%;
+  bottom: 0;
+  background: #ffffff21;
+  border-radius: 50%;
+}
+body[data-theme='light'] .portraitBox::before {
+  background: #16203617;
+}
+.portraitPose,
+.portraitAct,
+.portraitAct > svg:first-child {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+}
+.portraitPose,
+.portraitAct {
+  transform-origin: 50% 76%;
+  pointer-events: none;
+}
+.portraitBox.hello {
+  width: clamp(68px, min(53cqw, 45cqh), 183px);
+  aspect-ratio: 1;
+  cursor: default;
+}
+#assistant button.portraitBox.hello,
+button.portraitBox.hello {
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 20%;
+  touch-action: manipulation;
+}
+.portraitBox.hello .portraitPose {
+  transform: translateY(-2%) rotate(var(--tilt));
+}
+.portraitBox.hello::before {
+  bottom: -0.4%;
+}
+.portraitBox.small {
+  height: 60px;
+  width: 60px;
+  margin-left: -3px;
+}
+.portraitBox.small::before {
+  bottom: 0;
+  height: 14%;
+}
+.portraitBox.tiny {
+  width: 33px;
+  height: 33px;
+}
+.portraitBox.tiny::before {
+  display: none;
+}
+body[data-theme='dark'] .portraitBox[data-person='0'] .Square rect {
+  stroke: none;
+}
+.portraitBox
+  :is(
+    .eyelids,
+    .mouth,
+    .LeftEye,
+    .RightEye,
+    .Glasses,
+    .Beret,
+    .Scope,
+    .Cap,
+    .Helmet,
+    .Headphones,
+    .BeatA,
+    .BeatB
+  ) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.portraitBox.hello .gaze {
+  transform: translate(calc(var(--dx, 0) * var(--look)), calc(var(--dy, 0) * var(--down)));
+}
+.portraitBox.thinking .mouth {
+  opacity: 0;
+}
+.portraitBox.thinking .gaze {
+  transform: translateY(var(--down));
+}
+.portraitBox.thinking.hello {
+  cursor: default;
+}
+.portraitBox.hello:focus-visible {
+  outline: 2px solid #719efa;
+  outline-offset: 7px;
+}
+body[data-theme='dark'] .portraitBox .Wire path {
+  stroke: #b88370;
+}
+.portraitBox .Lenses {
+  transform-origin: 64px 68px;
+}
+.portraitBox .Glasses {
+  transform-box: view-box;
+  transform-origin: 64px 68px;
+}
+.portraitBox :is(.Scope, .Lens) {
+  transform-box: view-box;
+  transform-origin: 85px 66px;
+}
+
+.portraitBox.tiny[data-person='2'] {
+  --down: 2px;
+  --look: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portraitBox.acknowledge[data-person='5'] .joy,
+  .justDone .portraitBox[data-person='5'] .joy {
+    animation: showJoy 0.54s both;
+  }
+  .portraitBox.salute[data-person='2'] .Reflection {
+    animation: lensLight 0.88s ease-in-out;
+    transform-origin: 85px 66px;
+  }
+
+  .hello .gaze {
+    transition: transform 0.14s ease-out;
+  }
+  .portraitBox.hello:not(.thinking) .portraitPose {
+    animation: agentFloat var(--period) ease-in-out var(--offset) infinite;
+  }
+  .portraitBox.hello:not(.thinking)::before {
+    animation: castShadow var(--period) ease-in-out var(--offset) infinite;
+  }
+  .portraitBox.hello:not(.thinking, .salute, .acknowledge) .eyelids {
+    animation: agentBlink calc(var(--period) + 0.51s) linear var(--offset) infinite;
+  }
+  .portraitBox.salute .portraitAct {
+    animation: var(--hello) 0.88s cubic-bezier(0.34, 0, 0.19, 1) both;
+  }
+  .portraitBox.salute::before {
+    animation: bounceShadow 0.88s ease-in-out both;
+  }
+  .portraitBox.salute[data-person='0'] .eyelids {
+    animation: cheerEyes 0.88s both;
+  }
+  .portraitBox.salute[data-person='0'] .joy {
+    animation: showJoy 0.88s both;
+  }
+  .portraitBox.salute[data-person='1'] :is(.Lenses, .Glasses) {
+    animation: raiseGlasses 0.88s both;
+  }
+  .portraitBox.salute[data-person='1'] .Beret {
+    animation: beretDrift 0.88s both;
+  }
+  .portraitBox.salute[data-person='2'] :is(.Lens, .Scope) {
+    animation: zoomLens 0.88s both;
+  }
+  .portraitBox.salute[data-person='2'] .RightEye {
+    animation: focusLens 0.88s both;
+  }
+  .portraitBox.salute[data-person='3'] .Headphones {
+    animation: phoneBounce 0.88s both;
+  }
+  .portraitBox.salute[data-person='4'] .Helmet {
+    animation: helmetBounce 0.88s both;
+  }
+  .portraitBox.salute[data-person='5'] .Cap {
+    animation: visorUp 0.88s both;
+  }
+  .portraitBox.salute[data-person='5'] .RightEye {
+    animation: agentWink 0.88s both;
+  }
+  .portraitBox.salute[data-person='5'] .joy {
+    animation: showJoy 0.88s both;
+  }
+  .portraitBox[data-person='5'] .joy path:first-child {
+    display: none;
+  }
+  .portraitBox.thinking .portraitAct {
+    animation: var(--job) var(--tempo) ease-in-out infinite;
+  }
+  .portraitBox.thinking .gaze {
+    animation: seek 1.52s ease-in-out infinite;
+  }
+  .portraitBox.thinking .eyelids {
+    animation: busyBlink 1.98s linear infinite;
+  }
+  .portraitBox.thinking[data-person='1'] :is(.Lenses, .Glasses) {
+    animation: raiseGlasses 2.5s ease-in-out infinite;
+  }
+  .portraitBox.thinking[data-person='2'] .Reflection {
+    animation: lensLight 1.5s ease-in-out infinite;
+    transform-origin: 85px 66px;
+  }
+  .portraitBox.thinking[data-person='2'] .Terminals ellipse {
+    animation: signalLight 0.92s ease-in-out infinite alternate;
+  }
+  .portraitBox:is(.salute, .thinking) .BeatA,
+  .portraitBox:is(.salute, .thinking) .BeatB {
+    animation: soundPulse 0.42s ease-in-out infinite alternate;
+  }
+  .portraitBox:is(.salute, .thinking) .BeatB {
+    animation-delay: -0.28s;
+  }
+  .portraitBox.thinking[data-person='4'] .Brows {
+    animation: concentrate 1.6s ease-in-out infinite;
+  }
+  .portraitBox.thinking[data-person='5'] .Cap {
+    animation: capDip 1.3s ease-in-out infinite;
+  }
+  .justDone .portraitBox .portraitAct,
+  .portraitBox.acknowledge .portraitAct {
+    animation: agentReady 0.54s cubic-bezier(0.31, 0, 0.24, 1) both;
+  }
+  .justDone .portraitBox .mouth,
+  .portraitBox.acknowledge .mouth {
+    animation: smileBack 0.44s ease-out both;
+  }
+  .justDone .portraitBox .gaze,
+  .portraitBox.acknowledge .gaze {
+    animation: raiseEyes 0.34s ease-out both;
+  }
+  .justDone .portraitBox[data-person='5'] .RightEye,
+  .portraitBox.acknowledge[data-person='5'] .RightEye {
+    animation: agentWink 0.54s both;
+  }
+}
+@keyframes agentFloat {
+  0%,
+  100% {
+    transform: translateY(-1%) rotate(var(--tilt));
+  }
+  50% {
+    transform: translateY(-4.2%) rotate(calc(var(--tilt) + 1.6deg));
+  }
+}
+@keyframes castShadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.97;
+  }
+  50% {
+    transform: scale(0.84, 0.86);
+    opacity: 0.68;
+  }
+}
+@keyframes bounceShadow {
+  0%,
+  100% {
+    transform: scale(0.91);
+  }
+  18% {
+    transform: scale(1.06);
+  }
+  44% {
+    transform: scale(0.67);
+    opacity: 0.46;
+  }
+  75% {
+    transform: scale(1);
+  }
+}
+@keyframes agentBlink {
+  0%,
+  55%,
+  58.5%,
+  100% {
+    transform: scaleY(1);
+  }
+  56.5%,
+  57% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes popHello {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(2%) scale(1.045, 0.92) rotate(2deg);
+  }
+  39% {
+    transform: translateY(-12%) scale(0.97, 1.04) rotate(-10deg);
+  }
+  64% {
+    transform: translateY(1%) scale(1.045, 0.953) rotate(4deg);
+  }
+  79% {
+    transform: translateY(-3%) rotate(-2deg);
+  }
+}
+@keyframes cheerEyes {
+  0%,
+  18%,
+  68%,
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  23%,
+  62% {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}
+@keyframes showJoy {
+  0%,
+  22%,
+  63%,
+  100% {
+    opacity: 0;
+  }
+  26%,
+  59% {
+    opacity: 1;
+  }
+}
+@keyframes checkFrames {
+  0%,
+  100% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(5%) rotate(-7deg) scale(1.025, 0.967);
+  }
+  52% {
+    transform: translateY(-6%) rotate(4deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes raiseGlasses {
+  0%,
+  13%,
+  80%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(5px) rotate(2deg);
+  }
+  50% {
+    transform: translateY(-3.5px) rotate(-2deg);
+  }
+  66% {
+    transform: translateY(1px);
+  }
+}
+@keyframes beretDrift {
+  0%,
+  17%,
+  100% {
+    transform: none;
+  }
+  37% {
+    transform: translateY(-7px) rotate(-8deg);
+  }
+  61% {
+    transform: translateY(1px) rotate(3deg);
+  }
+}
+@keyframes inspect {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translateX(-4%) rotate(-4deg);
+  }
+  43%,
+  61% {
+    transform: translate(-3%, -5%) rotate(12deg) scale(1.08);
+  }
+  78% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes zoomLens {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  40%,
+  60% {
+    transform: translateX(1px) scale(1.11) rotate(7deg);
+  }
+  75% {
+    transform: scale(0.94);
+  }
+}
+@keyframes focusLens {
+  0%,
+  18%,
+  100% {
+    transform: none;
+  }
+  40%,
+  60% {
+    transform: scale(1.22);
+  }
+}
+@keyframes groove {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(3%, 4%) rotate(6deg) scaleY(0.92);
+  }
+  38% {
+    transform: translateY(-4%) rotate(-5deg);
+  }
+  59% {
+    transform: translate(-3%, 3%) rotate(-9deg) scaleY(0.93);
+  }
+  78% {
+    transform: translateY(-2%) rotate(3deg);
+  }
+}
+@keyframes phoneBounce {
+  0%,
+  100% {
+    transform: none;
+  }
+  24%,
+  63% {
+    transform: translateY(3px) scaleX(1.04);
+  }
+  40%,
+  79% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes hardNod {
+  0%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: translateY(-5%) rotate(3deg);
+  }
+  43% {
+    transform: translateY(5%) scale(1.05, 0.91);
+  }
+  65% {
+    transform: translateY(-2%) rotate(-2deg);
+  }
+}
+@keyframes helmetBounce {
+  0%,
+  26%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(3px);
+  }
+  61% {
+    transform: translateY(-8px) rotate(-5deg);
+  }
+  79% {
+    transform: translateY(1px);
+  }
+}
+@keyframes tipCap {
+  0%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: rotate(5deg) translateY(4%);
+  }
+  48% {
+    transform: translateY(-6%) rotate(-14deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes visorUp {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  40%,
+  50% {
+    transform: translateY(-9px) rotate(-10deg);
+  }
+  72% {
+    transform: translateY(1px);
+  }
+}
+@keyframes agentWink {
+  0%,
+  14%,
+  75%,
+  100% {
+    transform: scaleY(1);
+  }
+  24%,
+  60% {
+    transform: scaleY(0.06);
+    opacity: 0;
+  }
+}
+@keyframes seek {
+  0%,
+  100% {
+    transform: translateY(var(--down));
+  }
+  17%,
+  29% {
+    transform: translate(calc(-1 * var(--look)), var(--down));
+  }
+  61%,
+  78% {
+    transform: translate(var(--look), var(--down));
+  }
+}
+@keyframes busyBlink {
+  0%,
+  44%,
+  52%,
+  100% {
+    transform: scaleY(1);
+  }
+  47%,
+  48% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes readAlong {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  35% {
+    transform: translateY(3%) rotate(-5deg);
+  }
+  74% {
+    transform: translateY(-2%) rotate(4deg);
+  }
+}
+@keyframes sketchAlong {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  40% {
+    transform: rotate(-6deg) translateY(2%);
+  }
+  68% {
+    transform: rotate(3deg) translateY(-2%);
+  }
+}
+@keyframes scanAlong {
+  0%,
+  100% {
+    transform: none;
+  }
+  30%,
+  46% {
+    transform: translateX(-5%) rotate(-4deg);
+  }
+  73% {
+    transform: translateX(4%) scale(1.035) rotate(3deg);
+  }
+}
+@keyframes lensLight {
+  0%,
+  100% {
+    transform: rotate(-15deg);
+  }
+  50% {
+    transform: rotate(45deg);
+  }
+}
+@keyframes signalLight {
+  to {
+    fill: white;
+  }
+}
+@keyframes soundPulse {
+  from {
+    transform: scaleY(0.33);
+  }
+  to {
+    transform: scaleY(1.42);
+  }
+}
+@keyframes tapAlong {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  48% {
+    transform: translateY(4%) scaleY(0.946) rotate(-3deg);
+  }
+}
+@keyframes levelCheck {
+  0%,
+  100% {
+    transform: none;
+  }
+  29% {
+    transform: rotate(-4deg);
+  }
+  58% {
+    transform: rotate(4deg);
+  }
+  78% {
+    transform: translateY(3%) scaleY(0.97);
+  }
+}
+@keyframes concentrate {
+  0%,
+  100% {
+    transform: none;
+  }
+  56% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes dispatch {
+  0%,
+  100% {
+    transform: none;
+  }
+  38% {
+    transform: translate(4%, -3%) rotate(5deg);
+  }
+  73% {
+    transform: translate(-2%, 2%) rotate(-2deg);
+  }
+}
+@keyframes capDip {
+  0%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: rotate(4deg) translateY(2px);
+  }
+}
+@keyframes agentReady {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: translateY(3%) scaleY(0.94);
+  }
+  43% {
+    transform: translateY(-10%) rotate(-6deg);
+  }
+  71% {
+    transform: translateY(1%) scale(1.03, 0.97);
+  }
+}
+@keyframes raiseEyes {
+  from {
+    transform: translateY(var(--down));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes smileBack {
+  0%,
+  12% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  67% {
+    opacity: 1;
+    transform: scale(1.19);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,10 @@
+.picture img.rcScene{width:100%;height:auto;aspect-ratio:710/474}
+.rcFace{position:absolute;inset:58px 0 auto;height:246px;color:inherit;text-align:center}
+.rcFace>svg{width:100%;height:100%;display:block}
+.rcFace .matrix{fill:#1d2a33}
+.rcFace:not(.smile) .idle,.rcFace.smile .happy{fill:#73eaff;filter:drop-shadow(0 0 3px #36d7ff85)}
+.rcFace .rcState{position:absolute;bottom:4px;left:0;right:0;font-size:14px;opacity:.8;letter-spacing:1px}
+.sim:has(.rcFace){display:flex;flex-direction:column;height:auto;gap:8px;padding:12px}
+.sim .rcFace{position:relative;inset:auto;width:234px;height:108px}
+.sim .rcFace .rcState{display:none}
+.sim:has(.rcFace)>svg{display:none}
