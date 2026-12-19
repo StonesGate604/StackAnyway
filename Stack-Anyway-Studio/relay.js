@@ -1,6 +1,6 @@
 // The transcript owns the messages. This file only presents the transfer between
 // each conversation header and the real stage navigation, including read-only replay.
-const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : roles[r])
+const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : r===1&&isRobo()?(prd.inSystem()?'系统架构师':'设计师'):roles[r])
 const targetStages = (f) => [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
 function targetNames(f) {
   const labels = targetStages(f).map((key) => phases[stages.indexOf(key)])

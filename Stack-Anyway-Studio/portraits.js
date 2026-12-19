@@ -2,6 +2,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 function portrait(r, type = 'small', working = false) {
   const welcomeButton = type === 'hello' && !reducedMotion.matches
   const tag = welcomeButton ? 'button' : 'span'
+  if(r===1&&prd.inSystem())return '<span class="portraitBox '+type+'" role="img" aria-label="系统架构师"><svg viewBox="0 0 68 70" width="100%"><g transform="rotate(-4 34 34)" stroke="#211b26" stroke-linecap="round" stroke-width="2.5"><rect x="8" y="9" width="53" height="54" rx="9" fill="#f04d5e"/><path d="M10 20Q11 3 35 3Q57 4 59 20" fill="#ff8894"/><path d="M29 6V15M39 6V15" stroke="#ffe8e5"/><rect x="6" y="18" width="58" height="7" fill="#ff9ba3" rx="3"/><rect x="13" y="30" width="43" height="16" rx="6" fill="#24202a"/><path d="M25 35v6m19-6v6" stroke-width="4" stroke="#fff"/><path d="M31 52q4 4 8 0" fill="none"/></g></svg></span>'
   const desc = welcomeButton ? '和' + roles[r] + '打招呼' : roles[r]
   return `<${tag} class="portraitBox ${type}${welcomeButton ? ' salute' : ''}${working ? ' thinking' : ''}" data-person="${r}" style="--agent-color:${agentColors[r]}" ${welcomeButton ? 'type="button"' : 'role="img"'} aria-label="${desc}" title="${desc}"><span class="portraitPose"><span class="portraitAct">${type === 'tiny' ? agentMini[r] : agentArt[r]}</span></span></${tag}>`
 }

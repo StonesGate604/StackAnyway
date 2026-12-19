@@ -31,6 +31,9 @@ $('#phases').innerHTML = stages
 </button>`,
   )
   .join(phaseArrow)
+$('#phases [data-c=engine]').insertAdjacentHTML('beforebegin',
+ '<button data-c="pd-system" hidden aria-label="系统架构"><span class="phaseLabel">'+
+ phaseMark(2).replace('>工程<','>系统架构<').replace('x="63"','x="65"').replace('font-size="14"','font-size="12"')+'</span></button>'+phaseArrow)
 const engineeringNav = $('#engineeringNav')
 engineeringNav.innerHTML = tabs
   .map(
@@ -81,7 +84,7 @@ function syncNavigation(current, workspace) {
   desktopSpace.sync()
   engineeringNav.hidden = !expanded
   const limit = unlockedStage()
-  $$('#phases button').forEach((button, i) => {
+  $$('#phases button:not([data-c=pd-system])').forEach((button, i) => {
     const locked = i > limit
     button.disabled = locked
     button.setAttribute('aria-disabled', String(locked))
@@ -96,7 +99,7 @@ function syncNavigation(current, workspace) {
   })
   $('#phases [data-c=engine]').setAttribute('aria-expanded', String(expanded))
   for (const [selector, index] of [
-    ['#phases button', current],
+    ['#phases button:not([data-c=pd-system])', current],
     ['#engineeringNav button[data-c]', expanded ? workspace : -1],
   ]) {
     $$(selector).forEach((button, i) => {

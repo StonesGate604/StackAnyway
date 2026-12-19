@@ -93,6 +93,7 @@ function save() {
   library[pid] = {
     data: clone(S),
     reach: projectReach,
+    archUnlocked: !!(library[pid]?.archUnlocked || S.archUnlocked),
     snaps,
     agentRooms,
     plans,
@@ -194,6 +195,7 @@ function syncChrome() {
     r = getRole()
   document.body.dataset.phase = stage
   syncNavigation(ix, eng)
+  prd.syncStage()
   renderNextAction()
   $('#quickChat').innerHTML = portrait(r, 'tiny') + roles[r]
   $('#prompt').placeholder = [

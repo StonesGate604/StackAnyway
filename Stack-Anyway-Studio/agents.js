@@ -1,8 +1,8 @@
 // One project, one shared assistant, and an independent discussion per specialist workspace.
 const roomNames = ['main', 'design', 'hardware', 'firmware', 'structure', 'delivery', 'desktop']
-const roleOf = (key) => (key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
+const roleOf = (key) => key==='arch'?1:(key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
 const workspaceRole = () => [0, 1, [2, 2, 3, 4, 6][eng], 5][stages.indexOf(stage)]
-const roomFor = (r) => (r === 2 && stage === 'engine' && eng === 0 ? 'signal' : roomNames[r])
+const roomFor = (r) => r===1&&prd.inSystem()?'arch':(r === 2 && stage === 'engine' && eng === 0 ? 'signal' : roomNames[r])
 const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
 const subTab = { signal: 0, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
 const pendingTurns = new Map()
@@ -66,6 +66,7 @@ function flipAgent() {
 }
 const isWorking = () => messages.some((m) => pendingTurns.has(m))
 const jobText = {
+  arch:'正在核对实现方式',
   desktop: '正在检查桌面端预览',
   main: '正在梳理你的想法',
   design: '正在核对设计要求',
@@ -143,7 +144,7 @@ function refreshActivity() {
   const jobs = [...pendingTurns.values()].filter((job) => job.project === pid)
   jobs.push(...teamJobs())
   for (const b of $$('#phases button, #engineeringNav button[data-c]')) {
-    const active = jobs.some((j) => b.dataset.c === j.stage || b.dataset.c === 'tab:' + j.tab)
+    const active = jobs.some((j) => (b.dataset.c === j.stage && !(j.stage==='design'&&prd.inSystem())) || (j.stage==='design'&&prd.inSystem()&&b.dataset.c==='pd-system') || b.dataset.c === 'tab:' + j.tab)
     // Reading a pending handoff and navigating to the stage have separate rules.
     b.classList.toggle('agentRunning', active)
     if (active) b.setAttribute('aria-busy', 'true')
@@ -159,14 +160,14 @@ function refreshActivity() {
       'aria-label',
       (b.dataset.c.startsWith('tab:')
         ? tabs[Number(b.dataset.c.slice(4))]
-        : phases[stages.indexOf(b.dataset.c)]) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
+        : (b.dataset.c==='pd-system'?'系统架构':phases[stages.indexOf(b.dataset.c)])) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
     )
   }
   $('#assistant').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
   $('#quickChat').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
 }
 function titleMark(role) {
-  const art = role === 1 ? designerMark() : edgeArt[role] ? specialistMark(role) : agentMini[role]
+  const art = role === 1 && prd.inSystem() ? '' : role === 1 ? designerMark() : edgeArt[role] ? specialistMark(role) : agentMini[role]
   return `<span class="headerMark" data-agent="${role}" aria-hidden="true">${art}</span>`
 }
 function updateStack() {
@@ -176,7 +177,7 @@ function updateStack() {
   const layered = !!behind
   const title = $('#chatStage')
   const label =
-    r === 0
+    r===1&&prd.inSystem()?'架构':r === 0
       ? '构思'
       : activeRoom === 'signal'
         ? '信号图'
@@ -186,7 +187,7 @@ function updateStack() {
   // Keep the animated face mounted across intermediate chat renders.
   const newFace = title.firstElementChild?.dataset.agent !== String(r) ||
     title.lastChild?.nodeValue !== label
-  if (newFace || !edgeArt[r]) title.innerHTML = titleMark(r) + label
+  if (newFace || !edgeArt[r]) title.innerHTML = titleMark(r) + (r===1&&prd.inSystem()?'架构':label)
   if (edgeArt[r]) {
     const mark=title.firstElementChild
     const working=isWorking() || !!roomActivity(activeRoom)
@@ -196,11 +197,12 @@ function updateStack() {
   }
   const header = $('.assistantHead h2')
   header.textContent =
-    r===1&&stage==='design'&&isRobo()?'设计师':layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
+    r===1&&stage==='design'&&isRobo()?(prd.inSystem()?'系统架构师':'设计师'):layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
   header.title = messages[0]?.q || header.textContent
-  shell.setAttribute('aria-label', roles[r] + '对话')
-  thread.setAttribute('aria-label', roles[r] + '的当前对话')
-  promptBox.setAttribute('aria-label', '向' + roles[r] + '提问')
+  const chatRole=r===1&&isRobo()?senderName(r):roles[r]
+  shell.setAttribute('aria-label', chatRole + '对话')
+  thread.setAttribute('aria-label', chatRole + '的当前对话')
+  promptBox.setAttribute('aria-label', '向' + chatRole + '提问')
   if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
   shell.classList.toggle('hasStack', layered)
   shell.style.setProperty('--sheet-color', !layered && r === 0 ? 'var(--accent)' : agentColors[r])

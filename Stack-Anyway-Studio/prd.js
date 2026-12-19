@@ -10,18 +10,19 @@ const prd = (() => {
     '核对验收条件和待定项',
   ]
   const glyph = ['FileText', 'Box', 'Activity', 'Monitor', 'CircleCheck']
-  const defaults = () => ({ tint: '#84da58', baseTint: '#84da58', round: 0.29, light: '#f4ffff', gap: 1.02 })
-  const intro = '显示器上的摄像头用眼神提醒你，桌面状态条告诉你哪件事完成了。'
+  const defaults = () => ({ tint: '#e0dfdc', baseTint: '#e0dfdc', round: 0.29, light: '#f4ffff', gap: 1.02 })
+  let acceptUpload
+  const aimText = '显示器上的摄像头用眼神提醒你，桌面状态条告诉你哪件事完成了。'
   const config = [
-    ['aim', 0, '产品定位', intro, 'summary a quiet'],
+    ['aim', 0, '产品定位', aimText, 'summary a quiet'],
     [
       'use',
       0,
-      '使用场景',
+      '多任务办公用户',
       '同时使用多个 AI 工具时，用户可以专心写作，任务完成后再回到相应的会话。',
       'origin switching miss',
     ],
-    ['shell', 1, '机身与面板', '绿色横向机身搭配黑色前面板。正面的双眼与镜头共用一块完整的视觉区域。', 'a'],
+    ['shell', 1, '机身与面板', '横向机身搭配黑色前面板。正面的双眼与镜头共用一块完整的视觉区域。', 'a'],
     ['lens', 1, '摄像头', '镜头位于双眼之间偏上，保留视频拍摄。镜头数量和遮挡方案待评估。', 'a openQ cover'],
     ['clip', 1, '显示器夹座', '夹在显示器上缘，前端避开屏幕内容。转动机身时，夹座保持固定。', 'scene a'],
     [
@@ -52,6 +53,34 @@ const prd = (() => {
       '返回原会话',
       '点选任务后返回对应的 Codex 或 Claude 会话，授权也留在原应用。',
       'toApp lightHub',
+    ],
+    [
+      'scenario',
+      0,
+      '专注工作时',
+      '正在写作时，整理参考和导出图纸在后台运行。只在任务结束时提醒，用户自行决定何时查看。',
+      'origin quiet trial',
+    ],
+    [
+      'function',
+      0,
+      '视频与无声提示',
+      '摄像头保留正常的视频拍摄功能。工作模式下，设备用眼神引起注意，电脑说明完成的是哪件事。',
+      'a face desktop',
+    ],
+    [
+      'boundary',
+      2,
+      '首版范围',
+      '首版不接管原有 AI 工具的审批和文件管理。自动跟拍、手势控制与跨屏回执暂缓。',
+      'meaning quiet',
+    ],
+    [
+      'test',
+      4,
+      '连续完成测试',
+      '让「整理参考」和「导出图纸」相隔一秒结束。第二项完成时立即检查屏幕状态，再确认两次反馈均已播放。',
+      'v1 trial',
     ],
     [
       'verify',
@@ -93,7 +122,7 @@ const prd = (() => {
         .filter(Boolean)
       const r = rows.find((r) => r.id === id)
       if (source.length && id === 'queue')
-        r.text = '屏幕状态' + source[0] + (source[1] ? '设备动作' + source[1] : '')
+        r.text = '任务一完成，屏幕立即显示结果。设备的表情依次播放，不漏掉任一项。'
       if (source.length && id === 'quiet')
         r.text =
           (by('meeting') && included(by('meeting')) ? '会议中' : '设备离线时') +
@@ -122,104 +151,359 @@ const prd = (() => {
   const pending = () => doc()?.patch
   const proposed = () => pending() && pending().id === chosen
   const physical = ['lens', 'eyes', 'shell', 'clip']
+
+  // The viewport, brief and studies share one editable product definition.
+  const papers = ['产品总览', '外观探索', '交互设计', '桌面软件']
+  const directions = [
+    ['轻薄横向', '把体量压低，尽量不挡屏幕。', 1.19, 0.8, 0.77, 0.21],
+    ['横向圆角', '给镜头和表情留出各自的空间。', 1, 1, 1, 0.31],
+    ['圆润方形', '缩短机身，让表情更集中。', 0.76, 1.08, 1.08, 0.49],
+  ]
+  const colors = [
+    ['瓷白', '#e0dfdc'],
+    ['银灰', '#979aa1'],
+    ['石墨', '#393b40'],
+    ['鼠尾草绿', '#84da58'],
+    ['雾紫', '#b7a0da'],
+  ]
+  let space = 'study',
+    choice = 1,
+    usePins = true,
+    build = null,
+    playingFrame = 0,
+    paperTop = 0,
+    section = 0,
+    selectedText = '',
+    introRun
+  const hasForm = () => !!(doc()?.file || doc()?.form != null)
+  const inSystem = () => active() && space === 'system'
+  const phaseReady = () => !!library[pid]?.archUnlocked || !!S.archUnlocked || unlockedStage() >= 2
+
+  const chip = (text, act) => button(act, text, 'vxChip')
+  const studyName = () => doc().file?.name || directions[doc().form ?? choice][0]
+  const rowText = (id) => entry(id)?.text || ''
+  const isModel = () => space === 'overview' && hasForm()
+  function sketch(i, perspective = true) {
+    const [, , w, h, d, r] = directions[i]
+    const width = w * 286,
+      height = h * 154,
+      cr = r * 70,
+      x = 206 - width / 2,
+      y = 178 - height,
+      depth = d * 50,
+      off = depth * 0.48
+    const outline = (dx, dy) =>
+      '<rect x="' +
+      (x + dx) +
+      '" y="' +
+      (y + dy) +
+      '" width="' +
+      width +
+      '" height="' +
+      height +
+      '" rx="' +
+      cr +
+      '"/>'
+    return `<svg class="vxStudy" viewBox="0 0 460 325" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="translate(0 34)">
+ <g opacity=".27" stroke-width=".85" stroke-dasharray="6 5"><path d="M20 ${y - 2}H427M17 180H430M206 -23V280M136 146V268M275 141V278 M26 ${y + height * 0.5}H429"/></g>
+ <g transform="translate(12 25) skewY(-5)" stroke-width="1.5">
+ <g stroke-width="1.2" opacity=".65"><path d="M138 218L269 218L316 192L186 192Z M139 218v16h130v-16l47-26v16l-47 26 M303 216l-14 47-61 17h-72l1-13 53-40 M172 233l-14 34 69 1 14-35M228 268l56-19 14-36M227 268v12"/><path d="M174 162v32C174 211 247 211 247 194V164M174 188C174 203 247 203 247 188M169 194C148 220 278 219 251 191"/></g>
+ <g fill="var(--paper-face)" stroke-width="1.9">${outline(depth, -off)}
+ <path d="M${x + cr} ${y}l${depth} -${off}h${width - 2 * cr}q${cr} 0 ${cr} ${cr}v${height - 2 * cr}q0 ${cr} -${cr} ${cr}l-${depth} ${off}Z"/>
+ ${outline(0, 0)}</g>
+ <g opacity=".21" transform="translate(-2 2)">${outline(0, 0)}</g>
+ <rect x="${x + 7}" y="${y + 7}" width="${width - 14}" height="${height - 14}" rx="${cr * 0.78}" stroke-width="1" fill="currentColor" fill-opacity=".055"/>
+ <path d="M${x + width} ${y + cr}l${depth} -${off}M${x + width} ${178 - cr}l${depth} -${off}" opacity=".45"/>
+ <g transform="translate(206 ${y + height * 0.185})"><circle r="13"/><circle r="9"/><circle r="5" fill="currentColor" opacity=".7"/><circle cx="-3" cy="-3" r="1.6" fill="var(--paper-face)"/></g>
+ <g stroke-width="4.5" transform="translate(206 ${y + height * 0.62}) scale(${w},${h})"><path d="M-99 6Q-96 -22 -71 -22T-42 6M42 6Q46 -22 71 -22T99 6"/></g>
+ <g opacity=".46" stroke-width=".8">${Array.from({ length: 14 }, (_, m) => '<path d="M' + (x + width + 4 + (m * depth) / 18) + ' ' + (y + cr + 12 - (m * off) / 18) + 'l7 24"/>').join('')}</g>
+ </g></g></svg>`
+  }
   function prepare() {
-    if (!active()) return
-    S.prd ??= create()
+    if (!active()) {
+      space = doc()?.file || doc()?.form != null ? 'overview' : 'study'
+      return
+    }
+    if (!S.prd) S.prd = create()
+    const d = doc()
+    if (!d.schema) {
+      d.form = d.ready ? 1 : null
+      d.schema = 2
+      if (!d.ready) {
+        d.style = defaults()
+        d.rows.find((r) => r.id === 'shell').text = '探索适合显示器顶部的体量，镜头和双眼共享一块前面板。'
+      }
+    }
     if (who !== S) {
+      const switched = pid !== lastProject
       who = S
-      chosen = doc().patch?.id || 'aim'
+      lastProject = pid
+      chosen = d.patch?.id || 'aim'
       region = null
       lasso = false
       beat = 0
+      choice = d.candidate ?? d.form ?? 1
+      if (switched || (!hasForm() && space === 'overview')) space = hasForm() ? 'overview' : 'study'
     }
-    if (!entry(chosen)) chosen = doc().rows[0].id
+    if (!entry(chosen)) chosen = d.rows[0].id
+    if (!d.ready) {
+      roleOverride = 0
+      space = hasForm() ? 'overview' : 'study'
+    } else if (space === 'study' && hasForm() && d.restoreView) space = 'overview'
   }
+  let lastProject
   function page() {
     return `<div class="pvRoot">
-   <section class="pvIndex"><div class="pvCap">${I('FileText', 17)}产品需求 <small>PRD</small><span></span>${icon('add', 'Plus', '新增需求')}</div>
-   <div class="pvTree"></div>
-   <div class="pvEnd">${button('replay', I('RotateCcw', 15) + '重播生成过程', 'pvFlat')}${icon('undo', 'Undo2', '撤销修改')}${icon('redo', 'Redo2', '重做')}</div></section>
-   <section class="pvSheet">
-    <div class="pvTitle"><div><div class="pvLine">${I('Sparkles', 15)} 产品总览 <i></i><span id="pvState"></span></div>
-    <h1>${esc(S.title)}</h1></div>
-    <div class="pvFiles">${button('save', I('Download', 15) + '下载模型')}${button('upload', I('ArrowUp', 15) + '上传模型')}<input type="file" accept=".step,.stp,.glb,.gltf,.stl,.obj" id="pvFile" hidden></div></div>
-    <div class="pvStage">
-     <div class="pvShadow"></div><div id="pvDevice"></div>
-     <div id="pvPins"></div>
-     <svg id="pvSelect" aria-hidden="true"><path/></svg>
-     <div id="pvLabel"></div>
-     <div class="pvControls">${button('orbit', I('Hand', 16) + '旋转', 'pvTool')}${button('circle', I('Lasso', 17) + '圈选', 'pvTool')}<i></i>${icon('minus', 'Minus', '缩小')}${icon('plus', 'Plus', '放大')}${icon('reset', 'RotateCcw', '复位视图')}</div>
-     <div id="pvHelper"></div>
-    </div>
-    <div class="pvDetails"><div class="pvNote"></div>
-    <div class="pvSoftware"></div></div>
-   </section>
-   <div class="pvTransfer" hidden></div>
-   <div class="pvHandoff" hidden role="status"></div></div>`
+ <div class="vxTop">${papers.map((t, i) => button('view:' + i, t, 'vxTab')).join('')}<span></span>
+ ${icon('replay', 'History', '重播小栈交接')}${button('doc', I('FileText', 16) + '<b>产品需求文档</b><small>PRD</small>', 'vxDoc')}</div>
+ <div class="vxBody">
+ <section class="pvStage">
+  <div class="pvShadow"></div><div id="pvDevice"></div><div id="pvPins"></div><svg id="pvSelect" aria-hidden="true"><path/></svg>
+  <div class="vxBrand"><h1>${esc(S.title)}</h1><span>AI Desktop Companion</span><div class="vxColors"></div></div>
+  <div class="pvControls">${button('orbit', I('Hand', 16) + '旋转', 'pvTool')}${button('circle', I('Lasso', 17) + '圈选', 'pvTool')}<i></i>${icon('pins', 'Scan', '显示或隐藏标注')}${icon('minus', 'Minus', '缩小')}${icon('plus', 'Plus', '放大')}${icon('reset', 'RotateCcw', '复位视图')}</div>
+  <div id="pvHelper"></div><div class="vxBuilding" hidden></div><div class="vxPart"></div>
+ </section>
+ <section class="vxContent"></section>
+ </div>
+ <div class="pvFiles"><span id="pvLabel"></span>${icon('save', 'Download', '下载模型')}${icon('upload', 'ArrowUp', '上传模型')}<input type="file" accept=".step,.stp,.glb,.gltf,.stl,.obj" id="pvFile" hidden></div>
+ <div class="vxUndo">${icon('undo', 'Undo2', '撤销')}${icon('redo', 'Redo2', '重做')}</div>
+ </div>`
   }
-  function tree() {
-    const t = $('.pvTree'),
-      top = t.scrollTop
-    t.innerHTML = groups
-      .map((title, i) => {
-        const a = doc().rows.filter((r) => r.g === i)
-        if (!a.length) return ''
-        return (
-          `<div class="pvGroup" data-group="${i}"><div>${I(glyph[i], 15)}${title}</div>` +
-          a
-            .map((r) =>
+  function studies() {
+    return `<div class="vxExplore"><div class="vxTitle"><small>01　/　形态探索</small><h1>先选一个轮廓</h1><p>同样的镜头、双眼和夹座，试试三种不同的比例。</p></div>
+ <div class="vxOptions">${directions.map(([t, sub], i) => button('choose:' + i, sketch(i) + '<span><i>' + 'ABC'[i] + '</i>' + t + '</span><small>' + sub + '</small>', 'vxOption' + (i === choice ? ' picked' : ''))).join('')}</div>
+ <div class="vxAdopt">${button('make', arrow(hasForm() ? '生成新方案' : '生成三维模型'), 'vxPrimary')}${hasForm() ? button('view:0', '返回当前模型', 'vxChip') : ''}</div></div>`
+  }
+  function docView() {
+    const d = doc()
+    const ranges = [
+      ['产品概述', ['aim']],
+      ['目标用户', ['use']],
+      ['使用场景', ['scenario']],
+      ['核心功能', ['function']],
+      ['工业设计', ['shell', 'lens', 'clip']],
+      ['表情与动作', ['eyes', 'queue']],
+      ['桌面软件', ['strip', 'return']],
+      ['约束与例外', ['quiet', 'boundary']],
+      ['验收标准', ['verify', 'test']],
+      ['待确认事项', ['open']],
+    ]
+
+    const mapped = new Set(ranges.flatMap((x) => x[1]))
+    for (const r of d.rows) if (!mapped.has(r.id)) ranges[[0, 4, 5, 6, 8][r.g]][1].push(r.id)
+    const toc = ranges
+      .map(([t], i) =>
+        button('chapter:' + i, '<small>' + String(i + 1).padStart(2, '0') + '</small>' + t, 'vxToc'),
+      )
+      .join('')
+    const rows = ranges
+      .map(
+        ([t, ids], i) => `<section id="vxCh${i}"><h2><i>${String(i + 1).padStart(2, '0')}</i>${t}</h2>
+ ${i === 4 ? '<div class="vxFigures">' + (doc().file ? esc(doc().file.name) : sketch(doc().form ?? choice)) + '<div><b>' + (!hasForm() ? '探索中' : esc(studyName())) + '</b><p>' + (!hasForm() ? '待选择外观方向' : '当前外观方案') + '</p>' + chip(hasForm() ? '查看模型' : '探索方案', hasForm() ? 'view:0' : 'view:1') + '</div></div>' : ''}
+ ${
+   ids
+     .filter(entry)
+     .map((k) => {
+       const r = entry(k)
+       return (
+         '<article tabindex="0" role="group" data-row="' +
+         esc(k) +
+         '" class="vxRow' +
+         (k === chosen ? ' picked' : '') +
+         '"><div class="vxRowHead"><b>' +
+         esc(r.title) +
+         '</b>' +
+         (r.changed ? '<small>已修改</small>' : '') +
+         '<span></span>' +
+         icon('rewrite:' + k, 'PenLine', '编辑') +
+         icon('drop:' + k, 'Trash2', '删除') +
+         '</div><p>' +
+         esc(r.text) +
+         '</p><div class="vxTools">' +
+         button('discuss:' + k, I('Sparkles', 14) + '交给设计师', 'pvFlat') +
+         (r.refs.length ? button('refRow:' + k, I('Link2', 14) + r.refs.length + ' 条依据', 'pvFlat') : '') +
+         '</div></article>'
+       )
+     })
+     .join('') || '<p>本节暂无已确认需求。</p>'
+ }</section>`,
+      )
+      .join('')
+    return (
+      '<div class="vxBook"><div class="vxLeft"><strong>文档目录</strong>' +
+      toc +
+      button('add', I('Plus', 15) + '新增需求', 'pvFlat') +
+      '</div><div class="vxPages"><div class="vxPageHead"><small>PRODUCT REQUIREMENTS　 /　V' +
+      S.rev +
+      '.' +
+      d.version +
+      '</small><h1>' +
+      esc(S.title) +
+      '</h1><b>产品需求文档</b></div>' +
+      rows +
+      '</div></div>'
+    )
+  }
+  function sectionView() {
+    const soft = space === 'software'
+    const rows = doc().rows.filter((r) => r.g === (soft ? 3 : 2))
+    return (
+      '<div class="vxScene"><div class="vxTitle"><small>' +
+      (soft ? '03　/　桌面软件' : '02　/　交互设计') +
+      '</small><h1>' +
+      (soft ? '任务状态条' : '任务完成提醒') +
+      '</h1><p>' +
+      (soft ? '查看任务进度，点选后返回原会话。' : '屏幕状态即时更新，设备表情依次播放。') +
+      '</p></div>' +
+      (soft
+        ? '<div class="vxIsland">' +
+          ['整理参考', '导出图纸']
+            .map((t, i) =>
               button(
-                'pick:' + r.id,
-                '<span>' +
-                  esc(r.title) +
-                  '</span>' +
-                  (r.changed ? '<em></em>' : r.id === 'open' ? '<small>待定</small>' : ''),
-                'pvRow' + (r.id === chosen ? ' picked' : ''),
+                'session:' + i,
+                I(i ? 'Clock3' : 'CircleCheck', 16) + t + '<small>' + (i ? '运行中' : '已完成') + '</small>',
+                'vxLink',
               ),
             )
             .join('') +
-          '</div>'
+          '</div><p id="vxExample">选择一项，预览返回目标</p>'
+        : '<div class="vxEvent">' +
+          ['待机', '任务完成', '恢复待机']
+            .map(
+              (s, i) =>
+                '<div><svg viewBox="0 0 120 54"><path stroke="currentColor" stroke-linecap="round" stroke-width="4" fill="none" d="' +
+                (i === 1 ? 'M18 34Q29 10 40 34M80 34Q91 10 102 34' : 'M29 20V34M91 20V34') +
+                '"/></svg>' +
+                s +
+                '</div>',
+            )
+            .join('') +
+          '</div>' +
+          chip(I('Play', 14) + '预览 ' + S.sec + ' 秒', 'playFace')) +
+      '<div class="vxItems">' +
+      rows
+        .map((r) =>
+          button(
+            'openRow:' + r.id,
+            '<b>' + esc(r.title) + '</b><span>' + esc(r.text) + '</span>' + I('ChevronRight', 14),
+            'vxLine',
+          ),
         )
-      })
-      .join('')
-    t.scrollTop = top
+        .join('') +
+      '</div></div>'
+    )
+  }
+  function tree() {
+    const top = $('.vxTop'),
+      body = $('.vxContent'),
+      model = isModel(),
+      book = space === 'book',
+      sys = inSystem()
+    if (!top) return
+    const scroll = $('.vxPages')?.scrollTop || 0
+    $('.pvRoot').dataset.mode = space
+    $('.pvStage').hidden = !model
+    body.hidden = model
+    $('.pvFiles').hidden = !(model || space === 'study')
+    $(cmd('save')).hidden = !model
+    const tab = ['overview', 'study', 'interaction', 'software'].indexOf(space)
+    top.querySelectorAll('.vxTab').forEach((b, i) => b.classList.toggle('picked', tab === i))
+    if (book || sys) {
+      top.innerHTML =
+        button('back', I('ArrowLeft', 16) + (sys ? '返回设计' : '返回工作区'), 'vxChip') +
+        '<span></span>' +
+        (book
+          ? icon('add', 'Plus', '新增需求') + button('print', I('Download', 15) + '导出文档', 'vxDoc')
+          : button('doc', I('FileText', 15) + '产品需求文档', 'vxDoc'))
+    }
+    if (!model) {
+      body.innerHTML = book
+        ? docView()
+        : sys
+          ? systemPage()
+          : space === 'study'
+            ? studies()
+            : space === 'overview'
+              ? '<div class="vxZero"><div class="vxTitle"><small>产品总览</small><h1>' +
+                esc(S.title) +
+                '</h1><p>' +
+                esc(rowText('aim')) +
+                '</p></div>' +
+                button('view:1', '选择外观方向', 'vxPrimary') +
+                '</div>'
+              : sectionView()
+      if (book) {
+        const pages = $('.vxPages')
+        pages.scrollTop = scroll || paperTop
+        pages.onscroll = () => {
+          paperTop = pages.scrollTop
+          markPage()
+        }
+        markPage()
+      }
+    }
     $(cmd('undo')).disabled = !hist.length
     $(cmd('redo')).disabled = !future.length
-    $('#pvState').textContent = 'v' + S.rev + ' · ' + (S.confirmed ? '已确认' : '设计草稿')
+  }
+  function markPage() {
+    const page = $('.vxPages')
+    if (!page) return
+    const n =
+      [...page.querySelectorAll('section')].filter(
+        (e) => e.getBoundingClientRect().top <= page.getBoundingClientRect().top + 95,
+      ).length - 1
+    $$('.vxToc').forEach((b, i) => b.classList.toggle('picked', i === Math.max(0, n)))
   }
   function detail() {
-    const r = item(),
-      p = proposed() && !isWorking() ? pending() : null
-    $('.pvNote').innerHTML =
-      `<div class="pvMeta">${I(glyph[r.g], 16)}<b>${esc(r.title)}</b><span></span>${icon('edit', 'PenLine', '编辑条目')}${icon('delete', 'Trash2', '删除条目')}</div>
-   <div class="pvCopy">${p ? '<small>修改预览</small> ' : ''}${esc(p ? p.after : r.text)}</div>
-   <div class="pvMeta">${button('ask', I('Sparkles', 14) + '让设计师改', 'pvFlat')}${r.refs.length ? button('refs', I('Link2', 13) + r.refs.length + ' 条依据', 'pvFlat') : ''}</div>`
-    $('.pvSoftware').innerHTML =
-      `<div class="pvMeta">${I('Monitor', 16)}<b>桌面联动</b><span></span>${button('trial', I('Play', 13) + '播放', 'pvFlat')}</div>
-   <div class="pvStrip">${['整理参考', '导出图纸'].map((s, i) => button('task:' + i, '<i></i>' + s, 'pvTask')).join('')}</div>
-   <div class="pvFoot">${button('mode', (doc().dual ? '两项连续完成' : '单项完成') + I('ChevronDown', 13), 'pvFlat')} <span id="pvStatus">示例预览</span></div>`
-    if (!doc().dual) $('.pvTask:last-child').hidden = true
-    if (!entry('strip')) $('.pvStrip').innerHTML = '<small>已移除状态条需求</small>'
-    if (!entry('eyes') && !entry('strip')) $(cmd('trial')).disabled = true
-    $('#pvLabel').innerHTML =
-      esc(doc().file?.name || '外观模型') +
-      (doc().file ? icon('default', 'RotateCcw', '还原内置外观模型') : '')
-    const h = $('#pvHelper')
-    h.innerHTML = lasso
-      ? '画圈标记要修改的部分'
-      : region
-        ? button('retarget', '调整引用部位' + I('ChevronDown', 12), 'pvBtn')
+    if (!$('.pvRoot')) return
+    const r = item()
+    if (isModel()) {
+      $('.vxColors').innerHTML = doc().file
+        ? ''
+        : colors
+            .map(
+              ([t, c], i) =>
+                '<button data-c="pd-color:' +
+                i +
+                '" aria-label="' +
+                t +
+                '" aria-pressed="' +
+                (c === doc().style.tint) +
+                '" style="--paint:' +
+                c +
+                '" title="' +
+                t +
+                '"></button>',
+            )
+            .join('')
+      $('#pvLabel').innerHTML = doc().file
+        ? esc(doc().file.name) + icon('default', 'RotateCcw', '还原内置外观模型')
         : ''
-    $('#pvSelect').classList.toggle('drawing', lasso)
-    for (const c of ['circle', 'orbit']) $(cmd(c)).classList.toggle('picked', lasso === (c === 'circle'))
-    $$('.pvTag').forEach((b) => b.classList.toggle('picked', b.dataset.c === 'pd-pick:' + chosen))
+      $('#pvHelper').innerHTML = lasso
+        ? '画圈标记要修改的部分'
+        : region
+          ? button('retarget', '调整引用部位' + I('ChevronDown', 12), 'pvBtn')
+          : ''
+      $('#pvSelect').classList.toggle('drawing', lasso)
+      for (const c of ['circle', 'orbit']) $(cmd(c)).classList.toggle('picked', lasso === (c === 'circle'))
+      $$('.pvTag').forEach((b) => b.classList.toggle('picked', b.dataset.c === 'pd-pick:' + chosen))
+      $('.vxPart').innerHTML =
+        physical.includes(chosen) && !region
+          ? button('openRow:' + chosen, I('FileText', 14) + esc(r.title) + I('ArrowUpRight', 14), 'vxChip')
+          : ''
+    }
+    $$('.vxRow').forEach((e) => e.classList.toggle('picked', e.dataset.row === chosen))
+  }
+  function stopTrial() {
+    clearTimeout(playingFrame)
   }
   function update() {
-    if (!$('.pvRoot')) return
-    stopTrial()
-    tree()
-    detail()
-    updateAssistant(true)
+    if ($('.pvRoot')) {
+      tree()
+      detail()
+      updateAssistant(true)
+    }
   }
   function select(id, area = null) {
     if (
@@ -229,12 +513,14 @@ const prd = (() => {
       agentRooms.design?.messages.some((m) => pendingTurns.has(m))
     )
       return
+    selectedText = ''
     chosen = id
     region = area
     lasso = false
     if (!area) {
       $('#pvSelect path').removeAttribute('d')
-      $('#pvPins').hidden = false
+      $('#pvPins').hidden = !usePins
+      view?.scale(0)
     }
     $('#pvDevice').style.pointerEvents = area ? 'none' : ''
     update()
@@ -251,10 +537,10 @@ const prd = (() => {
   function buildPins(points, show) {
     const host = $('#pvPins')
     if (!host) return
-    host.hidden = !show || lasso
+    host.hidden = !show || lasso || !usePins
     const w = host.clientWidth,
       h = host.clientHeight
-    const offsets = { lens: [0.845, 0.205], shell: [0.14, 0.255], eyes: [0.14, 0.58], clip: [0.85, 0.675] }
+    const offsets = { lens: [0.8, 0.2], shell: [0.18, 0.245], eyes: [0.16, 0.52], clip: [0.82, 0.685] }
     for (const [k, [x, y]] of Object.entries(points)) {
       const tag = host.querySelector(cmd('pick:' + k))
       if (!tag) continue
@@ -277,6 +563,7 @@ const prd = (() => {
     }
   }
   async function mountMesh() {
+    if (!isModel()) return
     const host = $('#pvDevice'),
       id = ++workingPreview
     const pose = view?.pose()
@@ -284,7 +571,7 @@ const prd = (() => {
     view = null
     host.innerHTML = ''
     const model = doc().file,
-      style = { ...doc().style, ...pending()?.style }
+      style = { formScale: directions[doc().form ?? 1].slice(2, 5), ...doc().style, ...pending()?.style }
     let parsed
     $('#pvPins').innerHTML = model
       ? ''
@@ -293,7 +580,11 @@ const prd = (() => {
           .map(
             (k) =>
               '<div class="pvWire"></div>' +
-              button('pick:' + k, esc(entry(k).title), 'pvTag' + (chosen === k ? ' picked' : '')),
+              button(
+                'pick:' + k,
+                '<small>0' + (physical.indexOf(k) + 1) + '</small>' + esc(entry(k).title),
+                'pvTag' + (chosen === k ? ' picked' : ''),
+              ),
           )
           .join('')
     host.onpickpart = null
@@ -317,7 +608,7 @@ const prd = (() => {
     } catch (err) {
       if (host.isConnected && id === workingPreview) {
         $('#pvPins').innerHTML = ''
-        host.textContent = parsed || !model ? '3D 预览需要 WebGL 2，仍可编辑左侧需求。' : err.message
+        host.textContent = parsed || !model ? '3D 预览需要 WebGL 2，仍可编辑需求文档。' : err.message
       }
     }
   }
@@ -400,10 +691,481 @@ const prd = (() => {
       select(k, area)
     }
   }
-  const summary =
-    '我把外观、设备反馈和桌面状态条放在一起了。你可以圈出模型上的一块，或选中左侧任意需求，告诉我想改什么。'
+
+  const summary = '我保留了夹座、镜头和双眼，试了三种机身比例。你想让它更轻薄，还是给表情多留点空间？'
+  const briefing =
+    'RoboCam 要在不打断工作的情况下提醒用户。请保留视频拍摄和显示器顶部安装，表情只借鉴眼神，外壳配色还没定。'
+  let previous = 'study'
+  function startIntro() {
+    const root = $('.pvRoot')
+    if (!chatVisible() && !narrow.matches) openAI()
+    const fast = reducedMotion.matches || !chatVisible()
+    if (activeRoom !== 'main') {
+      roleOverride = 0
+      syncChrome()
+    }
+    $('#assistant').classList.add('vxPassing')
+    $('#phases [data-c=design]').classList.add('agentRunning')
+    startHandoff({ source: 'main', id: 'prd-intro' })
+    introRun = handoff
+    if (introRun && !fast) {
+      const run = introRun
+      afterBeat(run, 250, () => {
+        const a = unfurl(run, false, 0, 1720),
+          b = unfurl(run, true, 95, 1950)
+        if (!a || !b) return
+        glance(run, a, [
+          [70, straightAhead],
+          [320, sight(a, centerOf(b))],
+          [1430, sight(a, centerOf(b))],
+          [1680, straightAhead],
+        ])
+        glance(run, b, [
+          [85, straightAhead],
+          [340, sight(b, centerOf(a))],
+          [1420, sight(b, centerOf(a))],
+          [1800, straightAhead],
+        ])
+        afterBeat(run, 480, () => {
+          bounce(run, a, 0, -1)
+          sendLetter(run, a, b, '#fafafa', { report: true, delay: 110, duration: 995 })
+        })
+      })
+    }
+    stageTimer = setTimeout(
+      () => {
+        if (!root.isConnected) return
+        beat = 1
+        if (activeRoom === 'main') exchangeSheets(null, true)
+        else updateAssistant(true)
+        stageTimer = setTimeout(
+          () => {
+            if (root.isConnected) finish()
+          },
+          fast ? 480 : 1950,
+        )
+      },
+      fast ? 500 : 2600,
+    )
+  }
+  function stopIntro() {
+    clearTimeout(stageTimer)
+    if (introRun && handoff === introRun) stopHandoff()
+    introRun = null
+    $('#assistant').classList.remove('vxPassing')
+  }
+  function finish() {
+    stopIntro()
+    doc().ready = true
+    beat = 0
+    roleOverride = null
+    const room = (agentRooms.design ||= emptyRoom())
+    if (!room.messages.some((m) => m.prdIntro))
+      room.messages.unshift({
+        prdIntro: true,
+        speaker: 1,
+        name: '设计师',
+        at: Date.now(),
+        q: '',
+        a: summary,
+        rev: S.rev,
+      })
+    updateAssistant(true)
+    save()
+  }
+  function navigate(to) {
+    if (space === 'book' && to !== 'book') paperTop = 0
+    if (to === 'book' && space !== 'book') previous = space
+    selectedText = ''
+    space = to
+    roleOverride = null
+    region = null
+    lasso = false
+    redraw()
+  }
+  function generate() {
+    if (build || generating()) return
+    const d = doc(),
+      key = choice
+    remember()
+    invalidate()
+    d.form = key
+    d.candidate = key
+    d.version++
+    delete d.file
+    d.style.round = directions[key][5]
+    const shell = entry('shell')
+    if (shell && !shell.changed)
+      shell.text = directions[key][0] + '机身，镜头和双眼共用黑色前面板。' + directions[key][1]
+    chosen = 'aim'
+    space = 'overview'
+    redraw()
+    const owner = $('.pvRoot')
+    if (!view) {
+      notify('请启用 WebGL 2 查看三维模型')
+      return
+    }
+    if (reducedMotion.matches) {
+      completeModel()
+      return
+    }
+    build = owner
+    owner.classList.add('vxMaking')
+    $('#phases [data-c=design]').classList.add('agentRunning')
+    const label = $('.vxBuilding')
+    label.hidden = false
+    view.construct((f, step) => {
+      if (!owner.isConnected || build !== owner) return
+      label.innerHTML =
+        '<span>' +
+        ['正在采样轮廓', '正在构建线框', '正在生成素模', '正在添加材质', '正在点亮双眼'][step] +
+        '</span><b>' +
+        Math.round(f * 100) +
+        '%</b><i style="--pct:' +
+        f * 100 +
+        '%"></i>'
+      if (f === 1) completeModel()
+    })
+    updateAssistant(true)
+  }
+  function completeModel() {
+    build = null
+    $('.pvRoot').classList.remove('vxMaking')
+    $('.vxBuilding').hidden = true
+    const m = {
+      prdIntro: true,
+      modelNote: true,
+      speaker: 1,
+      name: '设计师',
+      at: Date.now(),
+      q: '',
+      a: '「' + studyName() + '」的外观模型已生成。试试圈住一只眼睛，告诉我想怎么调整，或从左下角比较配色。',
+      rev: S.rev,
+    }
+    agentRooms.design.messages.push(m)
+    updateAssistant(true)
+    save()
+  }
+  function mount() {
+    if (!active()) return
+    tree()
+    detail()
+    setupLasso()
+    $('#pvFile').onchange = (e) => upload(e.target.files[0])
+    $('.vxContent').onclick = (e) => {
+      const row = e.target.closest('[data-row]')
+      if (!row || e.target.closest('button') || pending()) return
+      const sel = window.getSelection()
+      const line =
+        sel &&
+        !sel.isCollapsed &&
+        row.querySelector('p').contains(sel.anchorNode) &&
+        row.querySelector('p').contains(sel.focusNode)
+          ? sel.toString().trim()
+          : ''
+      chosen = row.dataset.row
+      selectedText = line
+      detail()
+      updateAssistant(true)
+    }
+    $('.vxContent').onkeydown = (e) => {
+      if (e.key === 'Enter' && e.target.matches('[data-row]')) {
+        e.target.click()
+        targetChat()
+      }
+    }
+    if (isModel()) mountMesh()
+    if (generating()) startIntro()
+    else updateAssistant(true)
+    return () => {
+      stopIntro()
+      workingPreview++
+      stopTrial()
+      view?.close()
+      view = null
+      build = null
+      promptBox.disabled = false
+      lasso = false
+      region = null
+      selectedText = ''
+    }
+  }
+  function action() {
+    if (!active()) return null
+    if (generating()) return ['pd-skip', '跳过交接']
+    if (build) return ['pd-fast', '跳过生成动效']
+    if (pending()) return ['', isWorking() ? '设计师正在调整…' : '请确认修改']
+    if (isWorking() && getRole() === 1) return ['', '正在回复…']
+    if (inSystem()) return ['pd-engine', unlockedStage() < 2 ? '确认并进入工程' : '进入工程']
+    if (space === 'study' && hasForm() && (doc().form !== choice || doc().file))
+      return ['pd-make', '生成新方案']
+    if (!hasForm()) return space === 'study' ? ['pd-make', '生成三维模型'] : ['pd-view:1', '探索外观方案']
+    if (unlockedStage() < 2) return ['pd-system', phaseReady() ? '进入系统架构' : '确认并进入系统架构']
+    return null
+  }
+  const systemRows = [
+    ['输入与计算', '桌面客户端', '接收 Codex 和 Claude 的任务事件，维护本机状态与队列。'],
+    ['设备通信', 'USB 连接', '设备断开时保留桌面记录。恢复连接后再同步当前状态。'],
+    ['实体反馈', '主控与双眼灯板', '主控接收动作指令，双眼灯板显示表情。状态更新与动作播放分别处理。'],
+    ['视频与装配', '镜头与夹座', '核对镜头视野、双眼间距和夹座的安装空间。'],
+  ]
+  function systemPage() {
+    return (
+      '<div class="vxArch"><div class="vxTitle"><small>03　/　系统架构</small><h1>从任务到设备</h1><p>根据当前产品定义拆分模块。选择一个模块，核对实现方式后再进入工程。</p></div><div class="vxRoute">' +
+      systemRows
+        .map(([title, name, desc], i) =>
+          button(
+            'module:' + i,
+            '<small>0' +
+              (i + 1) +
+              '　' +
+              title +
+              '</small><b>' +
+              name +
+              '</b><span>' +
+              esc(S.archNotes?.[i] || desc) +
+              '</span>',
+            'vxModule' + (section === i ? ' picked' : ''),
+          ),
+        )
+        .join('') +
+      '</div><div class="vxArchNote"><small>设计输入</small><p>' +
+      esc(rowText(['strip', 'quiet', 'queue', 'lens'][section])) +
+      '</p>' +
+      chip(I('PenLine', 14) + '编辑实现方式', 'archEdit') +
+      '</div></div>'
+    )
+  }
+  function syncStage() {
+    const isR = isRobo(),
+      sys = inSystem()
+    document.body.classList.toggle('vxArchitecture', sys)
+    const arch = $('#phases [data-c="pd-system"]')
+    if (!arch) return
+    arch.hidden = !isR
+    arch.nextElementSibling.style.display = isR ? '' : 'none'
+    $('#phases').classList.toggle('vxFive', isR)
+    for (const [k, n] of [
+      ['engine', 4],
+      ['ship', 5],
+    ])
+      $('#phases [data-c=' + k + '] text').textContent = '0' + (isR ? n : n - 1)
+    if (!isR) return
+    const opened = phaseReady()
+    const eng = $('#phases [data-c=engine]')
+    if (eng.disabled) {
+      eng.title = '确认系统架构后进入工程'
+      eng.setAttribute('aria-description', eng.title)
+    }
+    arch.disabled = !opened
+    arch.setAttribute('aria-disabled', String(!opened))
+    arch.title = opened ? '系统架构' : '在设计阶段确认外观后进入系统架构'
+    arch.dataset.state = sys ? 'current' : opened ? 'available' : 'locked'
+    arch.classList.toggle('here', sys)
+    if (sys) {
+      arch.setAttribute('aria-current', 'page')
+      const des = $('#phases [data-c=design]')
+      des.classList.remove('here')
+      des.dataset.state = 'available'
+      des.removeAttribute('aria-current')
+    } else arch.removeAttribute('aria-current')
+  }
+  function extra(key, id) {
+    if (key === 'system') {
+      if (!active()) {
+        if (phaseReady()) {
+          go('design')
+          navigate('system')
+        }
+        return true
+      }
+      if (!hasForm() && !phaseReady()) return true
+      const enter = () => {
+        if (!phaseReady()) {
+          S.archUnlocked = true
+          snapshot('外观方案确认')
+        }
+        navigate('system')
+      }
+      if (phaseReady()) enter()
+      else playApprovalCue(enter)
+      return true
+    }
+    if (key === 'engine') {
+      playApprovalCue(enterEngineering)
+      return true
+    }
+    if (key === 'module') {
+      section = +id
+      tree()
+      sync()
+      return true
+    }
+    if (key === 'archEdit') {
+      const row = systemRows[section]
+      pop(
+        '编辑实现方式',
+        '<div class="pvForm"><label>' +
+          row[1] +
+          '<textarea id="vxArchText" rows="5">' +
+          esc((S.archDraft?.idx === section ? S.archDraft.q : null) || S.archNotes?.[section] || row[2]) +
+          '</textarea></label></div>' +
+          button('archSave', '保存', 'main'),
+      )
+      return true
+    }
+    if (key === 'archSave') {
+      const text = $('#vxArchText').value.trim()
+      if (!text) return true
+      remember()
+      invalidate()
+      ;(S.archNotes ||= {})[section] = text
+      delete S.archDraft
+      closePanel()
+      update()
+      save()
+      return true
+    }
+    if (key === 'view') {
+      navigate(['overview', 'study', 'interaction', 'software'][+id])
+      return true
+    }
+    if (key === 'doc') {
+      navigate('book')
+      return true
+    }
+    if (key === 'back') {
+      navigate(inSystem() ? 'overview' : previous)
+      return true
+    }
+    if (key === 'chapter') {
+      const e = $('#vxCh' + id),
+        pg = $('.vxPages')
+      pg.scrollTop += e.getBoundingClientRect().top - pg.getBoundingClientRect().top - 20
+      return true
+    }
+    if (key === 'print') {
+      const md =
+        '# ' +
+        S.title +
+        ' · 产品需求文档\n\n' +
+        $$('.vxPages section')
+          .map(
+            (s) =>
+              '## ' +
+              s.querySelector('h2').textContent +
+              '\n\n' +
+              [...s.querySelectorAll('article')]
+                .map(
+                  (a) =>
+                    '### ' + a.querySelector('b').textContent + '\n\n' + a.querySelector('p').textContent,
+                )
+                .join('\n\n'),
+          )
+          .join('\n\n')
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }))
+      link.download = 'RoboCam-PRD.md'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 8000)
+      return true
+    }
+    if (key === 'choose') {
+      choice = +id
+      selectedText = ''
+      doc().candidate = choice
+      tree()
+      updateAssistant(true)
+      save()
+      return true
+    }
+    if (key === 'make') {
+      if (hasForm() && doc().form === choice && !doc().file) {
+        navigate('overview')
+        return true
+      }
+      if (hasForm()) snapshot('切换外观方案前')
+      generate()
+      return true
+    }
+    if (key === 'openRow') {
+      chosen = id
+      navigate('book')
+      const row = $('.vxRow.picked')
+      if (row) row.scrollIntoView({ block: 'center' })
+      return true
+    }
+    if (['rewrite', 'drop', 'refRow', 'discuss'].includes(key)) {
+      if (chosen !== id) selectedText = ''
+      chosen = id
+      detail()
+      updateAssistant(true)
+      if (key === 'discuss') targetChat()
+      else command('pd-' + { rewrite: 'edit', drop: 'delete', refRow: 'refs' }[key])
+      return true
+    }
+    if (key === 'color') {
+      const [name, tint] = colors[+id]
+      commit(() => {
+        Object.assign(doc().style, { tint, baseTint: tint })
+        const r = entry('shell')
+        if (r) r.text = r.text.replace(/\n配色预览：.*$/m, '') + '\n配色预览：' + name + '。'
+      }, '已切换为' + name)
+      return true
+    }
+    if (key === 'pins') {
+      usePins = !usePins
+      $('#pvPins').hidden = !usePins
+      if (usePins) view?.scale(0)
+      return true
+    }
+    if (key === 'session') {
+      $('#vxExample').textContent =
+        id === '0'
+          ? 'Codex　/　整理参考　·　打开原会话（预览）'
+          : 'Claude　/　导出图纸　·　打开原会话（预览）'
+      return true
+    }
+    if (key === 'playFace') {
+      const a = $$('.vxEvent div')
+      a.forEach((e, i) => e.classList.toggle('picked', i === 1))
+      stopTrial()
+      playingFrame = setTimeout(
+        () => a.forEach((e, i) => e.classList.toggle('picked', i === 2)),
+        S.sec * 1000,
+      )
+      return true
+    }
+    return false
+  }
   function sync() {
-    if (!active() || getRole() !== 1 || !doc()) return
+    if (!active() || !doc()) return
+    if (generating()) {
+      thread.classList.remove('greeting')
+      thread.innerHTML = beat
+        ? receipt() + response('收到，我先整理设计要求，再和你一起看三种轮廓。', '', 1)
+        : response('我会把确认过的目标和参考范围交给设计师。', '', 0)
+      $('#prompts').innerHTML = '<small>小栈正在交接构思…</small>'
+      promptBox.disabled = true
+      composer()
+      return
+    }
+    if (getRole() !== 1) return
+    if (inSystem()) {
+      $('#ask').innerHTML = I('Cpu', 15) + '系统架构'
+      $('#bar .refs').innerHTML = '<span>' + esc(systemRows[section][1]) + '</span>'
+      $('#prompts').innerHTML = chip('编辑实现方式', 'archEdit')
+      promptBox.placeholder = '补充这个模块的要求…'
+      if (!messages.length) {
+        thread.classList.remove('greeting')
+        thread.innerHTML = response(
+          '我把任务来源、设备通信、实体反馈和视频装配拆开了。先核对哪个模块？',
+          '',
+          1,
+        )
+      }
+      return
+    }
     const pre = $('#prompts'),
       ref = $('#bar .refs'),
       r = item()
@@ -423,7 +1185,12 @@ const prd = (() => {
       : region
         ? '告诉我，圈出的地方怎么改…'
         : '描述你想做的调整…'
-    const name = (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title
+    const name =
+      space === 'study'
+        ? '方案 ' + 'ABC'[choice] + ' · ' + directions[choice][0]
+        : selectedText
+          ? '“' + selectedText.slice(0, 18) + '”'
+          : (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title
     $('#ask').innerHTML = I('FileText', 15) + '<span>产品需求</span>' + I('ChevronDown', 13)
     $('#ask').title = '切换需求'
     ref.innerHTML = init
@@ -435,18 +1202,27 @@ const prd = (() => {
             (region ? I('X', 12) : ''),
           'pvRef',
         )
+    if (build) {
+      promptBox.disabled = true
+      $('#prompts').innerHTML = '<small>设计师正在生成外观模型…</small>'
+      composer()
+      return
+    }
     const p = pending()
-    let list = doc().file
-      ? ['查看依据', '补充要求']
-      : {
-          aim: ['机身改成白色', '眼睛靠近一点'],
-          shell: ['换成白色', '圆角大一点'],
-          lens: ['查看依据', '补充要求'],
-          clip: ['夹座改成黑色', '查看依据'],
-          eyes: ['眼睛靠近一点', '眼睛换成蓝色'],
-          queue: ['改成 1 秒', '查看依据'],
-          strip: ['只显示任务名', '查看依据'],
-        }[chosen] || ['查看依据', '补充要求']
+    let list =
+      space === 'study'
+        ? ['更轻薄一点', '更圆润一点']
+        : doc().file
+          ? ['查看依据', '补充要求']
+          : {
+              aim: ['机身改成灰色', '眼睛靠近一点'],
+              shell: ['换成黑色', '圆角大一点'],
+              lens: ['查看依据', '补充要求'],
+              clip: ['夹座改成黑色', '查看依据'],
+              eyes: ['眼睛靠近一点', '眼睛换成蓝色'],
+              queue: ['改成 1 秒', '查看依据'],
+              strip: ['只显示任务名', '查看依据'],
+            }[chosen] || ['查看依据', '补充要求']
     pre.innerHTML = init
       ? '<small>正在整理构思交接单</small>'
       : p && !isWorking()
@@ -474,95 +1250,19 @@ const prd = (() => {
     }
     composer()
   }
-  function handoff() {
-    if (!active()) return
-    const root = $('.pvRoot'),
-      live = generating(),
-      progress = $('.pvHandoff')
-    root.classList.toggle('building', live)
-    progress.hidden = !live
-    $('.pvSheet').inert = live
-    $('.pvIndex').inert = live
-    for (const g of $$('.pvGroup'))
-      g.classList.toggle('pvOff', live && beat < Math.min(4, Number(g.dataset.group) + 1))
-    $('.pvStage').classList.toggle('pvOff', live && beat < 2)
-    $('.pvDetails').classList.toggle('pvOff', live && beat < 3)
-    const transfer = $('.pvTransfer')
-    transfer.hidden = !live || beat >= 2
-    if (!transfer.hidden) {
-      const notes = ['a', 'quiet', 'summary'].map(by).filter((n) => n && included(n))
-      transfer.innerHTML =
-        '<div class="pvTransferHead">' +
-        portrait(0, 'small') +
-        I('ArrowRight', 16) +
-        portrait(1, 'small') +
-        '</div><b>构思 v1' +
-        (beat ? ' · 提取核心需求' : ' · 小栈移交给设计师') +
-        '</b>' +
-        notes.map((n) => '<div>' + I('StickyNote', 16) + '<span>' + esc(n.text) + '</span></div>').join('')
-    }
-    if (live) {
-      progress.innerHTML =
-        I('Sparkles', 15) +
-        '<b>' +
-        steps[beat] +
-        '</b><small>' +
-        (beat + 1) +
-        ' / 5</small>' +
-        button('skip', '跳过', 'pvFlat')
-      stageTimer = setTimeout(() => {
-        if (!root.isConnected) return
-        if (beat < 4) {
-          beat++
-          handoff()
-        } else finish()
-      }, [1550, 1940, 2420, 2120, 1820][beat])
-    }
-    updateAssistant(true)
-    if (live) $('#phases [data-c="design"]').classList.add('agentRunning')
+  function receipt() {
+    return (
+      '<div class="vxReceipt">' +
+      portrait(0, 'small') +
+      '<div><b>小栈　→　设计师</b><p>' +
+      briefing +
+      '</p>' +
+      button('basis', '查看交接资料', 'pvFlat') +
+      '</div></div>'
+    )
   }
-  function finish() {
-    clearTimeout(stageTimer)
-    doc().ready = true
-    beat = 0
-    const room = (agentRooms.design ||= emptyRoom())
-    if (!room.messages.length && !room.freshChat)
-      room.messages.push({
-        prdIntro: true,
-        speaker: 1,
-        name: '设计师',
-        at: Date.now(),
-        q: '',
-        a: summary,
-        rev: S.rev,
-      })
-    handoff()
-    save()
-  }
-  function mount() {
-    if (!active()) return
-    tree()
-    detail()
-    setupLasso()
-    $('#pvFile').onchange = (e) => upload(e.target.files[0])
-    mountMesh()
-    handoff()
-    return () => {
-      clearTimeout(stageTimer)
-      workingPreview++
-      stopTrial()
-      view?.close()
-      view = null
-      promptBox.disabled = false
-      lasso = false
-      region = null
-    }
-  }
-  function action() {
-    if (generating()) return ['', '正在生成总览…']
-    if (active() && pending()) return ['', isWorking() ? '设计师正在调整…' : '请确认修改']
-    if (active() && isWorking() && getRole() === 1) return ['', '设计师正在回复…']
-    return null
+  function intro(m) {
+    return (m.modelNote ? '' : receipt()) + response(esc(m.a), '', 1)
   }
   function commit(change, description) {
     delete doc().patch
@@ -577,9 +1277,12 @@ const prd = (() => {
     $('#pvDevice').style.pointerEvents = ''
     if (!entry(chosen)) chosen = doc().rows[0].id
     $('#pvSelect path').removeAttribute('d')
+    selectedText = ''
     closePanel()
+    tree()
     mountMesh()
-    update()
+    detail()
+    updateAssistant(true)
     save()
     notify(description + ' · 可撤销')
     if (inIteration()) reportEdit(description)
@@ -629,15 +1332,46 @@ const prd = (() => {
   }
   function ask(q) {
     if (!active() || getRole() !== 1) return false
-    if (generating() || pending()) {
+    if (generating() || pending() || build) {
       promptBox.value = q
       composer()
       notify(generating() ? '请先完成生成' : '请先处理当前修改预览')
       return true
     }
+    if (inSystem()) {
+      const idx = section
+      postTurn({
+        q,
+        a: '这项要求可以记在「' + systemRows[idx][1] + '」中。点击编辑实现方式确认文本。',
+        ctx: systemRows[idx][1],
+        ids: ['module'],
+        at: Date.now(),
+        rev: S.rev,
+        workspaceEvent: true,
+      })
+      S.archDraft = { idx, q }
+      save()
+      return true
+    }
+    if (space === 'study' && /轻薄|圆润|横向|方形|选[择用]?\s*[ABC]/i.test(q)) {
+      choice = /圆润|方形|选[择用]?\s*C/i.test(q) ? 2 : /轻薄|选[择用]?\s*A/i.test(q) ? 0 : 1
+      doc().candidate = choice
+      tree()
+      postTurn({
+        q,
+        a:
+          '选中了「' + directions[choice][0] + '」。' + directions[choice][1] + ' 确认后就可以生成外观模型。',
+        ids: ['study'],
+        ctx: '外观探索',
+        at: Date.now(),
+        rev: S.rev,
+        workspaceEvent: true,
+      })
+      return true
+    }
     if (inIteration() && !region && chosen === 'aim') return false
     let r = item()
-    if (!region) {
+    if (!region && !selectedText) {
       const k = /眼神|眼睛|双眼|眼距/.test(q)
         ? 'eyes'
         : /镜头|摄像头/.test(q)
@@ -658,7 +1392,9 @@ const prd = (() => {
     }
     const m = {
       q,
-      ctx: (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title,
+      ctx: selectedText
+        ? '选文 · ' + selectedText.slice(0, 38)
+        : (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title,
       ids: [r.id],
       rev: S.rev,
       at: Date.now(),
@@ -750,52 +1486,29 @@ const prd = (() => {
         : '我把你的要求标成了待验证项。这里只更新 PRD，模型几何保持原样。'
     }
     if (after) {
+      if (
+        selectedText &&
+        r.text.includes(selectedText) &&
+        !remove &&
+        !style &&
+        !sec &&
+        !after.startsWith(r.text)
+      )
+        after = r.text.replace(selectedText, () => after)
       if (after === r.text) m.a = '当前条目已经是这个设置。'
       else {
         doc().patch = { id: r.id, before: r.text, after, remove, style, sec, at: String(m.at) }
         m.a ||= remove
           ? '请确认是否从产品定义中移除「' + r.title + '」。'
-          : style
-            ? '已在模型上预览「' + r.title + '」的调整。你可以应用修改，也可以保留原稿。'
-            : '我整理了修改前后的差异，请确认是否写入「' + r.title + '」。'
+          : style && !isModel()
+            ? '确认后会将这个设置用于外观模型。'
+            : style
+              ? '已在模型上预览「' + r.title + '」的调整。你可以应用修改，也可以保留原稿。'
+              : '我整理了修改前后的差异，请确认是否写入「' + r.title + '」。'
       }
     }
     postTurn(m)
     return true
-  }
-  const trialTimers = []
-  function stopTrial() {
-    while (trialTimers.length) clearTimeout(trialTimers.pop())
-    view?.feedback(true)
-  }
-  function trial() {
-    stopTrial()
-    const dual = doc().dual,
-      n = S.sec * 1000,
-      txt = $('#pvStatus')
-    const later = (time, fn) => trialTimers.push(setTimeout(fn, time))
-    const tasks = $$('.pvTask')
-    for (const task of tasks) task.classList.remove('done')
-    const show = (i, t) => {
-      if (entry('eyes')) view?.feedback(i)
-      txt.textContent = t
-    }
-    show(false, '执行中')
-    later(640, () => {
-      tasks[0]?.classList.add('done')
-      show(true, '整理参考完成')
-    })
-    if (dual)
-      later(1640, () => {
-        tasks[1]?.classList.add('done')
-        txt.textContent = '导出图纸完成'
-      })
-    later(640 + n, () => show(false, dual ? '等待下一次反馈' : '已完成'))
-    if (dual) {
-      const next = Math.max(1640, 640 + n + 380)
-      later(next, () => show(true, '第二次反馈'))
-      later(next + n, () => show(false, '两项均已完成'))
-    }
   }
   async function download() {
     const owner = S
@@ -842,9 +1555,10 @@ const prd = (() => {
           button('acceptFile', '使用新模型', 'main') +
           btn('close', '取消', 'wide'),
       )
-      action = () =>
+      acceptUpload = () =>
         commit(() => {
           doc().file = { key, name: file.name }
+          space = 'overview'
           chosen = entry('shell') ? 'shell' : item().id
         }, '已替换预览模型')
     } catch (e) {
@@ -855,7 +1569,34 @@ const prd = (() => {
     }
   }
   function command(c) {
+    if (c === 'pd-system' && !active() && isRobo()) {
+      if (phaseReady()) {
+        go('design')
+        navigate('system')
+      }
+      return true
+    }
     if (!active()) return false
+    if (c === 'design' && inSystem()) {
+      navigate('overview')
+      return true
+    }
+    if (c === 'pd-fast') {
+      view?.finish()
+      return true
+    }
+    if (c === 'pd-basis') {
+      pop(
+        '构思交接单',
+        ['a', 'summary', 'quiet', 'meaning', 'openQ']
+          .map(by)
+          .filter((n) => n && included(n))
+          .map((n) => '<div class="pvSource"><b>' + esc(n.title) + '</b><p>' + esc(n.text) + '</p></div>')
+          .join('') + btn('close', '关闭', 'wide'),
+      )
+      return true
+    }
+    if (build && c.startsWith('pd-')) return true
     if (c === 'chatContext' && getRole() === 1) {
       pop(
         '选择产品需求',
@@ -869,7 +1610,7 @@ const prd = (() => {
     if (!c.startsWith('pd-')) return false
     const [key, id] = c.slice(3).split(':')
     if (key === 'skip') {
-      finish()
+      if (generating()) finish()
       return true
     }
     if (generating()) return true
@@ -893,6 +1634,7 @@ const prd = (() => {
       notify('请先等设计师回复并确认修改')
       return true
     }
+    if (extra(key, id)) return true
     const r = item()
     switch (key) {
       case 'retarget':
@@ -1012,27 +1754,23 @@ const prd = (() => {
         $('#pvFile').click()
         break
       case 'acceptFile':
-        action?.()
+        acceptUpload?.()
         break
       case 'default':
-        commit(() => delete doc().file, '已还原内置外观模型')
+        commit(() => {
+          delete doc().file
+          doc().form ??= 1
+        }, '已还原内置外观模型')
         break
       case 'undo':
       case 'redo':
         undo(key === 'undo')
         break
-      case 'mode':
-        doc().dual = !doc().dual
-        stopTrial()
-        detail()
-        save()
-        break
+
       case 'task':
         select(entry('strip') ? 'strip' : item().id)
         break
-      case 'trial':
-        trial()
-        break
+
       case 'replay':
         doc().ready = false
         beat = 0
@@ -1056,5 +1794,5 @@ const prd = (() => {
     },
     true,
   )
-  return { active, prepare, page, mount, ask, sync, command, action }
+  return { syncStage, inSystem, intro, active, prepare, page, mount, ask, sync, command, action }
 })()

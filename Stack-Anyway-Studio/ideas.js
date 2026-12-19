@@ -139,7 +139,7 @@ function updateAssistant(force = false, view = null) {
     updateStack()
     const log = messages
       .map((m, i) => {
-        if(m.prdIntro)return response(esc(m.a),'',1)
+        if(m.prdIntro)return prd.intro(m)
         const plan = plans[m.planId]
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =
