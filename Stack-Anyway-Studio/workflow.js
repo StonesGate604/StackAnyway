@@ -20,6 +20,8 @@ function reportEdit(reason) {
   })
 }
 function nextAction() {
+  const productAction=prd.action()
+  if(productAction)return productAction
   if (guide.active()) return guide.action()
   const reach = unlockedStage()
   const review = currentReview()

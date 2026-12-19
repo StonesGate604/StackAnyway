@@ -237,6 +237,7 @@ function redraw(reset = false) {
   B.hidden = stage !== 'canvas'
   W.hidden = !B.hidden
   W.className = stage
+  prd.prepare()
   render()
   if (!B.hidden && (reset || firstFit)) {
     fit()
@@ -250,7 +251,8 @@ function redraw(reset = false) {
         : stage === 'engine'
           ? engineering()
           : delivery()
-  if (stage === 'design') scaleReview()
+  if(prd.active()) dispose=prd.mount()
+  else if (stage === 'design') scaleReview()
   if ($('#model')) {
     dispose = window.mountRobot($('#model'), S.wall, eng === 3,isRobo())
   }
@@ -313,6 +315,7 @@ function startDesign() {
   go('design')
 }
 function approve() {
+  if(prd.action())return
   if (stage !== 'design' || !hasIdea()) return
   if (unlockedStage() < 2) return playApprovalCue(enterEngineering)
   enterEngineering()
@@ -333,6 +336,7 @@ function scaleReview() {
   if (e) e.querySelector('.screen').style.zoom = e.clientWidth / 526
 }
 function designPage() {
+  if(prd.active())return prd.page()
   const engineeringLink = (command, label) => {
     const hint = lockedReason('engine')
     return hint
@@ -725,7 +729,7 @@ function contextName() {
         .map((n) => n.title)
         .join('、') || '全部画布'
     : stage === 'design'
-      ? '交互方案'
+      ? (isRobo()?'产品需求':'交互方案')
       : stage === 'engine'
         ? [(isRobo()?['任务完成','表情时长','双眼灯板']:['单击', '计时器', '指示灯'])[signal], '硬件清单', 'feedback.ts', '外壳模型', 'desktop.ts'][eng]
         : '交付清单'
@@ -760,6 +764,7 @@ function chat() {
 function ask(q) {
   if (!q) return chat()
   if (isWorking()) return notify(roles[getRole()] + '正在回复，请稍候')
+  if(prd.ask(q))return
   if (guide.prompt(q)) return
   if (desktopRequest(q)) return
   const revising = inIteration() && stage !== 'ship' && wantsEdit(q)
@@ -1033,6 +1038,7 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd) {
+  if(prd.command(cmd))return
   if (guide.command(cmd)) return
   const [c, id] = cmd.split(':'),
     i = +id

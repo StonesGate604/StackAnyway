@@ -94,9 +94,49 @@ function welcome() {
   const title = r ? '嗨，我是' + roles[r] : '你想创造什么？'
   return `<div class="agentWelcome">${portrait(r, 'hello')}<h3>${title}</h3><p>${welcomeCopy()}</p></div>`
 }
-function pendingReply() {
-  const status =
-    activeRoom !== 'main' && messages.at(-1)?.planId ? '收到，正在向小栈汇报' : jobText[activeRoom]
+// Only pace offline ideation and design. The stored reply stays complete across reloads.
+const streams=new WeakMap()
+function thinkLabel(m){
+  return ({
+    3:'正在阅读使用旅程',7:'正在查看 24 张参考图',8:'正在按参考意图分组',9:'正在查看圈选区域',10:'正在核对参考范围',13:'正在对照桌面端草案',14:'正在整理保留与暂缓的方案',16:'正在推演两项任务',20:'正在整理产品目标和约束',22:'正在核对交接内容'
+  })[m?.guideTurn]|| (m?.area?'正在查看圈选的模型区域':'')
+}
+function pace(m,project,key){
+  if(m.planId||m.applied||!(stage==='canvas'||stage==='design'&&isRobo()))return m.planId?relayTiming.report:2040
+  const wait=thinkLabel(m)?(m.guideTurn===7||m.guideTurn===8?3880:2870):Math.min(2540,1230+m.q.length*29)
+  if(reducedMotion.matches)return wait
+  const text=Array.from(m.a||'')
+  const duration=Math.min(4400,text.length*52)
+  setTimeout(()=>{
+    if(pid!==project||!pendingTurns.has(m))return
+    const start=performance.now()
+    const stream=()=>{
+      if(!pendingTurns.has(m)||pid!==project)return
+      const time=performance.now()-start
+      const part=text.slice(0,1+Math.floor(time*text.length/Math.max(1,duration))).join('')
+      streams.set(m,part)
+      if(activeRoom===key&&messages.at(-1)===m){
+        let out=thread.querySelector('.reply.working .response')
+        if(!out){
+           const line=thread.querySelector('.reply.working .activityText')
+           if(line){line.className='response';out=line}
+        }
+        const pinned=thread.scrollHeight-thread.clientHeight-thread.scrollTop<64
+        if(out)out.textContent=part
+        if(pinned)scrollLatest()
+      }
+      if(time<duration)setTimeout(stream,46)
+    }
+    stream()
+  },wait)
+  return wait+duration+135
+}
+
+
+function pendingReply(m) {
+  if(streams.has(m))return '<div class="reply working"><div class="speaker">'+portrait(getRole(),'small',true)+'</div><div class="response">'+esc(streams.get(m))+'</div></div>'
+  const status =thinkLabel(m)||(
+    activeRoom !== 'main' && messages.at(-1)?.planId ? '收到，正在向小栈汇报' : jobText[activeRoom])
   return `<div class="reply working"><div class="speaker">${portrait(getRole(), 'small', true)}</div><div class="activityText" role="status">${status}<span aria-hidden="true"><i></i><i></i><i></i></span></div></div>`
 }
 function refreshActivity() {
@@ -156,7 +196,7 @@ function updateStack() {
   }
   const header = $('.assistantHead h2')
   header.textContent =
-    layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
+    r===1&&stage==='design'&&isRobo()?'设计师':layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
   header.title = messages[0]?.q || header.textContent
   shell.setAttribute('aria-label', roles[r] + '对话')
   thread.setAttribute('aria-label', roles[r] + '的当前对话')
@@ -280,7 +320,7 @@ function postTurn(m) {
         updateStack()
       }
     },
-    m.guideTurn ? 780 : m.planId ? relayTiming.report : 2040,
+    pace(m,project,key),
   )
   if (m.planId) {
     startHandoff(plans[m.planId])

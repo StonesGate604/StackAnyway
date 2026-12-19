@@ -58,7 +58,7 @@ function updateJumpButton() {
 }
 function composer() {
   const send = $('#bar .sendChat')
-  send.disabled = !promptBox.value.trim() || isWorking()
+  send.disabled = promptBox.disabled || !promptBox.value.trim() || isWorking()
   send.title = isWorking() ? '正在回复' : '发送'
   promptBox.style.height = 'auto'
   promptBox.style.height = cap(promptBox.scrollHeight, 52, 136) + 'px'
@@ -139,6 +139,7 @@ function updateAssistant(force = false, view = null) {
     updateStack()
     const log = messages
       .map((m, i) => {
+        if(m.prdIntro)return response(esc(m.a),'',1)
         const plan = plans[m.planId]
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =
@@ -153,8 +154,8 @@ function updateAssistant(force = false, view = null) {
           )
         const snippet = m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
-          outgoingMessage(snippet + esc(m.q)) +
-          (pendingTurns.has(m) ? pendingReply() : response(esc(m.a), action, speaker))
+          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + esc(m.q)) +
+          (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))
         )
       })
       .join('')
@@ -193,6 +194,9 @@ function updateAssistant(force = false, view = null) {
   $('#ask').innerHTML =
     I(ix ? roleIcon[current] : 'Layers', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)
   $('#ask').title = '当前上下文 · ' + badge
+  promptBox.disabled=false
+  if(!prd.active()||current!==1)$('#bar .pvRef')?.remove()
+  prd.sync()
   composer()
 }
 function newChat() {

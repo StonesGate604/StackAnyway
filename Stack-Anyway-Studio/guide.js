@@ -304,15 +304,15 @@ const guide = (() => {
        if(!prior){
          const pos=vp(n.x+n.w/2,n.y)
          const travel=t<=2?'translate('+((from.x-pos.x)/z)+'px,'+((from.y-pos.y)/z)+'px)':'translateY(32px)'
-         e.animate([{opacity:0,transform:travel+' scale(.5) rotate(-4deg)'},{opacity:1,transform:'none'}],{duration:t<3?600:410,delay:(t<=2?135:180)+order++*(t===7?28:80),fill:'backwards',easing:'cubic-bezier(.18,.76,.25,1.08)'})
+         e.animate([{opacity:0,transform:travel+' scale(.5) rotate(-4deg)'},{opacity:1,transform:'none'}],{duration:t<3?600:410,delay:(t===7?1480:t<=2?750:1050)+order++*(t===7?28:80),fill:'backwards',easing:'cubic-bezier(.18,.76,.25,1.08)'})
        }else if(n.x!==prior[0]||n.y!==prior[1]){
-         e.animate([{transform:'translate('+(prior[0]-n.x)+'px,'+(prior[1]-n.y)+'px)'},{transform:'none'}],{duration:740,easing:'cubic-bezier(.22,.72,.22,1)'})
+         e.animate([{transform:'translate('+(prior[0]-n.x)+'px,'+(prior[1]-n.y)+'px)'},{transform:'none'}],{duration:940,delay:1200,easing:'cubic-bezier(.22,.72,.22,1)'})
        }
      }
    }
-   if(t===16)trial()
+   if(t===16)trialTimer=setTimeout(()=>{if(active()&&step()===16)trial()},1350)
    if(t===22){snapshot('构思 v1 · RoboCam');pauseDemo()}
-   if(playing)timer=setTimeout(auto,Math.min(12800,3000+(m.q.length+m.a.length)*98))
+   if(playing)timer=setTimeout(auto,Math.min(16800,5600+(m.q.length+m.a.length)*100))
  }
  function next(){pauseDemo();advance()}
  function auto(){
