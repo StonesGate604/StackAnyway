@@ -1372,6 +1372,15 @@ body[data-theme='light'] .pvRoot {
   }
 }
 
+body[data-theme='light']:has(.vxPassing) .letterRoute[data-to='design'] .letter rect {
+  stroke: #393640;
+}
+body[data-theme='light']:has(.vxPassing) .letterRoute[data-to='design'] .arrival {
+  border-color: var(--design-color);
+}
+body:has(.vxPassing) .pvRoot .rvReplay {
+  visibility: hidden;
+}
 body:has(.vxPassing) .pvRoot .vxTop .pvIcon {
   opacity: 0.2;
 }

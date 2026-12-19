@@ -1461,7 +1461,7 @@ button.dark:hover {
 </style><style>/* Stack Anyway — shared chrome */
 body {
   /* Solid colors from the Stack Anyway mark, shared by tabs and primary actions. */
-  --canvas-color: #ffca3d;
+  --canvas-color: #fafaf8;
   --design-color: #d44fe4;
   --engineering-color: #ff794d;
   --delivery-color: #3bd27c;
@@ -5666,7 +5666,7 @@ header {
   }
 }
 
-/* Ideation. The paper, canvas guides and tools share yellow.
+/* Ideation. The paper, canvas guides and tools share white.
    Existing sticky notes and user-assigned colors are left alone. */
 #board .island {
   background: var(--phase-surface);
@@ -5831,7 +5831,6 @@ header {
   color: var(--ifg);
   box-shadow: 0 3px 14px #0001;
 }
-#ideaHead > i,
 .ideaSep {
   width: 1px;
   height: 16px;
@@ -5859,10 +5858,6 @@ header {
   font-variant-numeric: tabular-nums;
   color: var(--isub);
   font-size: 12px;
-}
-#ideaHead #ideaTheme {
-  width: 33px;
-  padding: 0;
 }
 #ideaHead #inspectAI[aria-expanded='true'] {
   color: var(--isel);
@@ -6121,9 +6116,6 @@ header {
 #board #ideaPopup[data-kind='context'] {
   width: min(302px, 100% - 16px);
 }
-#board #ideaPopup[data-kind='theme'] {
-  width: min(202px, 100% - 16px);
-}
 #ideaPopup button {
   color: inherit;
   letter-spacing: 0;
@@ -6304,24 +6296,6 @@ header {
   white-space: normal;
   word-break: break-all;
 }
-#ideaPopup .themeChoice {
-  justify-content: start;
-  width: 100%;
-  height: 38px;
-  padding: 0 8px;
-  gap: 10px;
-}
-#ideaPopup .themeChoice svg {
-  margin-left: auto;
-  color: var(--isel);
-}
-.themeChoice i {
-  width: 23px;
-  height: 20px;
-  background: linear-gradient(135deg, var(--ink) 50%, var(--paper) 50%);
-  border-radius: 6px;
-  border: 1px solid var(--iedge);
-}
 #ideaPopup .areaPalette {
   display: flex;
   gap: 10px;
@@ -6469,9 +6443,6 @@ header {
     padding: 2px;
     gap: 0;
   }
-  #ideaHead #ideaTheme {
-    width: 26px;
-  }
   #board .zoom .icon {
     width: 27px;
   }
@@ -6499,10 +6470,7 @@ header {
   }
 }
 /* The ink of the idea stage is independent of the app's appearance. */
-body[data-phase='canvas'][data-idea-theme='white'] {
-  --canvas-color: #fafaf8;
-}
-body[data-theme='dark'][data-phase='canvas'][data-idea-theme='white'] {
+body[data-theme='dark'][data-phase='canvas'] {
   --phase-dot: #383a3c;
   --phase-bg: #191a1c;
 }
@@ -6624,17 +6592,6 @@ body[data-theme='light'][data-phase='canvas'] {
   }
   & #world .simple {
     box-shadow: 0 2px 8px #15182812;
-  }
-  & #board [data-c='ideaTheme']::after {
-    content: '';
-    position: absolute;
-    right: 5px;
-    bottom: 5px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--canvas-color);
-    box-shadow: 0 0 0 1px #34394340;
   }
 }
 </style><style>/* One appearance for all stages. Phase swatches stay true to the brand;
@@ -6807,10 +6764,6 @@ body[data-theme='light'] {
 }
 body[data-theme='light'][data-phase='canvas'] {
   --phase-bg: #f8f9fb;
-  --phase-tool: #fff4d4;
-  --plot-focus: #b97609;
-}
-body[data-theme='light'][data-phase='canvas'][data-idea-theme='white'] {
   --accent-ink: #30343c;
   --phase-tool: #f0f2f5;
   --fog: #20242d0c;
@@ -8139,9 +8092,6 @@ body[data-theme='light'] #assistant .assistantHead {
 }
 #assistant .working {
   min-height: 102px;
-}
-body[data-idea-theme='white'] #phases [data-c='canvas'] {
-  --tab-hue: #fafaf8;
 }
 #assistant .activityText {
   display: flex;
@@ -9745,7 +9695,7 @@ body[data-theme='light'] #engineeringNav [data-c="tab:4"].here:after { backgroun
 #guideBar button{display:flex;align-items:center;height:31px;border-radius:9px;padding:0 8px;gap:9px;font-size:13px}
 #guideBar button:hover,#guideWelcome button:hover{background:color-mix(in srgb,var(--ink) 10%,var(--surface))}
 #guideBar strong{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--secondary);font-variant-numeric:tabular-nums}
-#guideBar #guidePlay{background:#ffcf43;color:#191a1b}
+#guideBar #guidePlay{background:var(--canvas-color);color:#191a1b;box-shadow:inset 0 0 0 1px #14151820}
 #guideWelcome{position:absolute;inset:15% 0;display:grid;align-content:center;justify-items:center;text-align:center;pointer-events:none;color:var(--ink)}
 #guideWelcome h2{font-size:26px;letter-spacing:-.8px;margin:23px 0 10px}
 #guideWelcome p{font-size:14px;color:var(--secondary);margin:0 auto 22px;line-height:1.7;max-width:90%}
@@ -9779,7 +9729,7 @@ body[data-theme='light'] #engineeringNav [data-c="tab:4"].here:after { backgroun
 .trialDemo .trialEyes{background:#161a20;color:white;border-radius:15px;padding:16px;margin:16px 0;justify-content:start;gap:24px}
 .trialEyes span{font-weight:bold;color:#8fedff;font-size:30px}
 .trialEyes strong{font-size:19px}
-.trialDemo button{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;background:#ffcf43;border-radius:20px}
+.trialDemo button{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;background:var(--canvas-color);color:#191a1b;box-shadow:inset 0 0 0 1px #14151820;border-radius:20px}
 @media(max-width:1050px){#guideBar span{display:none}}
 @media(max-width:450px){#guideBar:not([hidden]){right:5px;gap:0}#guideBar button{padding:0 4px;font-size:11px}}
 
@@ -11164,6 +11114,15 @@ body[data-theme='light'] .pvRoot {
   }
 }
 
+body[data-theme='light']:has(.vxPassing) .letterRoute[data-to='design'] .letter rect {
+  stroke: #393640;
+}
+body[data-theme='light']:has(.vxPassing) .letterRoute[data-to='design'] .arrival {
+  border-color: var(--design-color);
+}
+body:has(.vxPassing) .pvRoot .rvReplay {
+  visibility: hidden;
+}
 body:has(.vxPassing) .pvRoot .vxTop .pvIcon {
   opacity: 0.2;
 }
@@ -11369,7 +11328,6 @@ body[data-theme='light'] .vxRow:not(.picked, :hover, :focus-within) :is(.vxTools
 <main id="board"><div id="world"><svg id="regions" width="1" height="1"></svg><svg id="edges" width="1" height="1"></svg><div id="nodes"></div><div id="edgeCaptions"></div><div id="flags"></div><div id="regionsBar"></div><svg id="loopPreview" width="1" height="1"></svg></div>
 <div class="island" id="ideaHead">
 <button data-c="inspectAI" id="inspectAI" aria-expanded="false" aria-controls="ideaPopup"></button>
-<i></i><button data-c="ideaTheme" id="ideaTheme" title="构思强调色" aria-label="构思强调色"></button>
 </div>
 <div id="ideaPopup" class="island" hidden role="region"></div>
 <div id="guideBar" hidden></div>
@@ -13667,7 +13625,7 @@ function unfurl(run, rear, delay, foldAt) {
   const surface = rear ? head : shell.classList.contains('hasStack') ? $('#chatCard') : shell
   const h = rear ? $('#chatCard').getBoundingClientRect().top - bounds.top : bounds.height
   const scale = Math.min(1, h/46)
-  const greeting = mark.dataset.agent === '0' && run.f.source !== 'main' && bounds.left >= 54
+  const greeting = mark.dataset.agent === '0' && (run.f.source !== 'main' || run.f.recipient) && bounds.left >= 54
   const tilt = greeting ? -26 : -13, x = greeting ? -7 : 24
   const y = (greeting ? 18 : rear ? 27 : 31)*scale, size = 34*scale
   slot.style.left = bounds.left - base.left - shell.clientLeft + 'px'
@@ -13691,7 +13649,7 @@ function unfurl(run, rear, delay, foldAt) {
   }
   let clip
   if (greeting) {
-    // The receiving end leans towards the sender; gaze and mail still
+    // The rounded white edge leans towards the other title; gaze and mail still
     // follow the same timeline and return to the original title marks.
     slot.insertAdjacentHTML('afterbegin','<svg class="relayCheek" viewBox="0 0 60 40"><path/></svg>')
     const edge=slot.querySelector('.relayCheek path')
@@ -13739,6 +13697,24 @@ function glance(run, actor, points) {
   movePart(run, gaze, frames, duration, start, 'linear', 'forwards')
 }
 
+// One motion for both directions of a conversation. Only the sender,
+// receiver and colour of the letter change between report and handover.
+function exchangeLetter(run, origin, recipient, hue, goal='main') {
+  const {peek,letter}=relayTiming
+  const received=peek+letter
+  const toReceiver=sight(origin,centerOf(recipient))
+  glance(run,origin,[
+    [95,straightAhead],[315,toReceiver],[received,toReceiver],[received+270,straightAhead]
+  ])
+  const toSender=sight(recipient,centerOf(origin))
+  glance(run,recipient,[
+    [165,straightAhead],[peek-45,toSender],[peek+60,toSender],[received-150,straightAhead]
+  ])
+  afterBeat(run,peek-110,()=>{
+    bounce(run,origin,0,-1)
+    sendLetter(run,origin,recipient,hue,{report:true,goal,delay:110,duration:letter})
+  })
+}
 function peekHandoff(run) {
   if (reducedMotion.matches) return
   const {peek, letter, pause} = relayTiming
@@ -13754,19 +13730,7 @@ function peekHandoff(run) {
   const hub = run.hub = unfurl(run, activeRoom !== 'main', outgoing?65:0, dispatch+1150)
   if (!hub) return
   if (outgoing && run.origin) {
-    const origin = run.origin
-    const toHub = sight(origin,centerOf(hub))
-    glance(run, origin, [
-      [95,straightAhead],[315,toHub],[received,toHub],[received+270,straightAhead]
-    ])
-    const toSender = sight(hub,centerOf(origin))
-    glance(run, hub, [
-      [165,straightAhead],[peek-45,toSender],[peek+60,toSender],[received-150,straightAhead]
-    ])
-    afterBeat(run,peek-110,()=>{
-      bounce(run,origin,0,-1)
-      sendLetter(run,origin,hub,agentColors[roleOf(run.f.source)],{report:true,delay:110,duration:letter})
-    })
+    exchangeLetter(run,run.origin,hub,agentColors[roleOf(run.f.source)])
   }
   const eyes = hub.querySelector('.eyelids')
   if (outgoing) {
@@ -13837,7 +13801,7 @@ function sendLetter(run, from, to, hue, config = {}) {
   // only supplies coordinates, so no guideline ever appears on the page.
   const source = centerOf(from), destination = centerOf(to)
   const compact = Math.min(source.x,destination.x) < 105
-  const clear = compact ? 9 : run.f.source!=='main' ? 43 : 23
+  const clear = compact ? 9 : report || run.f.source!=='main' ? 43 : 23
   const a = {x:source.x-(from.classList.contains('budAnchor')?clear:0), y:source.y}
   const b = {x:destination.x-(report?clear:0), y:destination.y}
   const close = Math.abs(b.x-a.x)<100
@@ -20206,26 +20170,6 @@ const defaultTags = [
   '设计约束',
   '技术资料',
 ]
-const themes = [
-  ['gold', '品牌黄', 'ffca3d', 'ffca3d'],
-  ['white', '纯白', 'ffffff', 'ffffff'],
-]
-const ideaThemeKey = 'stack-anyway-board-theme'
-const themeIds = themes.map((t) => t[0])
-function setIdeaTheme(v, write = false) {
-  document.body.dataset.ideaTheme = v === 'light' ? 'white' : themeIds.includes(v) ? v : 'gold'
-  if (write)
-    try {
-      localStorage.setItem(ideaThemeKey, v)
-    } catch {}
-  $('#ideaTheme').innerHTML = I('HalfMoon', 17)
-  $('#ideaTheme').title = '构思强调色 · ' + themes.find((t) => t[0] === document.body.dataset.ideaTheme)[1]
-}
-try {
-  setIdeaTheme(localStorage.getItem(ideaThemeKey))
-} catch {
-  setIdeaTheme('gold')
-}
 let pane = '',
   regionDraft = null,
   editLoop = null,
@@ -20408,10 +20352,9 @@ function placeIdeaPopup() {
     x = a.offsetLeft + (a.offsetWidth - s) / 2
     y = a.offsetTop + a.offsetHeight + 9
     if (y + IP.offsetHeight > dock && a.offsetTop > IP.offsetHeight + 8) y = a.offsetTop - IP.offsetHeight - 9
-  } else if (pane === 'context' || pane === 'theme') {
+  } else if (pane === 'context') {
     IP.style.maxHeight = room - 52 + 'px'
     if (pane === 'context' && w < 680) IP.style.maxHeight = Math.min(room - 52, h * 0.49) + 'px'
-    if (pane === 'theme') x = $('#ideaTheme').getBoundingClientRect().right - s
   } else {
     const anchor = $('#objectMenu')
     const nodes = pane === 'area' ? regionDraft.ids.map(by).filter(Boolean) : pickedIdeas()
@@ -20502,19 +20445,6 @@ function assignTag(t, remove = false) {
   tagQuery = ''
   tagMenu(true)
 }
-function themeMenu() {
-  showIdeaPopup(
-    'theme',
-    lineTitle('构思强调色') +
-      themes
-        .map(
-          ([v, name, front, base]) =>
-            `<button class="themeChoice" data-do="theme:${v}" aria-pressed="${v === document.body.dataset.ideaTheme}"><i style="--ink:#${front};--paper:#${base}"></i>${name}${v === document.body.dataset.ideaTheme ? I('Check', 16) : ''}</button>`,
-        )
-        .join(''),
-  )
-}
-
 // Lasso geometry is in world coordinates so zooming does not change membership.
 function withinLoop(points, x, y) {
   let hit = false
@@ -20958,14 +20888,12 @@ function ideaAction(c, id) {
       }
       break
     case 'inspectAI':
-    case 'ideaTheme':
     case 'setWeight':
     case 'setIntent':
     case 'setTags': {
       const type = {
         setIntent: 'intent',
         inspectAI: 'context',
-        ideaTheme: 'theme',
         setTags: 'tags',
         setWeight: 'weight',
       }[c]
@@ -20978,7 +20906,6 @@ function ideaAction(c, id) {
         refresh()
         showLens()
       }
-      if (type === 'theme') themeMenu()
       if (type === 'intent') intentMenu()
       if (type === 'weight') weightMenu()
       if (type === 'tags') {
@@ -21008,10 +20935,6 @@ IP.onclick = (e) => {
   const r = regions().find((a) => a.id === id)
   switch (cmd) {
     case 'close':
-      closeIdeas()
-      break
-    case 'theme':
-      setIdeaTheme(id, true)
       closeIdeas()
       break
     case 'rank': {
@@ -23834,33 +23757,26 @@ const prd = (() => {
     const peek = $('#agentBack .peekText')
     if (peek) peek.textContent = '等待接收构思'
     $('#phases [data-c=design]').classList.add('agentRunning')
-    startHandoff({ source: 'main', id: 'prd-intro' })
+    startHandoff({ source: 'main', recipient: 'design', id: 'prd-intro' })
     introRun = handoff
+    const settle = 360
+    const { swap } = relayTiming
+    const received = relayTiming.peek + relayTiming.letter
+    const fold = received + 500
     if (introRun && !fast) {
       const run = introRun
-      afterBeat(run, 250, () => {
-        const a = unfurl(run, false, 0, 1970),
-          b = unfurl(run, true, 95, 2160)
-        if (!a || !b) return
-        glance(run, a, [
-          [70, straightAhead],
-          [320, sight(a, centerOf(b))],
-          [1430, sight(a, centerOf(b))],
-          [1680, straightAhead],
-        ])
-        glance(run, b, [
-          [85, straightAhead],
-          [340, sight(b, centerOf(a))],
-          [1420, sight(b, centerOf(a))],
-          [1800, straightAhead],
-        ])
-        afterBeat(run, 480, () => {
-          bounce(run, a, 0, -1)
-          sendLetter(run, a, b, '#ffffff', { report: true, goal: 'design', delay: 100, duration: 1150 })
-          afterBeat(run, 1230, () => bounce(run, b, 0, 1))
+      afterBeat(run, settle, () => {
+        const sender = unfurl(run, false, 0, fold)
+        const receiver = unfurl(run, true, 65, fold + 115)
+        if (!sender || !receiver) return
+        exchangeLetter(run, sender, receiver, '#ffffff', 'design')
+        afterBeat(run, received, () => {
+          const status = $('#agentBack .peekText')
+          if (status) status.textContent = '已收到构思'
         })
       })
     }
+    // Allow both corners to settle before the two sheets trade places.
     stageTimer = setTimeout(
       () => {
         if (!root.isConnected) return
@@ -23871,10 +23787,10 @@ const prd = (() => {
           () => {
             if (root.isConnected) finish()
           },
-          fast ? 260 : 1550,
+          fast ? 260 : swap + 420,
         )
       },
-      fast ? 360 : 2720,
+      fast ? 360 : settle + fold + 630,
     )
   }
   function stopIntro() {
@@ -24331,7 +24247,7 @@ const prd = (() => {
       thread.innerHTML = beat
         ? receipt() + response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1)
         : response('我会把确认过的目标和参考范围交给设计师。', '', 0)
-      $('#prompts').innerHTML = '<small>小栈正在交接构思…</small>'
+      $('#prompts').innerHTML = beat ? '<small>设计师正在整理构思…</small>' : '<small>小栈正在交接构思…</small>'
       promptBox.disabled = true
       composer()
       return

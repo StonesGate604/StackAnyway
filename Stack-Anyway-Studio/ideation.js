@@ -33,26 +33,6 @@ const defaultTags = [
   '设计约束',
   '技术资料',
 ]
-const themes = [
-  ['gold', '品牌黄', 'ffca3d', 'ffca3d'],
-  ['white', '纯白', 'ffffff', 'ffffff'],
-]
-const ideaThemeKey = 'stack-anyway-board-theme'
-const themeIds = themes.map((t) => t[0])
-function setIdeaTheme(v, write = false) {
-  document.body.dataset.ideaTheme = v === 'light' ? 'white' : themeIds.includes(v) ? v : 'gold'
-  if (write)
-    try {
-      localStorage.setItem(ideaThemeKey, v)
-    } catch {}
-  $('#ideaTheme').innerHTML = I('HalfMoon', 17)
-  $('#ideaTheme').title = '构思强调色 · ' + themes.find((t) => t[0] === document.body.dataset.ideaTheme)[1]
-}
-try {
-  setIdeaTheme(localStorage.getItem(ideaThemeKey))
-} catch {
-  setIdeaTheme('gold')
-}
 let pane = '',
   regionDraft = null,
   editLoop = null,
@@ -235,10 +215,9 @@ function placeIdeaPopup() {
     x = a.offsetLeft + (a.offsetWidth - s) / 2
     y = a.offsetTop + a.offsetHeight + 9
     if (y + IP.offsetHeight > dock && a.offsetTop > IP.offsetHeight + 8) y = a.offsetTop - IP.offsetHeight - 9
-  } else if (pane === 'context' || pane === 'theme') {
+  } else if (pane === 'context') {
     IP.style.maxHeight = room - 52 + 'px'
     if (pane === 'context' && w < 680) IP.style.maxHeight = Math.min(room - 52, h * 0.49) + 'px'
-    if (pane === 'theme') x = $('#ideaTheme').getBoundingClientRect().right - s
   } else {
     const anchor = $('#objectMenu')
     const nodes = pane === 'area' ? regionDraft.ids.map(by).filter(Boolean) : pickedIdeas()
@@ -329,19 +308,6 @@ function assignTag(t, remove = false) {
   tagQuery = ''
   tagMenu(true)
 }
-function themeMenu() {
-  showIdeaPopup(
-    'theme',
-    lineTitle('构思强调色') +
-      themes
-        .map(
-          ([v, name, front, base]) =>
-            `<button class="themeChoice" data-do="theme:${v}" aria-pressed="${v === document.body.dataset.ideaTheme}"><i style="--ink:#${front};--paper:#${base}"></i>${name}${v === document.body.dataset.ideaTheme ? I('Check', 16) : ''}</button>`,
-        )
-        .join(''),
-  )
-}
-
 // Lasso geometry is in world coordinates so zooming does not change membership.
 function withinLoop(points, x, y) {
   let hit = false
@@ -785,14 +751,12 @@ function ideaAction(c, id) {
       }
       break
     case 'inspectAI':
-    case 'ideaTheme':
     case 'setWeight':
     case 'setIntent':
     case 'setTags': {
       const type = {
         setIntent: 'intent',
         inspectAI: 'context',
-        ideaTheme: 'theme',
         setTags: 'tags',
         setWeight: 'weight',
       }[c]
@@ -805,7 +769,6 @@ function ideaAction(c, id) {
         refresh()
         showLens()
       }
-      if (type === 'theme') themeMenu()
       if (type === 'intent') intentMenu()
       if (type === 'weight') weightMenu()
       if (type === 'tags') {
@@ -835,10 +798,6 @@ IP.onclick = (e) => {
   const r = regions().find((a) => a.id === id)
   switch (cmd) {
     case 'close':
-      closeIdeas()
-      break
-    case 'theme':
-      setIdeaTheme(id, true)
       closeIdeas()
       break
     case 'rank': {

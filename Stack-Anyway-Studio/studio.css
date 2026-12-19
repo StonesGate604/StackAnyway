@@ -1,7 +1,7 @@
 /* Stack Anyway — shared chrome */
 body {
   /* Solid colors from the Stack Anyway mark, shared by tabs and primary actions. */
-  --canvas-color: #ffca3d;
+  --canvas-color: #fafaf8;
   --design-color: #d44fe4;
   --engineering-color: #ff794d;
   --delivery-color: #3bd27c;

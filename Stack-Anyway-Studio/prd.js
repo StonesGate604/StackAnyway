@@ -806,33 +806,26 @@ const prd = (() => {
     const peek = $('#agentBack .peekText')
     if (peek) peek.textContent = '等待接收构思'
     $('#phases [data-c=design]').classList.add('agentRunning')
-    startHandoff({ source: 'main', id: 'prd-intro' })
+    startHandoff({ source: 'main', recipient: 'design', id: 'prd-intro' })
     introRun = handoff
+    const settle = 360
+    const { swap } = relayTiming
+    const received = relayTiming.peek + relayTiming.letter
+    const fold = received + 500
     if (introRun && !fast) {
       const run = introRun
-      afterBeat(run, 250, () => {
-        const a = unfurl(run, false, 0, 1970),
-          b = unfurl(run, true, 95, 2160)
-        if (!a || !b) return
-        glance(run, a, [
-          [70, straightAhead],
-          [320, sight(a, centerOf(b))],
-          [1430, sight(a, centerOf(b))],
-          [1680, straightAhead],
-        ])
-        glance(run, b, [
-          [85, straightAhead],
-          [340, sight(b, centerOf(a))],
-          [1420, sight(b, centerOf(a))],
-          [1800, straightAhead],
-        ])
-        afterBeat(run, 480, () => {
-          bounce(run, a, 0, -1)
-          sendLetter(run, a, b, '#ffffff', { report: true, goal: 'design', delay: 100, duration: 1150 })
-          afterBeat(run, 1230, () => bounce(run, b, 0, 1))
+      afterBeat(run, settle, () => {
+        const sender = unfurl(run, false, 0, fold)
+        const receiver = unfurl(run, true, 65, fold + 115)
+        if (!sender || !receiver) return
+        exchangeLetter(run, sender, receiver, '#ffffff', 'design')
+        afterBeat(run, received, () => {
+          const status = $('#agentBack .peekText')
+          if (status) status.textContent = '已收到构思'
         })
       })
     }
+    // Allow both corners to settle before the two sheets trade places.
     stageTimer = setTimeout(
       () => {
         if (!root.isConnected) return
@@ -843,10 +836,10 @@ const prd = (() => {
           () => {
             if (root.isConnected) finish()
           },
-          fast ? 260 : 1550,
+          fast ? 260 : swap + 420,
         )
       },
-      fast ? 360 : 2720,
+      fast ? 360 : settle + fold + 630,
     )
   }
   function stopIntro() {
@@ -1303,7 +1296,7 @@ const prd = (() => {
       thread.innerHTML = beat
         ? receipt() + response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1)
         : response('我会把确认过的目标和参考范围交给设计师。', '', 0)
-      $('#prompts').innerHTML = '<small>小栈正在交接构思…</small>'
+      $('#prompts').innerHTML = beat ? '<small>设计师正在整理构思…</small>' : '<small>小栈正在交接构思…</small>'
       promptBox.disabled = true
       composer()
       return

@@ -3,7 +3,7 @@
 #guideBar button{display:flex;align-items:center;height:31px;border-radius:9px;padding:0 8px;gap:9px;font-size:13px}
 #guideBar button:hover,#guideWelcome button:hover{background:color-mix(in srgb,var(--ink) 10%,var(--surface))}
 #guideBar strong{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--secondary);font-variant-numeric:tabular-nums}
-#guideBar #guidePlay{background:#ffcf43;color:#191a1b}
+#guideBar #guidePlay{background:var(--canvas-color);color:#191a1b;box-shadow:inset 0 0 0 1px #14151820}
 #guideWelcome{position:absolute;inset:15% 0;display:grid;align-content:center;justify-items:center;text-align:center;pointer-events:none;color:var(--ink)}
 #guideWelcome h2{font-size:26px;letter-spacing:-.8px;margin:23px 0 10px}
 #guideWelcome p{font-size:14px;color:var(--secondary);margin:0 auto 22px;line-height:1.7;max-width:90%}
@@ -37,7 +37,7 @@
 .trialDemo .trialEyes{background:#161a20;color:white;border-radius:15px;padding:16px;margin:16px 0;justify-content:start;gap:24px}
 .trialEyes span{font-weight:bold;color:#8fedff;font-size:30px}
 .trialEyes strong{font-size:19px}
-.trialDemo button{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;background:#ffcf43;border-radius:20px}
+.trialDemo button{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;background:var(--canvas-color);color:#191a1b;box-shadow:inset 0 0 0 1px #14151820;border-radius:20px}
 @media(max-width:1050px){#guideBar span{display:none}}
 @media(max-width:450px){#guideBar:not([hidden]){right:5px;gap:0}#guideBar button{padding:0 4px;font-size:11px}}
 

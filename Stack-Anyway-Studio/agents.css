@@ -150,9 +150,6 @@ body[data-theme='light'] #assistant .assistantHead {
 #assistant .working {
   min-height: 102px;
 }
-body[data-idea-theme='white'] #phases [data-c='canvas'] {
-  --tab-hue: #fafaf8;
-}
 #assistant .activityText {
   display: flex;
   align-items: center;

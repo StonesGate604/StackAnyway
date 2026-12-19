@@ -419,7 +419,7 @@ function unfurl(run, rear, delay, foldAt) {
   const surface = rear ? head : shell.classList.contains('hasStack') ? $('#chatCard') : shell
   const h = rear ? $('#chatCard').getBoundingClientRect().top - bounds.top : bounds.height
   const scale = Math.min(1, h/46)
-  const greeting = mark.dataset.agent === '0' && run.f.source !== 'main' && bounds.left >= 54
+  const greeting = mark.dataset.agent === '0' && (run.f.source !== 'main' || run.f.recipient) && bounds.left >= 54
   const tilt = greeting ? -26 : -13, x = greeting ? -7 : 24
   const y = (greeting ? 18 : rear ? 27 : 31)*scale, size = 34*scale
   slot.style.left = bounds.left - base.left - shell.clientLeft + 'px'
@@ -443,7 +443,7 @@ function unfurl(run, rear, delay, foldAt) {
   }
   let clip
   if (greeting) {
-    // The receiving end leans towards the sender; gaze and mail still
+    // The rounded white edge leans towards the other title; gaze and mail still
     // follow the same timeline and return to the original title marks.
     slot.insertAdjacentHTML('afterbegin','<svg class="relayCheek" viewBox="0 0 60 40"><path/></svg>')
     const edge=slot.querySelector('.relayCheek path')
@@ -491,6 +491,24 @@ function glance(run, actor, points) {
   movePart(run, gaze, frames, duration, start, 'linear', 'forwards')
 }
 
+// One motion for both directions of a conversation. Only the sender,
+// receiver and colour of the letter change between report and handover.
+function exchangeLetter(run, origin, recipient, hue, goal='main') {
+  const {peek,letter}=relayTiming
+  const received=peek+letter
+  const toReceiver=sight(origin,centerOf(recipient))
+  glance(run,origin,[
+    [95,straightAhead],[315,toReceiver],[received,toReceiver],[received+270,straightAhead]
+  ])
+  const toSender=sight(recipient,centerOf(origin))
+  glance(run,recipient,[
+    [165,straightAhead],[peek-45,toSender],[peek+60,toSender],[received-150,straightAhead]
+  ])
+  afterBeat(run,peek-110,()=>{
+    bounce(run,origin,0,-1)
+    sendLetter(run,origin,recipient,hue,{report:true,goal,delay:110,duration:letter})
+  })
+}
 function peekHandoff(run) {
   if (reducedMotion.matches) return
   const {peek, letter, pause} = relayTiming
@@ -506,19 +524,7 @@ function peekHandoff(run) {
   const hub = run.hub = unfurl(run, activeRoom !== 'main', outgoing?65:0, dispatch+1150)
   if (!hub) return
   if (outgoing && run.origin) {
-    const origin = run.origin
-    const toHub = sight(origin,centerOf(hub))
-    glance(run, origin, [
-      [95,straightAhead],[315,toHub],[received,toHub],[received+270,straightAhead]
-    ])
-    const toSender = sight(hub,centerOf(origin))
-    glance(run, hub, [
-      [165,straightAhead],[peek-45,toSender],[peek+60,toSender],[received-150,straightAhead]
-    ])
-    afterBeat(run,peek-110,()=>{
-      bounce(run,origin,0,-1)
-      sendLetter(run,origin,hub,agentColors[roleOf(run.f.source)],{report:true,delay:110,duration:letter})
-    })
+    exchangeLetter(run,run.origin,hub,agentColors[roleOf(run.f.source)])
   }
   const eyes = hub.querySelector('.eyelids')
   if (outgoing) {
@@ -589,7 +595,7 @@ function sendLetter(run, from, to, hue, config = {}) {
   // only supplies coordinates, so no guideline ever appears on the page.
   const source = centerOf(from), destination = centerOf(to)
   const compact = Math.min(source.x,destination.x) < 105
-  const clear = compact ? 9 : run.f.source!=='main' ? 43 : 23
+  const clear = compact ? 9 : report || run.f.source!=='main' ? 43 : 23
   const a = {x:source.x-(from.classList.contains('budAnchor')?clear:0), y:source.y}
   const b = {x:destination.x-(report?clear:0), y:destination.y}
   const close = Math.abs(b.x-a.x)<100

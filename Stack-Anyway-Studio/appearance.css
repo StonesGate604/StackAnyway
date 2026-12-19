@@ -168,10 +168,6 @@ body[data-theme='light'] {
 }
 body[data-theme='light'][data-phase='canvas'] {
   --phase-bg: #f8f9fb;
-  --phase-tool: #fff4d4;
-  --plot-focus: #b97609;
-}
-body[data-theme='light'][data-phase='canvas'][data-idea-theme='white'] {
   --accent-ink: #30343c;
   --phase-tool: #f0f2f5;
   --fog: #20242d0c;
