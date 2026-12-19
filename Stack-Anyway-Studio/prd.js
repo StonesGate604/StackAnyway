@@ -144,7 +144,7 @@ const prd = (() => {
   const doc = () => S.prd
   const entry = (id) => doc().rows.find((x) => x.id === id)
   const item = () => entry(chosen) || doc().rows[0]
-  const generating = () => active() && !doc()?.ready
+  const generating = () => active() && (arrival || !doc()?.ready)
   const icon = (cmd, name, title) => bt('pd-' + cmd, name, title, 'pvIcon', 16)
   const button = (cmd, text, cls = 'pvBtn') => btn('pd-' + cmd, text, cls)
   const cmd = (name) => '[data-c="pd-' + name + '"]'
@@ -153,7 +153,7 @@ const prd = (() => {
   const physical = ['lens', 'eyes', 'shell', 'clip']
 
   // The viewport, brief and studies share one editable product definition.
-  const papers = ['产品总览', '外观探索', '交互设计', '桌面软件']
+  const papers = ['产品需求文档', '工业设计', '交互设计', '软件设计']
   const directions = [
     ['轻薄横向', '把体量压低，尽量不挡屏幕。', 1.19, 0.8, 0.77, 0.21],
     ['横向圆角', '给镜头和表情留出各自的空间。', 1, 1, 1, 0.31],
@@ -166,7 +166,7 @@ const prd = (() => {
     ['鼠尾草绿', '#84da58'],
     ['雾紫', '#b7a0da'],
   ]
-  let space = 'study',
+  let space = 'book',
     choice = 1,
     usePins = true,
     build = null,
@@ -183,84 +183,57 @@ const prd = (() => {
   const studyName = () => doc().file?.name || directions[doc().form ?? choice][0]
   const rowText = (id) => entry(id)?.text || ''
   const isModel = () => space === 'overview' && hasForm()
-  function sketch(i, perspective = true) {
-    const [, , w, h, d, r] = directions[i]
-    const width = w * 286,
-      height = h * 154,
-      cr = r * 70,
-      x = 206 - width / 2,
-      y = 178 - height,
-      depth = d * 50,
-      off = depth * 0.48
-    const outline = (dx, dy) =>
-      '<rect x="' +
-      (x + dx) +
-      '" y="' +
-      (y + dy) +
-      '" width="' +
-      width +
-      '" height="' +
-      height +
-      '" rx="' +
-      cr +
-      '"/>'
-    return `<svg class="vxStudy" viewBox="0 0 460 325" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
- <g transform="translate(0 34)">
- <g opacity=".27" stroke-width=".85" stroke-dasharray="6 5"><path d="M20 ${y - 2}H427M17 180H430M206 -23V280M136 146V268M275 141V278 M26 ${y + height * 0.5}H429"/></g>
- <g transform="translate(12 25) skewY(-5)" stroke-width="1.5">
- <g stroke-width="1.2" opacity=".65"><path d="M138 218L269 218L316 192L186 192Z M139 218v16h130v-16l47-26v16l-47 26 M303 216l-14 47-61 17h-72l1-13 53-40 M172 233l-14 34 69 1 14-35M228 268l56-19 14-36M227 268v12"/><path d="M174 162v32C174 211 247 211 247 194V164M174 188C174 203 247 203 247 188M169 194C148 220 278 219 251 191"/></g>
- <g fill="var(--paper-face)" stroke-width="1.9">${outline(depth, -off)}
- <path d="M${x + cr} ${y}l${depth} -${off}h${width - 2 * cr}q${cr} 0 ${cr} ${cr}v${height - 2 * cr}q0 ${cr} -${cr} ${cr}l-${depth} ${off}Z"/>
- ${outline(0, 0)}</g>
- <g opacity=".21" transform="translate(-2 2)">${outline(0, 0)}</g>
- <rect x="${x + 7}" y="${y + 7}" width="${width - 14}" height="${height - 14}" rx="${cr * 0.78}" stroke-width="1" fill="currentColor" fill-opacity=".055"/>
- <path d="M${x + width} ${y + cr}l${depth} -${off}M${x + width} ${178 - cr}l${depth} -${off}" opacity=".45"/>
- <g transform="translate(206 ${y + height * 0.185})"><circle r="13"/><circle r="9"/><circle r="5" fill="currentColor" opacity=".7"/><circle cx="-3" cy="-3" r="1.6" fill="var(--paper-face)"/></g>
- <g stroke-width="4.5" transform="translate(206 ${y + height * 0.62}) scale(${w},${h})"><path d="M-99 6Q-96 -22 -71 -22T-42 6M42 6Q46 -22 71 -22T99 6"/></g>
- <g opacity=".46" stroke-width=".8">${Array.from({ length: 14 }, (_, m) => '<path d="M' + (x + width + 4 + (m * depth) / 18) + ' ' + (y + cr + 12 - (m * off) / 18) + 'l7 24"/>').join('')}</g>
- </g></g></svg>`
-  }
   function prepare() {
+    const entering = lastStage === 'canvas' && active()
+    lastStage = stage
     if (!active()) {
-      space = doc()?.file || doc()?.form != null ? 'overview' : 'study'
+      space = 'book'
+      arrival = false
       return
     }
     if (!S.prd) S.prd = create()
     const d = doc()
-    if (!d.schema) {
-      d.form = d.ready ? 1 : null
-      d.schema = 2
-      if (!d.ready) {
-        d.style = defaults()
-        d.rows.find((r) => r.id === 'shell').text = '探索适合显示器顶部的体量，镜头和双眼共享一块前面板。'
-      }
+    if (d.form == null && !d.file) {
+      d.form = d.candidate ?? 1
+      d.style ||= defaults()
+      d.style.round = directions[d.form][5]
+      if (entry('shell') && !entry('shell').changed)
+        entry('shell').text = directions[d.form][0] + '机身，镜头与双眼共用一块黑色前面板。'
     }
+    d.schema = 3
     if (who !== S) {
-      const switched = pid !== lastProject
+      if (pid !== lastProject) {
+        paperTop = 0
+        bookSelection = 'aim'
+        space = 'book'
+        usePins = true
+        section = 0
+      }
       who = S
       lastProject = pid
       chosen = d.patch?.id || 'aim'
       region = null
       lasso = false
-      beat = 0
-      choice = d.candidate ?? d.form ?? 1
-      if (switched || (!hasForm() && space === 'overview')) space = hasForm() ? 'overview' : 'study'
+      choice = d.form ?? 1
     }
     if (!entry(chosen)) chosen = d.rows[0].id
-    if (!d.ready) {
+    if (entering && !pending()) arrival = true
+    if (generating()) {
+      previousRoom = 'design'
       roleOverride = 0
-      space = hasForm() ? 'overview' : 'study'
-    } else if (space === 'study' && hasForm() && d.restoreView) space = 'overview'
+      beat = 0
+      space = 'book'
+      paperTop = 0
+    }
   }
   let lastProject
   function page() {
     return `<div class="pvRoot">
- <div class="vxTop">${papers.map((t, i) => button('view:' + i, t, 'vxTab')).join('')}<span></span>
- ${icon('replay', 'History', '重播小栈交接')}${button('doc', I('FileText', 16) + '<b>产品需求文档</b><small>PRD</small>', 'vxDoc')}</div>
+<div class="vxTop"></div>
  <div class="vxBody">
  <section class="pvStage">
   <div class="pvShadow"></div><div id="pvDevice"></div><div id="pvPins"></div><svg id="pvSelect" aria-hidden="true"><path/></svg>
-  <div class="vxBrand"><h1>${esc(S.title)}</h1><span>AI Desktop Companion</span><div class="vxColors"></div></div>
+  <div class="vxBrand"><h1>${esc(S.title)}</h1><span>AI Desktop Companion</span><div class="vxColors"></div><div class="rvRatios">${chip('调整比例' + I('ChevronDown', 14), 'ratios')}</div></div>
   <div class="pvControls">${button('orbit', I('Hand', 16) + '旋转', 'pvTool')}${button('circle', I('Lasso', 17) + '圈选', 'pvTool')}<i></i>${icon('pins', 'Scan', '显示或隐藏标注')}${icon('minus', 'Minus', '缩小')}${icon('plus', 'Plus', '放大')}${icon('reset', 'RotateCcw', '复位视图')}</div>
   <div id="pvHelper"></div><div class="vxBuilding" hidden></div><div class="vxPart"></div>
  </section>
@@ -270,81 +243,250 @@ const prd = (() => {
  <div class="vxUndo">${icon('undo', 'Undo2', '撤销')}${icon('redo', 'Redo2', '重做')}</div>
  </div>`
   }
-  function studies() {
-    return `<div class="vxExplore"><div class="vxTitle"><small>01　/　形态探索</small><h1>先选一个轮廓</h1><p>同样的镜头、双眼和夹座，试试三种不同的比例。</p></div>
- <div class="vxOptions">${directions.map(([t, sub], i) => button('choose:' + i, sketch(i) + '<span><i>' + 'ABC'[i] + '</i>' + t + '</span><small>' + sub + '</small>', 'vxOption' + (i === choice ? ' picked' : ''))).join('')}</div>
- <div class="vxAdopt">${button('make', arrow(hasForm() ? '生成新方案' : '生成三维模型'), 'vxPrimary')}${hasForm() ? button('view:0', '返回当前模型', 'vxChip') : ''}</div></div>`
-  }
-  function docView() {
-    const d = doc()
-    const ranges = [
-      ['产品概述', ['aim']],
-      ['目标用户', ['use']],
-      ['使用场景', ['scenario']],
-      ['核心功能', ['function']],
-      ['工业设计', ['shell', 'lens', 'clip']],
-      ['表情与动作', ['eyes', 'queue']],
-      ['桌面软件', ['strip', 'return']],
-      ['约束与例外', ['quiet', 'boundary']],
-      ['验收标准', ['verify', 'test']],
-      ['待确认事项', ['open']],
-    ]
-
-    const mapped = new Set(ranges.flatMap((x) => x[1]))
-    for (const r of d.rows) if (!mapped.has(r.id)) ranges[[0, 4, 5, 6, 8][r.g]][1].push(r.id)
-    const toc = ranges
-      .map(([t], i) =>
-        button('chapter:' + i, '<small>' + String(i + 1).padStart(2, '0') + '</small>' + t, 'vxToc'),
-      )
-      .join('')
-    const rows = ranges
-      .map(
-        ([t, ids], i) => `<section id="vxCh${i}"><h2><i>${String(i + 1).padStart(2, '0')}</i>${t}</h2>
- ${i === 4 ? '<div class="vxFigures">' + (doc().file ? esc(doc().file.name) : sketch(doc().form ?? choice)) + '<div><b>' + (!hasForm() ? '探索中' : esc(studyName())) + '</b><p>' + (!hasForm() ? '待选择外观方向' : '当前外观方案') + '</p>' + chip(hasForm() ? '查看模型' : '探索方案', hasForm() ? 'view:0' : 'view:1') + '</div></div>' : ''}
- ${
-   ids
-     .filter(entry)
-     .map((k) => {
-       const r = entry(k)
-       return (
-         '<article tabindex="0" role="group" data-row="' +
-         esc(k) +
-         '" class="vxRow' +
-         (k === chosen ? ' picked' : '') +
-         '"><div class="vxRowHead"><b>' +
-         esc(r.title) +
-         '</b>' +
-         (r.changed ? '<small>已修改</small>' : '') +
-         '<span></span>' +
-         icon('rewrite:' + k, 'PenLine', '编辑') +
-         icon('drop:' + k, 'Trash2', '删除') +
-         '</div><p>' +
-         esc(r.text) +
-         '</p><div class="vxTools">' +
-         button('discuss:' + k, I('Sparkles', 14) + '交给设计师', 'pvFlat') +
-         (r.refs.length ? button('refRow:' + k, I('Link2', 14) + r.refs.length + ' 条依据', 'pvFlat') : '') +
-         '</div></article>'
-       )
-     })
-     .join('') || '<p>本节暂无已确认需求。</p>'
- }</section>`,
-      )
-      .join('')
+  const num = (i) => String(i + 1).padStart(2, '0')
+  const chapters = [
+    ['产品概述', ['aim']],
+    ['用户与场景', ['use', 'scenario']],
+    ['核心功能', ['function']],
+    ['工业设计', ['shell', 'lens', 'clip']],
+    ['交互设计', ['eyes', 'queue']],
+    ['软件设计', ['strip', 'return']],
+    ['约束与例外', ['quiet', 'boundary']],
+    ['验收标准', ['verify', 'test']],
+    ['待确认事项', ['open']],
+  ]
+  const spaces = ['book', 'overview', 'interaction', 'software']
+  const tabs = () => papers.map((t, i) => button('view:' + i, t, 'vxTab')).join('')
+  let collapsed = false,
+    lastStage,
+    arrival = false
+  function specRow(k) {
+    const r = entry(k)
+    if (!r) return ''
+    const tools =
+      button('discuss:' + k, I('Sparkles', 15) + '交给设计师', 'pvFlat') +
+      (r.refs.length ? button('refRow:' + k, I('Link2', 15) + r.refs.length + ' 条依据', 'pvFlat') : '')
     return (
-      '<div class="vxBook"><div class="vxLeft"><strong>文档目录</strong>' +
-      toc +
-      button('add', I('Plus', 15) + '新增需求', 'pvFlat') +
-      '</div><div class="vxPages"><div class="vxPageHead"><small>PRODUCT REQUIREMENTS　 /　V' +
-      S.rev +
-      '.' +
-      d.version +
-      '</small><h1>' +
-      esc(S.title) +
-      '</h1><b>产品需求文档</b></div>' +
-      rows +
-      '</div></div>'
+      '<article tabindex="0" role="group" aria-label="' +
+      esc(r.title) +
+      '" data-row="' +
+      esc(k) +
+      '" class="vxRow' +
+      (k === chosen ? ' picked' : '') +
+      '"><div class="vxRowHead"><b>' +
+      esc(r.title) +
+      '</b>' +
+      (r.changed ? '<small>已修改</small>' : '') +
+      '<span></span>' +
+      icon('rewrite:' + k, 'PenLine', '编辑') +
+      icon('drop:' + k, 'Trash2', '删除') +
+      '</div><p>' +
+      esc(r.text) +
+      '</p><div class="vxTools">' +
+      tools +
+      '</div></article>'
     )
   }
+  const expandLink = (i) => button('view:' + i, '查看' + papers[i] + I('ArrowUpRight', 15), 'rvExpand')
+  function deviceCover() {
+    return (
+      '<div class="rvHero"><div class="rvLead"><div class="rvEdition">产品需求文档 <span>v' +
+      S.rev +
+      '.' +
+      doc().version +
+      '</span></div><h1>' +
+      esc(S.title) +
+      '</h1>' +
+      specRow('aim') +
+      '</div><figure class="rvModel"><div class="rvTurn" aria-label="RoboCam 外观模型"></div><figcaption><span class="rvLoad" role="status">小栈正在交接构思…</span><span class="rvGrab">' +
+      I('Hand', 14) +
+      '拖动旋转</span>' +
+      expandLink(1) +
+      '</figcaption></figure></div>'
+    )
+  }
+  function expressionPreview() {
+    return (
+      '<div class="vxEvent rvFrames">' +
+      ['待机', '任务完成', '恢复待机']
+        .map(
+          (t, i) =>
+            '<div><svg viewBox="0 0 140 74" aria-hidden="true"><rect x="1" y="1" width="138" height="72" rx="14" fill="#141418" stroke="#ffffff26"/><circle cx="70" cy="13" r="6" stroke="#454854" fill="#151820"/><circle cx="68" cy="11" r="1.8" fill="#a9badb"/><path fill="none" stroke="' +
+            esc(doc().style.light) +
+            '" stroke-linecap="round" stroke-width="4.8" d="' +
+            (i === 1 ? 'M22 50Q35 22 48 50M92 50Q105 22 118 50' : 'M37 35V48M103 35V48') +
+            '"/></svg>' +
+            t +
+            '</div>',
+        )
+        .join('') +
+      '</div>' +
+      chip(I('Play', 15) + '播放反馈 · ' + S.sec + ' 秒', 'playFace')
+    )
+  }
+  function softwarePreview() {
+    return (
+      '<div class="rvDesktop"><div class="vxIsland">' +
+      ['整理参考', '导出图纸']
+        .map((t, i) =>
+          button(
+            'session:' + i,
+            I(i ? 'Clock3' : 'CircleCheck', 16) + t + '<small>' + (i ? '运行中' : '已完成') + '</small>',
+            'vxLink',
+          ),
+        )
+        .join('') +
+      '</div><div id="vxExample" aria-live="polite">选择一项任务，预览它将打开的会话</div></div>'
+    )
+  }
+  function visual(i) {
+    if (i === 3)
+      return (
+        '<div class="rvOrtho">' +
+        ['正视', '侧视', '背视']
+          .map((t, n) =>
+            button(
+              'angle:' + n,
+              '<canvas width="360" height="300"></canvas><span>' + t + '</span>',
+              'rvAngle',
+            ),
+          )
+          .join('') +
+        '</div>'
+      )
+    if (i === 4) return expressionPreview()
+    if (i === 5) return softwarePreview()
+    return ''
+  }
+  function docView() {
+    const ranges = chapters.map(([t, ids]) => [t, [...ids]])
+    const defaults = new Set(ranges.flatMap((x) => x[1]))
+    for (const r of doc().rows) if (!defaults.has(r.id)) ranges[[0, 3, 4, 5, 7][r.g]][1].push(r.id)
+    const toc = ranges
+      .map(([t], i) => button('chapter:' + i, '<small>' + num(i) + '</small>' + t, 'vxToc'))
+      .join('')
+    const rows = ranges
+      .map(([t, ids], i) => {
+        const head =
+          i === 0
+            ? '<h2 class="rvHidden">' + t + '</h2>' + deviceCover()
+            : '<div class="rvSec"><h2><i>' +
+              num(i) +
+              '</i>' +
+              t +
+              '</h2>' +
+              (i >= 3 && i <= 5 ? expandLink(i - 2) : '') +
+              '</div>'
+        let items = ids
+          .filter((k) => k !== 'aim')
+          .map(specRow)
+          .join('')
+        if (i === 1 && items && !doc().file)
+          items =
+            '<div class="rvMoment"><div>' +
+            items +
+            '</div><figure class="rvWork"><canvas width="360" height="300" aria-hidden="true"></canvas><div class="rvMonitor"><div class="rvNotice">' +
+            I('CircleCheck', 14) +
+            '整理参考已完成</div><div class="rvEditor"><small>产品调研笔记</small><b>桌面设备的使用场景</b><i></i><i></i><i></i></div></div></figure></div>'
+        return (
+          '<section id="vxCh' +
+          i +
+          '">' +
+          head +
+          visual(i) +
+          items +
+          (i && !items ? '<p>本节暂无需求。</p>' : '') +
+          '</section>'
+        )
+      })
+      .join('')
+    return (
+      '<div class="vxBook' +
+      (collapsed ? ' folded' : '') +
+      '"><aside class="vxLeft"><strong>文档目录</strong>' +
+      toc +
+      button('add', I('Plus', 16) + '新增需求', 'pvFlat') +
+      '</aside><div class="vxPages" tabindex="0" aria-label="产品需求文档"><div class="rvPaper">' +
+      rows +
+      '</div></div></div>'
+    )
+  }
+  function markPage() {
+    const page = $('.vxPages')
+    if (!page) return
+    const pos = page.getBoundingClientRect().top + 70
+    const n =
+      page.scrollHeight - page.clientHeight - page.scrollTop < 2
+        ? chapters.length - 1
+        : Math.max(
+            0,
+            [...page.querySelectorAll('section')].filter((e) => e.getBoundingClientRect().top <= pos).length -
+              1,
+          )
+    $$('.vxToc').forEach((b, i) => {
+      b.classList.toggle('picked', i === n)
+      if (i === n) b.setAttribute('aria-current', 'location')
+      else b.removeAttribute('aria-current')
+    })
+  }
+  function projectViews() {
+    const views = document.querySelectorAll('.rvAngle canvas')
+    if (!view || !views.length) return
+    view.projections(views)
+    const work = $('.rvWork canvas')
+    if (work) work.getContext('2d').drawImage(views[0], 0, 0)
+  }
+  function tree() {
+    const top = $('.vxTop'),
+      body = $('.vxContent'),
+      model = isModel(),
+      book = space === 'book',
+      sys = inSystem()
+    if (!top) return
+    const turn = $('.rvTurn')
+    const scroll = $('.vxPages')?.scrollTop ?? paperTop
+    $('.pvRoot').dataset.mode = space
+    $('.pvStage').hidden = !model
+    body.hidden = model
+    $('.pvFiles').hidden = !model
+    const bookTools =
+      icon('contents', 'Layers', '展开或收起文档目录') +
+      icon('add', 'Plus', '新增需求') +
+      icon('print', 'Download', '导出需求文档')
+    top.innerHTML = sys
+      ? button('back', I('ArrowLeft', 16) + '返回设计', 'vxChip') +
+        '<span></span>' +
+        button('doc', I('FileText', 15) + '产品需求文档', 'vxDoc')
+      : tabs() +
+        '<span></span>' +
+        (book
+          ? bookTools + button('replay', I('History', 15) + '<span>重播交接</span>', 'rvReplay')
+          : button('doc', I('ArrowLeft', 14) + '返回文档', 'vxChip'))
+    top.querySelectorAll('.vxTab').forEach((b, i) => {
+      const current = space === spaces[i]
+      b.classList.toggle('picked', current)
+      if (current) b.setAttribute('aria-current', 'page')
+    })
+    if (!model) {
+      body.innerHTML = book ? docView() : sys ? systemPage() : sectionView()
+      if (book) {
+        const pages = $('.vxPages')
+        if (turn) {
+          $('.rvTurn').replaceWith(turn)
+          if (!build) projectViews()
+        }
+        pages.scrollTop = scroll
+        pages.onscroll = () => {
+          paperTop = pages.scrollTop
+          markPage()
+        }
+        markPage()
+      }
+    }
+    $(cmd('undo')).disabled = !hist.length
+    $(cmd('redo')).disabled = !future.length
+  }
+
   function sectionView() {
     const soft = space === 'software'
     const rows = doc().rows.filter((r) => r.g === (soft ? 3 : 2))
@@ -394,71 +536,12 @@ const prd = (() => {
       '</div></div>'
     )
   }
-  function tree() {
-    const top = $('.vxTop'),
-      body = $('.vxContent'),
-      model = isModel(),
-      book = space === 'book',
-      sys = inSystem()
-    if (!top) return
-    const scroll = $('.vxPages')?.scrollTop || 0
-    $('.pvRoot').dataset.mode = space
-    $('.pvStage').hidden = !model
-    body.hidden = model
-    $('.pvFiles').hidden = !(model || space === 'study')
-    $(cmd('save')).hidden = !model
-    const tab = ['overview', 'study', 'interaction', 'software'].indexOf(space)
-    top.querySelectorAll('.vxTab').forEach((b, i) => b.classList.toggle('picked', tab === i))
-    if (book || sys) {
-      top.innerHTML =
-        button('back', I('ArrowLeft', 16) + (sys ? '返回设计' : '返回工作区'), 'vxChip') +
-        '<span></span>' +
-        (book
-          ? icon('add', 'Plus', '新增需求') + button('print', I('Download', 15) + '导出文档', 'vxDoc')
-          : button('doc', I('FileText', 15) + '产品需求文档', 'vxDoc'))
-    }
-    if (!model) {
-      body.innerHTML = book
-        ? docView()
-        : sys
-          ? systemPage()
-          : space === 'study'
-            ? studies()
-            : space === 'overview'
-              ? '<div class="vxZero"><div class="vxTitle"><small>产品总览</small><h1>' +
-                esc(S.title) +
-                '</h1><p>' +
-                esc(rowText('aim')) +
-                '</p></div>' +
-                button('view:1', '选择外观方向', 'vxPrimary') +
-                '</div>'
-              : sectionView()
-      if (book) {
-        const pages = $('.vxPages')
-        pages.scrollTop = scroll || paperTop
-        pages.onscroll = () => {
-          paperTop = pages.scrollTop
-          markPage()
-        }
-        markPage()
-      }
-    }
-    $(cmd('undo')).disabled = !hist.length
-    $(cmd('redo')).disabled = !future.length
-  }
-  function markPage() {
-    const page = $('.vxPages')
-    if (!page) return
-    const n =
-      [...page.querySelectorAll('section')].filter(
-        (e) => e.getBoundingClientRect().top <= page.getBoundingClientRect().top + 95,
-      ).length - 1
-    $$('.vxToc').forEach((b, i) => b.classList.toggle('picked', i === Math.max(0, n)))
-  }
+
   function detail() {
     if (!$('.pvRoot')) return
     const r = item()
     if (isModel()) {
+      $('.rvRatios').hidden = !!doc().file
       $('.vxColors').innerHTML = doc().file
         ? ''
         : colors
@@ -563,10 +646,12 @@ const prd = (() => {
     }
   }
   async function mountMesh() {
-    if (!isModel()) return
-    const host = $('#pvDevice'),
+    const inline = space === 'book'
+    if (!isModel() && !inline) return
+    const host = inline ? $('.rvTurn') : $('#pvDevice'),
       id = ++workingPreview
-    const pose = view?.pose()
+    if (!host) return
+    const pose = view?.pose() ?? (inline ? [-0.53, 0.18, 1] : undefined)
     view?.close()
     view = null
     host.innerHTML = ''
@@ -600,7 +685,13 @@ const prd = (() => {
         }
         host.textContent = ''
       }
-      view = window.designModel(host, style, parsed, buildPins, pose)
+      view = window.designModel(host, style, parsed, inline ? () => {} : buildPins, pose)
+      if (inline) {
+        host.closest('.rvModel').classList.add('rvReady')
+        if (!generating()) projectViews()
+        return
+      }
+      if ($('.pvStage').dataset.orientation) view.orient(+$('.pvStage').dataset.orientation)
       if (!host.dataset.events) {
         host.dataset.events = 1
         host.addEventListener('pickpart', (e) => select(entry(e.detail) ? e.detail : item().id))
@@ -608,6 +699,12 @@ const prd = (() => {
     } catch (err) {
       if (host.isConnected && id === workingPreview) {
         $('#pvPins').innerHTML = ''
+        if (inline) {
+          console.warn('模型预览失败', err)
+          host.closest('.rvModel').classList.remove('rvReady')
+          host.closest('.rvModel').classList.add('rvError')
+          $('.rvOrtho').hidden = true
+        }
         host.textContent = parsed || !model ? '3D 预览需要 WebGL 2，仍可编辑需求文档。' : err.message
       }
     }
@@ -692,10 +789,11 @@ const prd = (() => {
     }
   }
 
-  const summary = '我保留了夹座、镜头和双眼，试了三种机身比例。你想让它更轻薄，还是给表情多留点空间？'
+  const summary =
+    '第一版设计已整理好。RoboCam 用眼神提醒你，再由电脑显示完成的是哪项任务。可以选中一段需求，或打开工业设计圈出想改的部位。'
   const briefing =
     'RoboCam 要在不打断工作的情况下提醒用户。请保留视频拍摄和显示器顶部安装，表情只借鉴眼神，外壳配色还没定。'
-  let previous = 'study'
+
   function startIntro() {
     const root = $('.pvRoot')
     if (!chatVisible() && !narrow.matches) openAI()
@@ -705,14 +803,16 @@ const prd = (() => {
       syncChrome()
     }
     $('#assistant').classList.add('vxPassing')
+    const peek = $('#agentBack .peekText')
+    if (peek) peek.textContent = '等待接收构思'
     $('#phases [data-c=design]').classList.add('agentRunning')
     startHandoff({ source: 'main', id: 'prd-intro' })
     introRun = handoff
     if (introRun && !fast) {
       const run = introRun
       afterBeat(run, 250, () => {
-        const a = unfurl(run, false, 0, 1720),
-          b = unfurl(run, true, 95, 1950)
+        const a = unfurl(run, false, 0, 1970),
+          b = unfurl(run, true, 95, 2160)
         if (!a || !b) return
         glance(run, a, [
           [70, straightAhead],
@@ -728,7 +828,8 @@ const prd = (() => {
         ])
         afterBeat(run, 480, () => {
           bounce(run, a, 0, -1)
-          sendLetter(run, a, b, '#fafafa', { report: true, delay: 110, duration: 995 })
+          sendLetter(run, a, b, '#ffffff', { report: true, goal: 'design', delay: 100, duration: 1150 })
+          afterBeat(run, 1230, () => bounce(run, b, 0, 1))
         })
       })
     }
@@ -742,10 +843,10 @@ const prd = (() => {
           () => {
             if (root.isConnected) finish()
           },
-          fast ? 480 : 1950,
+          fast ? 260 : 1550,
         )
       },
-      fast ? 500 : 2600,
+      fast ? 360 : 2720,
     )
   }
   function stopIntro() {
@@ -754,9 +855,12 @@ const prd = (() => {
     introRun = null
     $('#assistant').classList.remove('vxPassing')
   }
-  function finish() {
+  function finish(skip = false) {
     stopIntro()
-    doc().ready = true
+    const d = doc()
+    const initial = !d.ready
+    d.ready = true
+    arrival = false
     beat = 0
     roleOverride = null
     const room = (agentRooms.design ||= emptyRoom())
@@ -770,19 +874,56 @@ const prd = (() => {
         a: summary,
         rev: S.rev,
       })
+    if (!view) mountMesh()
+    const owner = $('.rvModel')
+    if (initial && owner && view && !d.file && !skip && !reducedMotion.matches) {
+      build = owner
+      owner.classList.add('rvMaking')
+      $('#phases [data-c=design]').classList.add('agentRunning')
+      view.construct((t, n) => {
+        if (!owner.isConnected || owner !== build) return
+        owner.querySelector('.rvLoad').textContent =
+          ['采样轮廓', '构建线框', '生成素模', '添加材质', '点亮双眼'][n] + '　' + Math.round(100 * t) + '%'
+        if (t === 1) {
+          owner.classList.remove('rvMaking')
+          build = null
+          projectViews()
+          updateAssistant(true)
+        }
+      })
+    }
     updateAssistant(true)
     save()
   }
-  function navigate(to) {
-    if (space === 'book' && to !== 'book') paperTop = 0
-    if (to === 'book' && space !== 'book') previous = space
+  let bookSelection = 'aim'
+  function navigate(to, focus) {
+    if (to === 'book') chosen = focus || (entry(bookSelection) ? bookSelection : doc().rows[0].id)
+    else if (space === 'book') bookSelection = chosen
+    if (space === 'book') paperTop = $('.vxPages')?.scrollTop ?? paperTop
+    if (to === space) return
     selectedText = ''
     space = to
     roleOverride = null
     region = null
     lasso = false
+    if (to === 'interaction' && entry('eyes')) chosen = 'eyes'
+    if (to === 'software' && entry('strip')) chosen = 'strip'
+    if (to === 'overview' && !physical.includes(chosen) && entry('shell')) chosen = 'shell'
     redraw()
   }
+  function ratios() {
+    pop(
+      '调整机身比例',
+      '<p>保留镜头、双眼和夹座，切换机身的宽高比例。</p>' +
+        directions
+          .map(([label, desc], i) =>
+            button('ratio:' + i, label + '　' + desc + (doc().form === i ? '　✓' : ''), 'wide'),
+          )
+          .join('') +
+        btn('close', '取消', 'quiet'),
+    )
+  }
+
   function generate() {
     if (build || generating()) return
     const d = doc(),
@@ -874,7 +1015,7 @@ const prd = (() => {
         targetChat()
       }
     }
-    if (isModel()) mountMesh()
+    if (isModel() || (space === 'book' && !generating())) mountMesh()
     if (generating()) startIntro()
     else updateAssistant(true)
     return () => {
@@ -897,9 +1038,7 @@ const prd = (() => {
     if (pending()) return ['', isWorking() ? '设计师正在调整…' : '请确认修改']
     if (isWorking() && getRole() === 1) return ['', '正在回复…']
     if (inSystem()) return ['pd-engine', unlockedStage() < 2 ? '确认并进入工程' : '进入工程']
-    if (space === 'study' && hasForm() && (doc().form !== choice || doc().file))
-      return ['pd-make', '生成新方案']
-    if (!hasForm()) return space === 'study' ? ['pd-make', '生成三维模型'] : ['pd-view:1', '探索外观方案']
+
     if (unlockedStage() < 2) return ['pd-system', phaseReady() ? '进入系统架构' : '确认并进入系统架构']
     return null
   }
@@ -975,6 +1114,7 @@ const prd = (() => {
       if (!active()) {
         if (phaseReady()) {
           go('design')
+          if (generating()) finish(true)
           navigate('system')
         }
         return true
@@ -1027,7 +1167,7 @@ const prd = (() => {
       return true
     }
     if (key === 'view') {
-      navigate(['overview', 'study', 'interaction', 'software'][+id])
+      navigate(spaces[+id])
       return true
     }
     if (key === 'doc') {
@@ -1035,12 +1175,20 @@ const prd = (() => {
       return true
     }
     if (key === 'back') {
-      navigate(inSystem() ? 'overview' : previous)
+      navigate('book')
       return true
     }
     if (key === 'chapter') {
       const e = $('#vxCh' + id),
         pg = $('.vxPages')
+      $('.vxBook').classList.remove('tocOpen')
+      const first = e.querySelector('[data-row]')
+      if (first && !pending()) {
+        chosen = first.dataset.row
+        selectedText = ''
+        detail()
+        updateAssistant(true)
+      }
       pg.scrollTop += e.getBoundingClientRect().top - pg.getBoundingClientRect().top - 20
       return true
     }
@@ -1070,27 +1218,35 @@ const prd = (() => {
       setTimeout(() => URL.revokeObjectURL(link.href), 8000)
       return true
     }
-    if (key === 'choose') {
-      choice = +id
-      selectedText = ''
-      doc().candidate = choice
-      tree()
-      updateAssistant(true)
-      save()
+    if (key === 'contents') {
+      const book = $('.vxBook')
+      if (book.clientWidth <= 700) book.classList.toggle('tocOpen')
+      else {
+        collapsed = !collapsed
+        book.classList.toggle('folded', collapsed)
+      }
       return true
     }
-    if (key === 'make') {
-      if (hasForm() && doc().form === choice && !doc().file) {
-        navigate('overview')
-        return true
-      }
-      if (hasForm()) snapshot('切换外观方案前')
+    if (key === 'angle') {
+      navigate('overview')
+      if (view) view.orient(+id)
+      else $('.pvStage').dataset.orientation = id
+      return true
+    }
+    if (key === 'ratios') {
+      ratios()
+      return true
+    }
+    if (key === 'ratio') {
+      closePanel()
+      if (doc().form === +id && !doc().file) return true
+      choice = +id
+      snapshot('切换外观方案前')
       generate()
       return true
     }
     if (key === 'openRow') {
-      chosen = id
-      navigate('book')
+      navigate('book', id)
       const row = $('.vxRow.picked')
       if (row) row.scrollIntoView({ block: 'center' })
       return true
@@ -1141,9 +1297,11 @@ const prd = (() => {
   function sync() {
     if (!active() || !doc()) return
     if (generating()) {
+      const peek = $('#agentBack .peekText')
+      if (peek) peek.textContent = beat ? '已交接构思' : '等待接收构思'
       thread.classList.remove('greeting')
       thread.innerHTML = beat
-        ? receipt() + response('收到，我先整理设计要求，再和你一起看三种轮廓。', '', 1)
+        ? receipt() + response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1)
         : response('我会把确认过的目标和参考范围交给设计师。', '', 0)
       $('#prompts').innerHTML = '<small>小栈正在交接构思…</small>'
       promptBox.disabled = true
@@ -1185,12 +1343,9 @@ const prd = (() => {
       : region
         ? '告诉我，圈出的地方怎么改…'
         : '描述你想做的调整…'
-    const name =
-      space === 'study'
-        ? '方案 ' + 'ABC'[choice] + ' · ' + directions[choice][0]
-        : selectedText
-          ? '“' + selectedText.slice(0, 18) + '”'
-          : (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title
+    const name = selectedText
+      ? '“' + selectedText.slice(0, 18) + '”'
+      : (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title
     $('#ask').innerHTML = I('FileText', 15) + '<span>产品需求</span>' + I('ChevronDown', 13)
     $('#ask').title = '切换需求'
     ref.innerHTML = init
@@ -1209,20 +1364,17 @@ const prd = (() => {
       return
     }
     const p = pending()
-    let list =
-      space === 'study'
-        ? ['更轻薄一点', '更圆润一点']
-        : doc().file
-          ? ['查看依据', '补充要求']
-          : {
-              aim: ['机身改成灰色', '眼睛靠近一点'],
-              shell: ['换成黑色', '圆角大一点'],
-              lens: ['查看依据', '补充要求'],
-              clip: ['夹座改成黑色', '查看依据'],
-              eyes: ['眼睛靠近一点', '眼睛换成蓝色'],
-              queue: ['改成 1 秒', '查看依据'],
-              strip: ['只显示任务名', '查看依据'],
-            }[chosen] || ['查看依据', '补充要求']
+    let list = doc().file
+      ? ['查看依据', '补充要求']
+      : {
+          aim: ['机身改成灰色', '眼睛靠近一点'],
+          shell: ['换成黑色', '圆角大一点'],
+          lens: ['查看依据', '补充要求'],
+          clip: ['夹座改成黑色', '查看依据'],
+          eyes: ['眼睛靠近一点', '眼睛换成蓝色'],
+          queue: ['改成 1 秒', '查看依据'],
+          strip: ['只显示任务名', '查看依据'],
+        }[chosen] || ['查看依据', '补充要求']
     pre.innerHTML = init
       ? '<small>正在整理构思交接单</small>'
       : p && !isWorking()
@@ -1262,7 +1414,7 @@ const prd = (() => {
     )
   }
   function intro(m) {
-    return (m.modelNote ? '' : receipt()) + response(esc(m.a), '', 1)
+    return (m.modelNote ? '' : receipt()) + response(esc(m.modelNote ? m.a : summary), '', 1)
   }
   function commit(change, description) {
     delete doc().patch
@@ -1353,22 +1505,7 @@ const prd = (() => {
       save()
       return true
     }
-    if (space === 'study' && /轻薄|圆润|横向|方形|选[择用]?\s*[ABC]/i.test(q)) {
-      choice = /圆润|方形|选[择用]?\s*C/i.test(q) ? 2 : /轻薄|选[择用]?\s*A/i.test(q) ? 0 : 1
-      doc().candidate = choice
-      tree()
-      postTurn({
-        q,
-        a:
-          '选中了「' + directions[choice][0] + '」。' + directions[choice][1] + ' 确认后就可以生成外观模型。',
-        ids: ['study'],
-        ctx: '外观探索',
-        at: Date.now(),
-        rev: S.rev,
-        workspaceEvent: true,
-      })
-      return true
-    }
+
     if (inIteration() && !region && chosen === 'aim') return false
     let r = item()
     if (!region && !selectedText) {
@@ -1572,13 +1709,14 @@ const prd = (() => {
     if (c === 'pd-system' && !active() && isRobo()) {
       if (phaseReady()) {
         go('design')
+        if (generating()) finish(true)
         navigate('system')
       }
       return true
     }
     if (!active()) return false
     if (c === 'design' && inSystem()) {
-      navigate('overview')
+      navigate('book')
       return true
     }
     if (c === 'pd-fast') {
@@ -1596,7 +1734,10 @@ const prd = (() => {
       )
       return true
     }
-    if (build && c.startsWith('pd-')) return true
+    if (build && c.startsWith('pd-')) {
+      if (space !== 'book') return true
+      view?.finish()
+    }
     if (c === 'chatContext' && getRole() === 1) {
       pop(
         '选择产品需求',
@@ -1610,10 +1751,13 @@ const prd = (() => {
     if (!c.startsWith('pd-')) return false
     const [key, id] = c.slice(3).split(':')
     if (key === 'skip') {
-      if (generating()) finish()
+      if (generating()) finish(true)
       return true
     }
-    if (generating()) return true
+    if (generating()) {
+      finish(true)
+      if (space !== 'book') return true
+    }
     if (
       (pending() || agentRooms.design?.messages.some((m) => pendingTurns.has(m))) &&
       ![
@@ -1772,7 +1916,7 @@ const prd = (() => {
         break
 
       case 'replay':
-        doc().ready = false
+        arrival = true
         beat = 0
         redraw()
         break

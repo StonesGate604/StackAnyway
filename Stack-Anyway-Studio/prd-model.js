@@ -240,7 +240,9 @@ window.designModel = (host, style, imported, report, pose) => {
     const w = host.clientWidth,
       h = host.clientHeight
     if (!w || !h) return
-    const r = Math.max(3.26, (4.45 * h) / w, (2.34 * h) / Math.max(100, h - 110))
+    const r = host.classList.contains('rvTurn')
+      ? Math.max(2.86, (2.96 * h) / w)
+      : Math.max(3.26, (4.45 * h) / w, (2.34 * h) / Math.max(100, h - 110))
     const lift = 0.078 * r
     Object.assign(camera, { left: (-r * w) / h, right: (r * w) / h, top: r - lift, bottom: -r - lift })
     renderer.setSize(w, h, false)
@@ -284,6 +286,33 @@ window.designModel = (host, style, imported, report, pose) => {
     start = null
   }
   return {
+    orient(index) {
+      yaw = [0, Math.PI / 2, Math.PI][index]
+      tilt = 0
+      zoom = 1
+      draw()
+    },
+    projections(canvases) {
+      const original = [yaw, tilt, zoom]
+      for (const [index, canvas] of canvases.entries()) {
+        yaw = [0, Math.PI / 2, Math.PI][index]
+        tilt = 0
+        zoom = 1
+        draw()
+        const g = canvas.getContext('2d')
+        const f = Math.min(canvas.width / cv.width, canvas.height / cv.height)
+        g.clearRect(0, 0, canvas.width, canvas.height)
+        g.drawImage(
+          cv,
+          (canvas.width - cv.width * f) / 2,
+          (canvas.height - cv.height * f) / 2,
+          cv.width * f,
+          cv.height * f,
+        )
+      }
+      ;[yaw, tilt, zoom] = original
+      draw()
+    },
     construct,
     finish: () => stopMaking?.(),
     hit,

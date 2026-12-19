@@ -540,119 +540,6 @@ body[data-theme='light'] .pvRoot {
 .vxMaking #pvDevice {
   pointer-events: none;
 }
-.vxBook {
-  height: 100%;
-  display: grid;
-  grid-template-columns: clamp(180px, 21cqw, 248px) minmax(0, 1fr);
-  border-top: 1px solid var(--edge);
-  background: var(--ground);
-}
-.pvRoot[data-mode='book'] .vxContent {
-  bottom: 0;
-  overflow: hidden;
-}
-.vxLeft {
-  overflow: auto;
-  padding: 30px 12px 74px 2cqw;
-  border-right: 1px solid var(--edge);
-}
-.vxLeft strong {
-  display: block;
-  font-size: 13px;
-  margin: 0 11px 14px;
-}
-.pvRoot .vxToc {
-  color: var(--muted);
-  justify-content: flex-start;
-  padding: 11px;
-  width: 100%;
-  border-radius: 9px;
-  gap: 15px;
-}
-.vxToc small {
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.vxToc.picked,
-.vxToc:hover,
-.vxEvent .picked {
-  background: var(--pale);
-  color: var(--ink);
-}
-.vxPages {
-  overflow: auto;
-  padding: 35px 6cqw 35vh;
-}
-.vxPageHead {
-  display: block;
-  padding: 16px 0 28px;
-}
-.vxPageHead b {
-  font-size: 20px;
-  font-weight: 500;
-}
-.vxPages section {
-  border-top: 1px solid var(--edge);
-  padding: 26px 0 33px;
-}
-.vxPages h2 {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  font-size: 23px;
-  margin: 0 0 14px;
-}
-.vxPages h2 i {
-  color: var(--ink);
-}
-.vxRow {
-  padding: 14px 17px;
-  margin: 0 -17px;
-  border-radius: 11px;
-  border: 1px solid transparent;
-}
-.vxRow:hover,
-.vxRow.picked {
-  background: var(--pale);
-}
-.vxRow.picked {
-  border-color: color-mix(in srgb, var(--design-color) 50%, transparent);
-}
-.vxRow p {
-  line-height: 1.9;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-  margin: 7px 0 4px;
-  cursor: text;
-}
-.vxRowHead b {
-  font-size: 16px;
-  word-break: break-word;
-}
-.vxRowHead small {
-  color: var(--muted);
-}
-.vxTools {
-  margin: 4px 0 0 -7px;
-}
-.vxRow:not(.picked):not(:hover):not(:focus-within) :is(.vxTools, .pvIcon) {
-  opacity: 0.42;
-}
-.vxFigures {
-  background: var(--pale);
-  border-radius: 16px;
-  gap: 5%;
-  padding: 22px;
-  margin: 12px 0 24px;
-}
-.vxFigures svg {
-  width: 54%;
-  max-height: 220px;
-}
-.vxFigures b {
-  font-size: 17px;
-}
 .vxScene,
 .vxArch {
   max-width: 1100px;
@@ -996,27 +883,616 @@ body[data-theme='light'] .pvRoot {
   font-size: 12px;
   overflow: hidden;
 }
-@media (prefers-reduced-motion: no-preference) {
-  body:has(.vxPassing) .vxExplore .vxStudy {
-    animation: vxDraft 2.6s ease-in-out both;
+
+/* Design review: a single scrolling sheet beside a fixed outline. */
+.pvRoot[data-mode='book'] .vxContent {
+  top: 64px;
+  bottom: 0;
+  overflow: hidden;
+}
+.pvRoot:not([data-mode='system']) .vxTop {
+  padding: 0 2.5cqw;
+  gap: clamp(4px, 1.2cqw, 18px);
+  height: 64px;
+  flex-wrap: nowrap;
+}
+.pvRoot .vxTab {
+  font-size: 15px;
+  min-height: 44px;
+}
+.pvRoot .vxTab.picked {
+  color: var(--ink);
+}
+.pvRoot .vxTab.picked:after {
+  bottom: -10px;
+  height: 3px;
+}
+.vxBook {
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(156px, 16.8cqw, 202px) minmax(0, 1fr);
+  border-top: 1px solid var(--edge);
+  background: var(--ground);
+}
+.vxBook.folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vxBook.folded .vxLeft {
+  display: none;
+}
+.vxLeft {
+  padding: 35px 1.05cqw 20px;
+  overflow: auto;
+  border-right: 1px solid var(--edge);
+}
+.vxLeft strong {
+  display: block;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 12px;
+  margin: 0 12px 18px;
+  letter-spacing: 0.1em;
+}
+.pvRoot .vxToc {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 0 12px;
+  gap: 13px;
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  position: relative;
+}
+.vxToc small,
+.rvSec i,
+.rvEdition span {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.vxToc small {
+  font-size: 12px;
+}
+.vxToc:hover,
+.vxToc.picked,
+.vxEvent .picked {
+  color: var(--ink);
+  background: var(--pale);
+}
+.vxToc.picked {
+  font-weight: 630;
+}
+.vxToc.picked:before {
+  content: '';
+  width: 3px;
+  position: absolute;
+  inset: 12px auto 12px 0;
+  background: var(--design-color);
+  border-radius: 3px;
+}
+.pvRoot .vxLeft .pvFlat {
+  margin: 21px 0 0 3px;
+  font-size: 13px;
+  min-height: 38px;
+}
+.vxPages {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-width: 0;
+  scrollbar-color: var(--edge) transparent;
+  container: paper / inline-size;
+}
+.rvPaper {
+  max-width: 1140px;
+  margin: auto;
+  padding: 0 5.6cqw 40vh;
+}
+.rvPaper section {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.rvPaper section:last-child {
+  border: 0;
+}
+.rvPaper section:first-child {
+  padding: 0;
+}
+.rvSec {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.rvSec h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  font-size: clamp(23px, 3.3cqw, 33px);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.rvSec i {
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: 0;
+  font-style: normal;
+}
+.rvHero {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: center;
+  padding: 20px 0 24px;
+  min-height: clamp(334px, 48cqw, 535px);
+}
+.rvLead {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  align-self: center;
+}
+.rvEdition {
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 540;
+}
+.rvEdition span {
+  font-size: 13px;
+  border-left: 1px solid var(--edge);
+  padding-left: 12px;
+  color: var(--muted);
+}
+.rvLead h1 {
+  font-size: clamp(42px, 7.9cqw, 90px);
+  letter-spacing: -0.065em;
+  line-height: 1.12;
+  margin: 16px 0 10px;
+  overflow-wrap: anywhere;
+  font-weight: 640;
+}
+.rvModel {
+  position: relative;
+  margin: 0;
+  isolation: isolate;
+  min-width: 0;
+}
+.rvTurn {
+  height: clamp(300px, 39cqw, 450px);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  color: var(--muted);
+}
+.rvTurn:active {
+  cursor: grabbing;
+}
+.rvTurn canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.rvModel:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1% -8% 0;
+  background: radial-gradient(ellipse at 50% 38%, var(--lit), transparent 68%);
+}
+.rvModel.rvReady:after {
+  content: '';
+  position: absolute;
+  bottom: 17%;
+  left: 26%;
+  width: 48%;
+  height: 4.8%;
+  background: #0d0d1a52;
+  filter: blur(12px);
+  z-index: -1;
+  border-radius: 50%;
+}
+.rvModel figcaption,
+.rvGrab {
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.rvGrab {
+  gap: 6px;
+}
+.rvModel:not(.rvReady) .rvGrab,
+.rvModel.rvMaking .rvGrab,
+.rvError .rvLoad,
+.rvModel.rvReady:not(.rvMaking) .rvLoad {
+  display: none;
+}
+.rvModel:not(.rvReady, .rvError) .rvTurn:before {
+  content: '';
+  width: 30%;
+  aspect-ratio: 1.62;
+  border: 1px solid var(--edge);
+  border-radius: 13%;
+  background:
+    radial-gradient(ellipse 3% 12% at 31% 54%, var(--ink) 93%, transparent),
+    radial-gradient(ellipse 3% 12% at 69% 54%, var(--ink) 93%, transparent);
+  opacity: 0.75;
+}
+.rvLoad {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pvRoot .rvExpand {
+  font-size: 13px;
+  min-height: 36px;
+  color: var(--ink);
+  padding: 0 8px;
+}
+.pvRoot .rvExpand:hover,
+.pvRoot .rvAngle:hover {
+  background: var(--pale);
+}
+.rvHidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: 0;
+}
+.vxRow {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 -16px;
+  outline-offset: 2px;
+}
+.vxRow:hover,
+.vxRow:focus-within {
+  background: var(--pale);
+}
+.rvPaper section:not(:first-child) .vxRow.picked {
+  border-color: color-mix(in srgb, var(--design-color) 45%, transparent);
+  background: color-mix(in srgb, var(--design-color) 5%, transparent);
+}
+.vxRow p {
+  font-size: clamp(16px, 1.95cqw, 19px);
+  line-height: 1.85;
+  cursor: text;
+  user-select: text;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin: 4px 0 8px;
+  color: color-mix(in srgb, currentColor 88%, var(--ground));
+}
+.vxRowHead b {
+  font-weight: 580;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.vxRowHead small {
+  color: var(--muted);
+}
+.vxTools {
+  margin-left: -6px;
+  gap: 14px;
+}
+.pvRoot .vxTools button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.rvLead .vxRow {
+  padding-block: 3px;
+}
+
+.rvLead .vxRowHead b,
+.rvLead .vxRowHead small {
+  display: none;
+}
+.rvLead .vxRow .vxRowHead {
+  position: static;
+  height: auto;
+  order: 2;
+}
+.rvLead .vxRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rvLead .vxRow p {
+  width: 100%;
+  font-size: clamp(17px, 2.1cqw, 22px);
+  line-height: 1.72;
+  margin-bottom: 20px;
+}
+.rvLead .vxTools {
+  margin-right: auto;
+  gap: 5px;
+}
+.vxRow:not(.picked, :hover, :focus-within) :is(.vxTools, .pvIcon) {
+  opacity: 0.68;
+}
+.pvRoot .vxRow:not(:hover, :focus-within) :is(.pvIcon, .pvFlat) {
+  color: var(--muted);
+}
+.rvOrtho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 20px;
+  background: radial-gradient(var(--dot) 0.8px, transparent 1px) center/16px 16px;
+}
+.pvRoot .rvAngle {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  justify-items: center;
+  gap: 12px;
+  padding: 6px;
+}
+.rvAngle canvas {
+  width: 100%;
+  max-width: 250px;
+}
+.rvFrames {
+  margin: 0 0 12px;
+  align-items: center;
+}
+.rvFrames div svg {
+  background: none;
+  border-radius: 0;
+  max-width: 180px;
+  margin: 0 auto 12px;
+}
+.rvFrames div {
+  border-radius: 12px;
+}
+.rvFrames + .vxChip {
+  display: flex;
+  margin: 0 auto 22px;
+}
+.rvDesktop {
+  border-radius: 18px;
+  background: var(--pale);
+  display: grid;
+  justify-items: center;
+  padding: 28px 8px 26px;
+  margin-bottom: 18px;
+}
+.rvDesktop .vxIsland {
+  margin: 0 auto 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.rvDesktop #vxExample {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rvRatios {
+  pointer-events: auto;
+  margin-top: 12px;
+}
+.pvRoot .rvRatios button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+@container paper (max-width:640px) {
+  .rvHero {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding-top: 32px;
   }
-  body:has(.vxPassing) .vxOption:nth-child(2) .vxStudy {
-    animation-delay: 0.22s;
+  .rvTurn {
+    height: 270px;
   }
-  body:has(.vxPassing) .vxOption:nth-child(3) .vxStudy {
-    animation-delay: 0.45s;
+  .rvPaper section {
+    padding-block: 24px;
   }
-  @keyframes vxDraft {
-    0%,
-    42% {
-      opacity: 0.14;
-      clip-path: inset(0 0 0 0);
-    }
-    55% {
-      opacity: 0.26;
-    }
-    100% {
-      opacity: 1;
-    }
+  .rvLead .vxRow p {
+    margin-bottom: 8px;
+  }
+  .rvLead h1 {
+    font-size: 46px;
+  }
+  .rvOrtho {
+    gap: 4px;
+  }
+  .rvFrames div {
+    padding: 4px;
+  }
+  .rvSec {
+    flex-wrap: wrap;
+  }
+}
+@container desk (max-width:700px) {
+  .vxBook {
+    display: block;
+    position: relative;
+  }
+  .vxPages {
+    height: 100%;
+  }
+  .vxBook .vxLeft {
+    display: none;
+  }
+  .vxBook.tocOpen .vxLeft {
+    display: block;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 4;
+    background: var(--ground);
+    width: 180px;
+  }
+  .pvRoot .vxTop .vxTab {
+    font-size: 13px !important;
+    padding: 8px 2px;
+  }
+  .pvRoot .vxTop .vxChip {
+    font-size: 11px;
+    padding: 5px;
+  }
+}
+@container desk (max-width:545px) {
+  .pvRoot:not([data-mode='system']) .vxTop {
+    height: 86px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px 8px;
+    gap: 2px 8px;
+  }
+  .pvRoot .vxTop > span {
+    width: 100%;
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .pvRoot .vxTab.picked:after {
+    bottom: 1px;
+  }
+  .pvRoot:not([data-mode='system']) .vxContent {
+    top: 88px;
+  }
+  .pvRoot .vxTop .vxTab {
+    min-height: 32px;
+  }
+  .pvRoot[data-mode='overview'] .vxBrand {
+    bottom: 11%;
+  }
+}
+
+body:has(.vxPassing) .pvRoot .vxTop .pvIcon {
+  opacity: 0.2;
+}
+.rvRatios .vxChip {
+  pointer-events: auto;
+}
+.rvModel.rvError .rvGrab {
+  display: none;
+}
+
+.pvRoot .rvReplay {
+  color: var(--muted);
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.pvRoot .rvReplay:hover {
+  background: var(--pale);
+  color: var(--ink);
+}
+@container desk (max-width:810px) {
+  .rvReplay span {
+    display: none;
+  }
+}
+.rvMoment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 43%;
+  gap: 5%;
+  align-items: center;
+}
+.rvWork {
+  margin: 0;
+  position: relative;
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+.rvWork canvas {
+  width: 53%;
+  margin: auto;
+  display: block;
+}
+.rvMonitor {
+  border-radius: 16px 16px 0 0;
+  border: 8px solid #0d0e11;
+  outline: 1px solid var(--edge);
+  height: 172px;
+  position: relative;
+  margin: -18% 1px 0;
+  overflow: hidden;
+  background: linear-gradient(129deg, #6c607e, #938691 44%, #504a61);
+  mask-image: linear-gradient(black 58%, transparent);
+}
+.rvNotice {
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  border-radius: 0 0 12px 12px;
+  font-size: 12px;
+  color: white;
+  background: #0d0e11;
+  padding: 4px 16px 9px;
+}
+.rvNotice svg {
+  color: #83e4b3;
+}
+.rvEditor {
+  background: #f6f5f2;
+  color: #262329;
+  border-radius: 8px 8px 0 0;
+  width: 80%;
+  margin: 19px auto 0;
+  padding: 12px 19px;
+  text-align: left;
+}
+.rvEditor small {
+  display: block;
+  margin-bottom: 9px;
+  color: #797781;
+  font-size: 10px;
+}
+.rvEditor b {
+  font-size: 13px;
+}
+.rvEditor i {
+  display: block;
+  margin: 8px 0;
+  height: 4px;
+  background: #74717c40;
+  border-radius: 4px;
+}
+.rvEditor i:last-child {
+  width: 70%;
+}
+@container paper (max-width:625px) {
+  .rvMoment {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rvWork {
+    width: min(320px, 100%);
+    margin: 0 auto;
+  }
+}
+.rvLead .vxRow {
+  gap: 2px;
+}
+.vxRow:not(.picked, :hover, :focus-within) :is(.vxTools, .pvIcon) {
+  opacity: 0.84;
+}
+body[data-theme='light'] .vxRow:not(.picked, :hover, :focus-within) :is(.vxTools, .pvIcon) {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .vxRow:not(.picked, :hover, :focus-within) .pvIcon {
+    opacity: 0 !important;
   }
 }
