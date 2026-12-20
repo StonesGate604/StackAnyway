@@ -98,8 +98,9 @@ function welcome() {
 // Only pace offline ideation and design. The stored reply stays complete across reloads.
 const streams=new WeakMap()
 function thinkLabel(m){
+  if(m?.searchLabel)return m.searchLabel
   return ({
-    3:'正在阅读使用旅程',7:'正在查看 24 张参考图',8:'正在按参考意图分组',9:'正在查看圈选区域',10:'正在核对参考范围',13:'正在对照桌面端草案',14:'正在整理保留与暂缓的方案',16:'正在推演两项任务',20:'正在整理产品目标和约束',22:'正在核对交接内容'
+    1:'正在拆解工作情境',2:'正在补充设计要求',3:'正在梳理使用场景',4:'正在整理提醒优先级',7:'正在找屏幕安装参考',8:'正在对比眼神和表情',9:'正在查看圈选区域',10:'正在核对参考范围',13:'正在对照桌面端草案',14:'正在整理保留与暂缓的方案',16:'正在推演两项任务',20:'正在整理产品目标和约束',22:'正在核对交接内容'
   })[m?.guideTurn]|| (m?.area?'正在查看圈选的模型区域':'')
 }
 function pace(m,project,key){

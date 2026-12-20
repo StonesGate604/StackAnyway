@@ -93,6 +93,7 @@ function save() {
   library[pid] = {
     data: clone(S),
     reach: projectReach,
+    lastDemoView: isRobo()?demoDeck.location():undefined,
     archUnlocked: !!(library[pid]?.archUnlocked || S.archUnlocked),
     snaps,
     agentRooms,
@@ -196,6 +197,7 @@ function syncChrome() {
   document.body.dataset.phase = stage
   syncNavigation(ix, eng)
   prd.syncStage()
+  demoDeck.sync()
   renderNextAction()
   $('#quickChat').innerHTML = portrait(r, 'tiny') + roles[r]
   $('#prompt').placeholder = [
@@ -1042,6 +1044,7 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd) {
+  if(demoDeck.command(cmd))return
   if(prd.command(cmd))return
   if (guide.command(cmd)) return
   const [c, id] = cmd.split(':'),

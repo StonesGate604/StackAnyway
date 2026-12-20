@@ -34,7 +34,7 @@ fs.mkdirSync(preview, { recursive: true })
 const roots = [__dirname, process.env.STUDIO_DEPENDENCIES].filter(Boolean)
 const esbuild = require(require.resolve('esbuild', { paths: roots }))
 const out = esbuild.buildSync({
-  stdin: { contents: "import './robot.js';import './prd-model.js';import './mesh-reader.js'", resolveDir: __dirname },
+  stdin: { contents: "import './robot.js';import './prd-model.js';import './story-scene.js';import './mesh-reader.js'", resolveDir: __dirname },
   nodePaths: roots.map((p) => path.resolve(p, 'node_modules')),
   bundle: true,
   format: 'iife',

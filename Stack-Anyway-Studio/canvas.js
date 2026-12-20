@@ -365,6 +365,7 @@ function play() {
   step(performance.now())
 }
 function render() {
+  journeyBoard.migrate(S)
   pause()
   preview = 0
   sel = sel.filter(by)

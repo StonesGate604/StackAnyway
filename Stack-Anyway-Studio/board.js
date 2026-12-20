@@ -340,7 +340,7 @@ function editHere(id, field = 'text', isNew = false) {
       revised = !isNew && (affectsDesign(id) || n.type === 'memo')
       if (revised || (isNew && affectsDesign(id))) invalidate()
       n[field] = v
-      if (n.simple || ['shape', 'textnode'].includes(n.type))
+      if ((n.simple && !n.journey) || ['shape', 'textnode'].includes(n.type))
         n.title = v.split('\n')[0].slice(0, 28) || titleType(n)
     }
     t.textContent = n[field] || ''

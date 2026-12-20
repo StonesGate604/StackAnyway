@@ -1,3 +1,4 @@
+import { printPass } from './illustration.js'
 // Appearance study in presentation units. These are NOT manufacturing dimensions.
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
 import * as T from 'three'
@@ -5,30 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
-window.designModel = (host, style, imported, report, pose) => {
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-3, 3, 3, -3, 0.01, 60)
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
-  renderer.toneMapping = T.NeutralToneMapping
-  renderer.toneMappingExposure = 0.94
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-  const room = new RoomEnvironment(),
-    gen = new T.PMREMGenerator(renderer),
-    map = gen.fromScene(room, 0.04)
-  scene.environment = map.texture
-  scene.environmentIntensity = 0.49
-  gen.dispose()
-  room.dispose()
-  const key = new T.DirectionalLight(0xfffaf4, 1.48),
-    rim = new T.DirectionalLight(0xeeeaff, 1.82)
-  key.position.set(-3, 6, 4)
-  rim.position.set(4, 2, -6)
-  const pivot = new T.Group(),
-    product = new T.Group(),
-    head = new T.Group()
-  pivot.add(product)
-  scene.add(pivot, key, rim, new T.HemisphereLight(0xf9faff, 0xc6c9ef, 0.81))
-  camera.position.z = 10
+export function assembleCamera(style, imported, product, head) {
   const paint = (color, roughness = 0.44, metalness = 0.04) =>
     new T.MeshStandardMaterial({ color, roughness, metalness })
   const shell = paint(style.tint, 0.33),
@@ -37,7 +15,6 @@ window.designModel = (host, style, imported, report, pose) => {
     ebony = paint(0x171922),
     glass = paint(0x11131b, 0.21, 0.23),
     steel = paint(0x48515b, 0.3, 0.87)
-  const ink = new T.MeshBasicMaterial({ color: style.light })
   const parts = [],
     eyes = []
   const piece = (group, id, geo, mat, x, y, z) => {
@@ -48,8 +25,13 @@ window.designModel = (host, style, imported, report, pose) => {
     parts.push(m)
     return m
   }
-  const box = (g, id, w, h, d, r, m, x, y, z) =>
-    piece(g, id, new RoundedBoxGeometry(w, h, d, 6, r), m, x, y, z)
+  const casings = new Map()
+  const box = (g, id, w, h, d, r, m, x, y, z) => {
+    const shape = (radius) => new RoundedBoxGeometry(w, h, d, 6, radius)
+    const mesh = piece(g, id, shape(r), m, x, y, z)
+    if (id === 'shell') casings.set(mesh, shape)
+    return mesh
+  }
   const disc = (g, id, r, h, m, x, y, z) => piece(g, id, new T.CylinderGeometry(r, r, h, 64), m, x, y, z)
   const marks = {}
   const pin = (g, id, ...xyz) => {
@@ -85,6 +67,7 @@ window.designModel = (host, style, imported, report, pose) => {
     disc(head, 'lens', 0.025, 0.012, paint(0x8aa3c5), -0.047, 0.68, 0.903).rotation.x = Math.PI / 2
     for (const s of [-1, 1]) {
       const pair = new T.Group()
+      const ink = new T.MeshBasicMaterial({ color: style.light })
       head.add(pair)
       pair.position.set(s * style.gap, -0.19, 0.84)
       pair.scale.setScalar(style.eyeSize || 1)
@@ -119,25 +102,102 @@ window.designModel = (host, style, imported, report, pose) => {
     for (const s of [-1, 1])
       disc(product, 'clip', 0.17, 0.055, trim, s * 1.058, -0.976, -0.687).rotation.z = Math.PI / 2
     pin(head, 'shell', -2.073, 0.62, 0.56)
-    pin(head, 'eyes', -style.gap, -0.1, 0.88)
-    pin(head, 'lens', 0.03, 0.65, 0.91)
+    pin(head, 'eyes', -style.gap, -0.43, 0.88)
+    pin(head, 'lens', 0.18, 0.79, 0.87)
     pin(product, 'clip', 0.91, -1.03, 0.87)
   }
-  let stopMaking = null
+  // Update in place so comparing versions preserves the WebGL canvas and camera.
+  let radius = style.round
+  function setStyle(delta) {
+    if (imported) return
+    const next = { ...style, ...delta }
+    shell.color.set(next.tint)
+    shell.roughness = next.matte ? 0.88 : 0.33
+    trim.color.set(next.baseTint || next.tint)
+    foot.color.copy(trim.color)
+    glass.color.set(next.panelTint || 0x11131b)
+    glass.roughness = next.panelMatte ? 0.83 : 0.21
+    steel.color.set(next.ringTint || 0x48515b)
+    for (const m of parts) {
+      if (m.name === 'lens') {
+        const ratio = (next.lensSize || 1) / (style.lensSize || 1)
+        m.scale.set(ratio, 1, ratio)
+      }
+      if (m.name === 'clip') {
+        m.scale.x = next.clipWidth || 1
+        m.position.x = homeX.get(m) * m.scale.x
+      }
+    }
+    if (next.round !== radius) {
+      for (const [m, shape] of casings) {
+        const r =
+          m.material === shell
+            ? next.round
+            : m.material === glass
+              ? Math.min(0.203, next.round * 0.74)
+              : Math.min(0.217, next.round * 0.8)
+        m.geometry.dispose()
+        m.geometry = shape(r)
+      }
+      radius = next.round
+    }
+    eyes.forEach((eye, i) => {
+      const side = i ? 'right' : 'left'
+      eye.position.x = (i ? 1 : -1) * next.gap
+      eye.scale.setScalar(next[side + 'Size'] || next.eyeSize || 1)
+      eye.children[0].material.color.set(next[side + 'Light'] || next.light)
+    })
+    marks.eyes.position.x = -next.gap - 0.59 * (next.leftSize || next.eyeSize || 1) - 0.15
+    marks.lens.position.set(0.19 * (next.lensSize || 1), 0.627 + 0.19 * (next.lensSize || 1), 0.87)
+  }
+  const homeX = new Map(parts.filter((m) => m.name === 'clip').map((m) => [m, m.position.x]))
+  setStyle({})
+  return { eyes, marks, parts, glass, setStyle }
+}
+
+window.designModel = (host, style, imported, report, pose) => {
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-3, 3, 3, -3, 0.01, 60)
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  renderer.toneMapping = T.NeutralToneMapping
+  renderer.toneMappingExposure = 0.94
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  const room = new RoomEnvironment(),
+    gen = new T.PMREMGenerator(renderer),
+    map = gen.fromScene(room, 0.04)
+  scene.environment = map.texture
+  scene.environmentIntensity = 0.49
+  gen.dispose()
+  room.dispose()
+  const key = new T.DirectionalLight(0xfffaf4, 1.48),
+    rim = new T.DirectionalLight(0xeeeaff, 1.82)
+  key.position.set(-3, 6, 4)
+  rim.position.set(4, 2, -6)
+  const pivot = new T.Group(),
+    product = new T.Group(),
+    head = new T.Group()
+  pivot.add(product)
+  scene.add(pivot, key, rim, new T.HemisphereLight(0xf9faff, 0xc6c9ef, 0.81))
+  camera.position.z = 10
+  const { eyes, marks, parts, glass, setStyle } = assembleCamera(style, imported, product, head)
+  const print = imported ? null : printPass(renderer, scene, null, product)
+  let stopMaking = null,
+    buildingShell = false
   function construct(stage) {
     const cloud = [],
       edges = [],
       geos = []
     product.updateMatrixWorld(true)
-    const bare = new T.MeshStandardMaterial({
+    const bare = new T.MeshBasicMaterial({
       color: 0xc2c3c9,
-      roughness: 0.7,
+      toneMapped: false,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     })
-    const rayMat = new T.LineBasicMaterial({ color: 0xc171db, transparent: true, opacity: 0.77 })
-    const ptsMat = new T.PointsMaterial({ color: 0xc67ee3, size: 0.014, transparent: true })
+    const wire = document.body.dataset.theme === 'light' ? 0x4234bd : 0xffffff
+    const rayMat = new T.LineBasicMaterial({ color: wire, toneMapped: false, transparent: true, opacity: 0.77 })
+    const ptsMat = new T.PointsMaterial({ color: wire, toneMapped: false, size: 0.014, transparent: true })
     const original = new Map()
     for (const p of parts) {
       original.set(p, p.material)
@@ -183,6 +243,7 @@ window.designModel = (host, style, imported, report, pose) => {
       smile = true
       eyes.forEach((e) => e.scale.setScalar(style.eyeSize || 1))
       stopMaking = null
+      buildingShell = false
       if (emit) {
         draw()
         stage(1, 4)
@@ -199,6 +260,9 @@ window.designModel = (host, style, imported, report, pose) => {
       const step = t < 0.24 ? 0 : t < 0.46 ? 1 : t < 0.7 ? 2 : t < 0.87 ? 3 : 4
       ptsMat.opacity = Math.max(0, Math.min(1, t * 9, (0.49 - t) * 8))
       rayMat.opacity = Math.max(0, Math.min(0.8, (t - 0.18) * 9, (0.59 - t) * 6))
+      buildingShell = t <= 0.7
+      ptsMat.visible = t < 0.49
+      rayMat.visible = t < 0.59
       bare.visible = t >= 0.44
       bare.transparent = t < 0.62
       bare.opacity = Math.min(1, (t - 0.44) * 6)
@@ -216,8 +280,8 @@ window.designModel = (host, style, imported, report, pose) => {
     }
     tick(start)
   }
-  let yaw = -0.52,
-    tilt = 0.19,
+  let yaw = imported ? -0.52 : -0.64,
+    tilt = imported ? 0.19 : 0.36,
     zoom = 1,
     start,
     smile = true
@@ -225,10 +289,11 @@ window.designModel = (host, style, imported, report, pose) => {
   const cv = renderer.domElement
   host.append(cv)
   const draw = () => {
-    pivot.rotation.set(tilt, yaw, 0, 'YXZ')
+    pivot.rotation.set(tilt, yaw, 0, imported ? 'YXZ' : 'XYZ')
     camera.zoom = zoom
     camera.updateProjectionMatrix()
-    renderer.render(scene, camera)
+    if (print && !buildingShell) print.draw(camera, false)
+    else renderer.render(scene, camera)
     const points = {}
     for (const [id, node] of Object.entries(marks)) {
       const v = node.getWorldPosition(new T.Vector3()).project(camera)
@@ -241,10 +306,13 @@ window.designModel = (host, style, imported, report, pose) => {
       h = host.clientHeight
     if (!w || !h) return
     const r = host.classList.contains('rvTurn')
-      ? Math.max(2.86, (2.96 * h) / w)
-      : Math.max(3.26, (4.45 * h) / w, (2.34 * h) / Math.max(100, h - 110))
-    const lift = 0.078 * r
+      ? Math.max(imported ? 2.86 : 3.12, (2.96 * h) / w)
+      : imported
+        ? Math.max(3.26, (4.45 * h) / w, (2.34 * h) / Math.max(100, h - 110))
+        : Math.max(3.12, (4.42 * h) / w)
+    const lift = (imported ? 0.078 : -0.044) * r
     Object.assign(camera, { left: (-r * w) / h, right: (r * w) / h, top: r - lift, bottom: -r - lift })
+    if (print) renderer.setPixelRatio(Math.min(2, Math.sqrt(3000000 / (w * h))))
     renderer.setSize(w, h, false)
     draw()
   }
@@ -252,16 +320,20 @@ window.designModel = (host, style, imported, report, pose) => {
   observer.observe(host)
   resize()
   const ray = new T.Raycaster()
-  const hit = (x, y) => {
+  const hit = (x, y, detailed = false) => {
     const b = cv.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2(((x - b.left) / b.width) * 2 - 1, 1 - ((y - b.top) / b.height) * 2),
       camera,
     )
+    if (imported && detailed) return ray.intersectObject(imported.container, true).length ? 'custom' : null
     const top = ray.intersectObjects(parts, false)[0]
+    if (detailed && top?.object.name === 'eyes') return top.object.parent === eyes[0] ? 'left' : 'right'
     if (top?.object.name === 'shell') {
       const p = head.worldToLocal(top.point.clone())
-      if (p.z > 0.8 && Math.abs(Math.abs(p.x) - style.gap) < 0.51 && Math.abs(p.y + 0.11) < 0.4) return 'eyes'
+      if (p.z > 0.8 && Math.abs(Math.abs(p.x) - style.gap) < 0.51 && Math.abs(p.y + 0.11) < 0.4)
+        return detailed ? (p.x < 0 ? 'left' : 'right') : 'eyes'
+      if (detailed && top.object.material === glass) return 'panel'
     }
     return top?.object.name
   }
@@ -316,10 +388,23 @@ window.designModel = (host, style, imported, report, pose) => {
     construct,
     finish: () => stopMaking?.(),
     hit,
+    appearance(delta) {
+      setStyle(delta)
+      print?.refresh()
+      draw()
+    },
+    frame() {
+      const h = cv.clientHeight
+      return [
+        cv.clientWidth / 2,
+        h * (0.5 + (zoom * (camera.top + camera.bottom)) / (2 * (camera.top - camera.bottom))),
+        (h * zoom) / (camera.top - camera.bottom),
+      ]
+    },
     pose: () => [yaw, tilt, zoom],
     reset() {
-      yaw = -0.52
-      tilt = 0.19
+      yaw = imported ? -0.52 : -0.64
+      tilt = imported ? 0.19 : 0.36
       zoom = 1
       draw()
     },
@@ -349,6 +434,7 @@ window.designModel = (host, style, imported, report, pose) => {
         m.geometry.dispose()
         m.material.dispose()
       }
+      print?.dispose()
       map.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

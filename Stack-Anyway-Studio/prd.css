@@ -399,24 +399,20 @@ body[data-theme='light'] .pvRoot {
   fill: #dc64e530;
 }
 .pvWire {
-  height: 1px;
   position: absolute;
-  transform-origin: left;
-  background: currentColor;
-  opacity: 0.56;
-  box-shadow: 0 1px 0 #30303939;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 .65px #171620aa);
 }
-.pvWire:before {
-  position: absolute;
-  content: '';
-  left: -4px;
-  top: -4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid white;
-  background: #d74ce8;
-  box-shadow: 0 0 0 4px #c756d455;
+.pvWire circle {
+  fill: #181721;
+  stroke: white;
+  stroke-width: 1.5;
 }
 .pvRoot .pvTag {
   position: absolute;
@@ -1470,4 +1466,277 @@ body[data-theme='light'] .vxRow:not(.picked, :hover, :focus-within) :is(.vxTools
   .vxRow:not(.picked, :hover, :focus-within) .pvIcon {
     opacity: 0 !important;
   }
+}
+
+/* Industrial design: component selection and in-place review. */
+.pvStage.areaMode :is(.vxBrand, .vxPart) {
+  visibility: hidden;
+}
+.pvStage.areaMode #pvPins {
+  display: none;
+}
+
+.pvStage #pvSelect:not(.marked, .drawing) path {
+  display: none;
+}
+.pvStage #pvSelect path {
+  vector-effect: non-scaling-stroke;
+  fill: color-mix(in srgb, var(--design-color) 16%, transparent);
+  stroke: #e494f1;
+  stroke-width: 2.25px;
+  filter: drop-shadow(0 1px 2px #32123863);
+}
+body[data-theme='light'] .pvStage #pvSelect path {
+  stroke: #b239c6;
+}
+.pvStage #pvHelper:not(:empty) {
+  top: 76px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px 4px 13px;
+  border-radius: 15px;
+  min-height: 38px;
+  border: 1px solid var(--edge);
+  background: var(--panel-bg);
+  color: inherit;
+  box-shadow: 0 5px 18px #0002;
+  white-space: nowrap;
+}
+.pvStage #pvHelper.areaTag:not(:empty) {
+  padding: 4px 6px;
+  gap: 1px;
+  border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.pvStage #pvHelper .areaName {
+  gap: 6px;
+  padding: 6px 8px;
+  color: var(--ink);
+  border-radius: 10px;
+}
+.pvStage #pvHelper .pvIcon {
+  width: 28px;
+  height: 28px;
+}
+.pvStage #pvHelper .pvExit {
+  padding: 5px 8px;
+  color: var(--ink);
+}
+.pvStage #pvHelper > span {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.pvStage #pvHelper .pvToggle {
+  border-radius: 10px;
+  padding: 7px 11px;
+  color: var(--muted);
+}
+.pvStage #pvHelper .pvToggle[aria-pressed='true'],
+.pvStage .pvControls [data-c='pd-circle'].picked {
+  background: var(--design-color);
+  color: #211126;
+  font-weight: 600;
+}
+.pvStage .pvControls [data-c='pd-circle']:not(:disabled, :hover, .picked) {
+  color: var(--ink);
+}
+.pvStage .pvControls {
+  white-space: nowrap;
+}
+#assistant .localReview {
+  padding: 12px 13px;
+}
+#assistant .localReview b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+#assistant .localReview p {
+  max-height: 64px;
+  overflow: auto;
+  margin: 6px 0 11px;
+  line-height: 1.5;
+}
+#assistant .localReview button {
+  min-height: 32px;
+  padding: 7px 14px;
+}
+#assistant .localReview .pvBtn {
+  color: inherit;
+  border: 1px solid var(--line);
+}
+#assistant #prompts:has(.localReview) {
+  display: flex;
+}
+body:has(.pvStage.areaMode) #assistant #bar .refs button.pvRef {
+  padding: 4px 8px 4px 4px;
+  gap: 7px;
+  border-radius: 9px;
+}
+body:has(.pvStage.areaMode) #bar .pvThumb {
+  height: 34px;
+  width: 51px;
+  border-radius: 6px;
+}
+@container desk (max-width:545px) {
+  .pvStage #pvHelper:not(:empty) {
+    top: 94px;
+  }
+  .pvStage .pvControls {
+    gap: 0;
+  }
+  .pvRoot .pvControls .pvTool {
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pvStage #pvHelper:not(:empty),
+  #assistant .localReview {
+    animation: pvAppear 0.18s ease-out;
+  }
+  @keyframes pvAppear {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+}
+#assistant #prompts:has(.localReview) + #bar,
+#assistant .conversationBottom:has(.localReview) #bar {
+  display: none;
+}
+.pvStage #pvHelper.areaTag:not(:has(button)) {
+  padding: 7px 12px;
+  gap: 6px;
+}
+.pvStage #pvHelper.areaTag .areaName:hover {
+  background: var(--pale);
+}
+@container desk (max-width:400px) {
+  .pvRoot[data-mode='overview'] .pvControls {
+    padding: 3px;
+    left: 4px;
+  }
+  .pvRoot[data-mode='overview'] .pvControls .pvIcon {
+    width: 27px;
+  }
+  .pvRoot[data-mode='overview'] .pvFiles {
+    gap: 1px;
+    right: 4px;
+    bottom: 12px;
+  }
+}
+
+/* Transparent artwork on the workspace surface. */
+.pvRoot:is([data-mode="overview"], [data-mode="interaction"]) .vxBody {
+  background: none;
+}
+.pvRoot.rvInk {
+  --plate-ink: white;
+}
+body[data-theme='light'] .pvRoot.rvInk {
+  --plate-ink: #191821;
+}
+.rvInk .pvStage :is(#pvDevice, #pvSelect, #pvPins) {
+  inset: 78px 2.6cqw;
+  width: calc(100% - 5.2cqw);
+  height: calc(100% - 156px);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rvInk .pvStage::before,
+.rvInk .rvModel::before,
+.rvInk .pvShadow,
+.rvInk .rvModel.rvReady::after {
+  display: none;
+}
+.rvInk .vxBrand {
+  left: 5.5cqw;
+  bottom: clamp(96px, 11vh, 115px);
+}
+.rvInk .vxPart {
+  right: 5.5cqw;
+  bottom: clamp(96px, 11vh, 115px);
+}
+.rvInk .vxBrand,
+.rvInk .vxBrand span,
+.rvInk .vxPart,
+.rvInk #pvPins {
+  color: var(--plate-ink);
+}
+.rvInk .pvTag {
+  font-size: 14px;
+  font-weight: 550;
+  border-bottom: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  padding: 5px 4px;
+}
+.rvInk .pvTag small {
+  color: inherit;
+  opacity: .8;
+  font-variant-numeric: tabular-nums;
+}
+.rvInk .pvTag:is(.picked,:hover) {
+  background: var(--plate-ink);
+  color: var(--ground);
+}
+
+.rvInk .rvOrtho {
+  background: none;
+}
+.rvInk .rvWork {
+  border-radius: 8px;
+  padding: 10px 6% 0;
+}
+.rvInk .rvMonitor {
+  background: #dfdfe8;
+  border-color: #181721;
+  mask-image: none;
+  border-bottom: none;
+}
+.rvInk .rvEditor {
+  background: #fff;
+  border: 1px solid #181721;
+}
+.rvInk .rvNotice {
+  background: #5140e9;
+}
+.rvInk .rvNotice svg {
+  color: white;
+}
+.rvInk .rvFrames svg rect {
+  fill: #191822;
+  stroke: #94919f;
+}
+.rvInk .rvFrames svg circle:first-of-type {
+  stroke: #e8e7fa;
+}
+.rvInk .rvFrames .picked svg rect {
+  fill: #5140e9;
+}
+body[data-theme='light'] .rvInk .pvWire {
+  filter: drop-shadow(0 0 1px #fff);
+}
+@media (max-height:800px) {
+  .rvInk .vxBrand span {margin: 4px 0 10px}
+  .rvInk .vxBrand h1 {font-size: 30px}
+}
+
+.rvInk .pvStage #pvHelper:not(:empty):not(.areaTag) {
+  top: 90px;
+}
+.rvInk .vxBuilding {
+  color: var(--plate-ink);
+  bottom: 104px;
+}
+
+/* Lift the dark edges of the faceplate and figure off the dark workspace. */
+body[data-theme='dark'] :is(.rvInk #pvDevice, .rvInk .rvModel, .rvInk .rvAngle, .rvInk .rvWork, .sbStage, .sbStrip) canvas {
+  filter: drop-shadow(0 0 0.8px #ddddeb);
 }

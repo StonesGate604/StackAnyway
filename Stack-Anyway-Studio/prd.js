@@ -183,6 +183,21 @@ const prd = (() => {
   const studyName = () => doc().file?.name || directions[doc().form ?? choice][0]
   const rowText = (id) => entry(id)?.text || ''
   const isModel = () => space === 'overview' && hasForm()
+  // Consume only explicit demo jumps. Normal project entry keeps its handoff.
+  let directSpace = ''
+  function ensureIntroMessage() {
+    const room = (agentRooms.design ||= emptyRoom())
+    if (!room.messages.some((m) => m.prdIntro))
+      room.messages.unshift({
+        prdIntro: true,
+        speaker: 1,
+        name: '设计师',
+        at: Date.now(),
+        q: '',
+        a: summary,
+        rev: S.rev,
+      })
+  }
   function prepare() {
     const entering = lastStage === 'canvas' && active()
     lastStage = stage
@@ -217,7 +232,23 @@ const prd = (() => {
       choice = d.form ?? 1
     }
     if (!entry(chosen)) chosen = d.rows[0].id
-    if (entering && !pending()) arrival = true
+    const direct = directSpace
+    directSpace = ''
+    if (direct) {
+      space = direct
+      arrival = false
+      d.ready = true
+      beat = 0
+      chosen = { overview:'shell', interaction:'eyes', software:'strip' }[space] || 'aim'
+      if (!entry(chosen)) chosen=d.rows[0].id
+      ensureIntroMessage()
+    }
+    if (pending()?.story) space = 'interaction'
+    if (entering && pending()?.local) {
+      space = 'overview'
+      chosen = pending().id
+    }
+    if (entering && !pending() && !direct) arrival = true
     if (generating()) {
       roleOverride = null
       beat = 0
@@ -225,6 +256,7 @@ const prd = (() => {
       paperTop = 0
     }
   }
+  let storyboard
   let lastProject
   function page() {
     return `<div class="pvRoot">
@@ -233,7 +265,7 @@ const prd = (() => {
  <section class="pvStage">
   <div class="pvShadow"></div><div id="pvDevice"></div><div id="pvPins"></div><svg id="pvSelect" aria-hidden="true"><path/></svg>
   <div class="vxBrand"><h1>${esc(S.title)}</h1><span>AI Desktop Companion</span><div class="vxColors"></div><div class="rvRatios">${chip('调整比例' + I('ChevronDown', 14), 'ratios')}</div></div>
-  <div class="pvControls">${button('orbit', I('Hand', 16) + '旋转', 'pvTool')}${button('circle', I('Lasso', 17) + '圈选', 'pvTool')}<i></i>${icon('pins', 'Scan', '显示或隐藏标注')}${icon('minus', 'Minus', '缩小')}${icon('plus', 'Plus', '放大')}${icon('reset', 'RotateCcw', '复位视图')}</div>
+  <div class="pvControls">${button('orbit', I('Hand', 16) + '旋转', 'pvTool')}${button('circle', I('Lasso', 17) + '圈选修改', 'pvTool')}<i></i>${icon('pins', 'Scan', '显示或隐藏标注')}${icon('minus', 'Minus', '缩小')}${icon('plus', 'Plus', '放大')}${icon('reset', 'RotateCcw', '复位视图')}</div>
   <div id="pvHelper"></div><div class="vxBuilding" hidden></div><div class="vxPart"></div>
  </section>
  <section class="vxContent"></section>
@@ -445,6 +477,7 @@ const prd = (() => {
     const turn = $('.rvTurn')
     const scroll = $('.vxPages')?.scrollTop ?? paperTop
     $('.pvRoot').dataset.mode = space
+    $('.pvRoot').classList.toggle('rvInk', !doc().file)
     $('.pvStage').hidden = !model
     body.hidden = model
     $('.pvFiles').hidden = !model
@@ -466,7 +499,7 @@ const prd = (() => {
       b.classList.toggle('picked', current)
       if (current) b.setAttribute('aria-current', 'page')
     })
-    if (!model) {
+    if (!model && space !== 'interaction') {
       body.innerHTML = book ? docView() : sys ? systemPage() : sectionView()
       if (book) {
         const pages = $('.vxPages')
@@ -562,16 +595,10 @@ const prd = (() => {
       $('#pvLabel').innerHTML = doc().file
         ? esc(doc().file.name) + icon('default', 'RotateCcw', '还原内置外观模型')
         : ''
-      $('#pvHelper').innerHTML = lasso
-        ? '画圈标记要修改的部分'
-        : region
-          ? button('retarget', '调整引用部位' + I('ChevronDown', 12), 'pvBtn')
-          : ''
-      $('#pvSelect').classList.toggle('drawing', lasso)
-      for (const c of ['circle', 'orbit']) $(cmd(c)).classList.toggle('picked', lasso === (c === 'circle'))
+      tools()
       $$('.pvTag').forEach((b) => b.classList.toggle('picked', b.dataset.c === 'pd-pick:' + chosen))
       $('.vxPart').innerHTML =
-        physical.includes(chosen) && !region
+        physical.includes(chosen) && !region && !lasso && !comparing()
           ? button('openRow:' + chosen, I('FileText', 14) + esc(r.title) + I('ArrowUpRight', 14), 'vxChip')
           : ''
     }
@@ -604,7 +631,7 @@ const prd = (() => {
       $('#pvPins').hidden = !usePins
       view?.scale(0)
     }
-    $('#pvDevice').style.pointerEvents = area ? 'none' : ''
+    if (area) roleOverride = null
     update()
     if (area) targetChat()
   }
@@ -619,29 +646,26 @@ const prd = (() => {
   function buildPins(points, show) {
     const host = $('#pvPins')
     if (!host) return
-    host.hidden = !show || lasso || !usePins
+    if (region) anchorSelection()
+    host.hidden = !show || lasso || !!region || !!comparing() || !usePins
+    if (host.hidden) return
     const w = host.clientWidth,
       h = host.clientHeight
-    const offsets = { lens: [0.8, 0.2], shell: [0.18, 0.245], eyes: [0.16, 0.52], clip: [0.82, 0.685] }
+    const offsets = { lens: [0.85, 0.225], shell: [0.15, 0.225], eyes: [0.15, 0.535], clip: [0.85, 0.69] }
     for (const [k, [x, y]] of Object.entries(points)) {
       const tag = host.querySelector(cmd('pick:' + k))
       if (!tag) continue
       const [u, v] = offsets[k],
         px = x * w,
         py = y * h
-      const len = Math.hypot((u - x) * w, (v - y) * h)
-      tag.style.cssText = 'left:' + u * 100 + '%;top:' + v * 100 + '%'
+      const tx = u * w,
+        ty = v * h,
+        elbow = tx + (u < 0.5 ? 1 : -1) * (tag.offsetWidth / 2 + 12)
+      tag.style.cssText = 'left:' + tx + 'px;top:' + ty + 'px'
       const line = tag.previousElementSibling
-      line.style.cssText =
-        'width:' +
-        len +
-        'px;left:' +
-        px +
-        'px;top:' +
-        py +
-        'px;transform:rotate(' +
-        Math.atan2(v * h - py, u * w - px) +
-        'rad)'
+      line.firstElementChild.setAttribute('d', 'M' + tx + ' ' + ty + 'H' + elbow + 'L' + px + ' ' + py)
+      line.lastElementChild.setAttribute('cx', px)
+      line.lastElementChild.setAttribute('cy', py)
     }
   }
   async function mountMesh() {
@@ -650,12 +674,16 @@ const prd = (() => {
     const host = inline ? $('.rvTurn') : $('#pvDevice'),
       id = ++workingPreview
     if (!host) return
-    const pose = view?.pose() ?? (inline ? [-0.53, 0.18, 1] : undefined)
+    const pose = view?.pose() ?? (inline && doc().file ? [-0.53, 0.18, 1] : undefined)
     view?.close()
     view = null
     host.innerHTML = ''
     const model = doc().file,
-      style = { formScale: directions[doc().form ?? 1].slice(2, 5), ...doc().style, ...pending()?.style }
+      style = {
+        formScale: directions[doc().form ?? 1].slice(2, 5),
+        ...doc().style,
+        ...(pending()?.local ? {} : pending()?.style),
+      }
     let parsed
     $('#pvPins').innerHTML = model
       ? ''
@@ -663,7 +691,7 @@ const prd = (() => {
           .filter(entry)
           .map(
             (k) =>
-              '<div class="pvWire"></div>' +
+              '<svg class="pvWire" aria-hidden="true"><path/><circle r="4"/></svg>' +
               button(
                 'pick:' + k,
                 '<small>0' + (physical.indexOf(k) + 1) + '</small>' + esc(entry(k).title),
@@ -685,6 +713,7 @@ const prd = (() => {
         host.textContent = ''
       }
       view = window.designModel(host, style, parsed, inline ? () => {} : buildPins, pose)
+      if (!inline && comparing() && pending().style && !original) view.appearance(pending().style)
       if (inline) {
         host.closest('.rvModel').classList.add('rvReady')
         if (!generating()) projectViews()
@@ -708,30 +737,143 @@ const prd = (() => {
       }
     }
   }
+  // A lasso references the visible component, not the whole PRD section.
+  const targets = {
+    lens: ['镜头', 'lens', '放大 20%', '镜头环改成银色'],
+    left: ['左眼', 'eyes', '放大 15%', '改成蓝色'],
+    right: ['右眼', 'eyes', '放大 15%', '改成蓝色'],
+    eyes: ['双眼', 'eyes', '眼距小一点', '双眼换成蓝色'],
+    clip: ['显示器夹座', 'clip', '加宽 15%', '改成石墨色'],
+    panel: ['前面板', 'shell', '改成哑光', '改成深蓝色'],
+    shell: ['机身外壳', 'shell', '圆角大一点', '改成雾紫色'],
+    custom: ['导入模型局部', 'shell', '补充要求'],
+  }
+  const selectionName = () => targets[region.target][0]
+  const busyDesign = () => agentRooms.design?.messages.some((m) => pendingTurns.has(m))
+  const comparing = () => isModel() && pending()?.local && !busyDesign()
+  let original = false
+  function tools() {
+    const helper = $('#pvHelper'),
+      stage = $('.pvStage'),
+      svg = $('#pvSelect')
+    // The assistant can refresh before the model viewport is mounted.
+    if (!stage || !helper || !svg) return
+    const review = comparing(),
+      locked = !!(busyDesign() || pending())
+    stage.classList.toggle('areaMode', lasso || !!region || !!review)
+    stage.classList.toggle('marking', lasso)
+    stage.classList.toggle('reviewing', !!review)
+    helper.className = ''
+    helper.removeAttribute('style')
+    helper.innerHTML = ''
+    if (lasso) {
+      helper.innerHTML = I('Lasso', 16) + '圈出想修改的部位' + button('orbit', '退出', 'pvExit')
+    } else if (review) {
+      const p = pending()
+      helper.innerHTML = p.style
+        ? '<span>' +
+          esc(p.local.name) +
+          '</span>' +
+          button('before', '原稿', 'pvToggle') +
+          button('after', '修改预览', 'pvToggle')
+        : I('FileText', 15) + '仅修改需求文档'
+      if (p.style)
+        for (const k of ['before', 'after'])
+          $(cmd(k)).setAttribute('aria-pressed', String(original === (k === 'before')))
+    } else if (region) {
+      helper.className = 'areaTag'
+      helper.innerHTML = locked
+        ? I('Lasso', 15) + esc(selectionName()) + ' · 设计师处理中'
+        : button('retarget', I('Lasso', 15) + esc(selectionName()) + I('ChevronDown', 13), 'areaName') +
+          icon('clear', 'X', '清除圈选')
+      anchorSelection()
+    }
+    svg.classList.toggle('drawing', lasso)
+    svg.classList.toggle('marked', !!region && !review)
+    $('#pvDevice').style.pointerEvents = region && !review ? 'none' : ''
+    if (lasso || region || review) $('#pvPins').hidden = true
+    for (const k of ['circle', 'orbit']) {
+      const b = $(cmd(k))
+      const pressed = k === 'circle' ? lasso || (!!region && !review) : (!region && !lasso) || !!review
+      b.setAttribute('aria-pressed', String(pressed))
+      b.classList.toggle('picked', !!pressed)
+      b.title = k === 'circle' ? (region ? '重新圈选' : '圈选修改') : '旋转模型'
+      b.setAttribute('aria-label', b.title)
+      b.disabled = locked && (k === 'circle' || !review)
+    }
+    for (const k of ['reset', 'plus', 'minus']) $(cmd(k)).disabled = lasso || (!!region && !review)
+    $(cmd('pins')).disabled = lasso || !!region || !!review
+    $(cmd('pins')).setAttribute('aria-pressed', String(usePins))
+    $(cmd('undo')).disabled = locked || !hist.length
+    $(cmd('redo')).disabled = locked || !future.length
+  }
+  function anchorSelection() {
+    if (!region || !view || !isModel() || comparing()) return
+    const [cx, cy, unit] = view.frame(),
+      [ox, oy, scale] = region.frame
+    const b = $('#pvSelect'),
+      helper = $('#pvHelper'),
+      k = unit / scale
+    const tx = cx - k * ox,
+      ty = cy - k * oy
+    b.querySelector('path').setAttribute('transform', 'translate(' + tx + ' ' + ty + ') scale(' + k + ')')
+    const [x, y, w, h] = region.bounds,
+      pad = helper.offsetWidth / 2 + 10
+    const top = ty + y * k
+    helper.style.left = cap(tx + (x + w / 2) * k, pad, b.clientWidth - pad) + 'px'
+    helper.style.top =
+      cap(
+        b.getBoundingClientRect().top -
+          b.parentElement.getBoundingClientRect().top +
+          (top < 72 ? top + h * k + 12 : top - 51),
+        73,
+        b.parentElement.clientHeight - 117,
+      ) + 'px'
+  }
   function setupLasso() {
     const svg = $('#pvSelect'),
-      path = $('#pvSelect path')
-    let pts = []
-    const draw = () => path.setAttribute('d', pts.length ? 'M' + pts.join(' L') + ' Z' : '')
-    const point = (e) => {
+      path = svg.querySelector('path')
+    let pts = [],
+      pointer = null
+    const reset = () => {
+      pointer = null
+      pts = []
+      path.removeAttribute('d')
+      path.removeAttribute('transform')
+    }
+    function add(e) {
       const b = svg.getBoundingClientRect()
-      pts.push([cap(e.clientX - b.left, 0, b.width), cap(e.clientY - b.top, 0, b.height)])
-      draw()
+      const x = cap(e.clientX - b.left, 0, b.width),
+        y = cap(e.clientY - b.top, 0, b.height)
+      const prev = pts.at(-1)
+      if (prev && Math.hypot(x - prev[0], y - prev[1]) < 2) return
+      pts.push([x, y])
+      let line = 'M' + pts[0]
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [a, b] = pts[i],
+          [u, v] = pts[i + 1]
+        line += ' Q' + a + ' ' + b + ' ' + (a + u) / 2 + ' ' + (b + v) / 2
+      }
+      path.setAttribute('d', line + ' L' + x + ' ' + y + ' Z')
     }
     svg.onpointerdown = (e) => {
-      pts = []
-      svg.setPointerCapture(e.pointerId)
-      point(e)
+      if (!lasso || pointer != null || e.button !== 0) return
+      reset()
+      pointer = e.pointerId
+      svg.setPointerCapture(pointer)
+      add(e)
     }
     svg.onpointermove = (e) => {
-      if (svg.hasPointerCapture(e.pointerId)) point(e)
+      if (lasso && pointer === e.pointerId) add(e)
     }
-    svg.onpointercancel = () => {
-      pts = []
-      draw()
+    svg.onpointercancel = svg.onlostpointercapture = (e) => {
+      if (pointer === e.pointerId) reset()
     }
     svg.onpointerup = (e) => {
-      point(e)
+      if (e.pointerId !== pointer) return
+      pointer = null
+      if (!lasso || !view) return reset()
+      add(e)
       const b = svg.getBoundingClientRect(),
         xs = pts.map((p) => p[0]),
         ys = pts.map((p) => p[1])
@@ -739,52 +881,56 @@ const prd = (() => {
         y = Math.min(...ys),
         w = Math.max(...xs) - x,
         h = Math.max(...ys) - y
-      if (w < 10 || h < 10) {
-        pts = []
-        draw()
-        return notify('请圈出稍大一点的区域')
+      if (w < 10 || h < 10 || pts.length < 4) {
+        reset()
+        return notify('请拖动鼠标，圈出稍大一点的区域')
       }
-      const hits = {}
-      if (view && !doc().file) {
-        for (let a = 1; a <= 9; a++)
-          for (let z = 1; z <= 9; z++) {
-            const xx = x + (w * a) / 10,
-              yy = y + (h * z) / 10
-            if (!path.isPointInFill(new DOMPoint(xx, yy))) continue
-            const k = view.hit(b.left + xx, b.top + yy)
-            if (k && entry(k))
-              hits[k] =
-                (hits[k] || 0) +
-                (k === 'eyes' ? 7 : k === 'lens' ? 2 : 1) / (1 + ((a - 5) ** 2 + (z - 5) ** 2) * 0.27)
-          }
+      const scores = {}
+      // Sample visible surfaces only. Give tiny features priority over their backing plate.
+      for (let i = -5; i <= 5; i++)
+        for (let j = -5; j <= 5; j++) {
+          const u = x + w * (0.5 + i / 11),
+            v = y + h * (0.5 + j / 11)
+          if (!path.isPointInFill(new DOMPoint(u, v))) continue
+          if (scores.custom) break
+          const part = view.hit(b.left + u, b.top + v, true)
+          if (!part || !targets[part]) continue
+          const weight = { left: 5, right: 5, lens: 3 }[part] || 1
+          scores[part] = (scores[part] || 0) + weight / (1 + (i * i + j * j) * 0.21)
+        }
+      let target = Object.keys(scores).sort((a, b) => scores[b] - scores[a])[0]
+      if (!target) {
+        reset()
+        return notify('没有圈到模型，请在产品上重新圈选')
       }
-      const k =
-        Object.keys(hits).sort((a, c) => hits[c] - hits[a])[0] || (entry('shell') ? 'shell' : item().id)
-      const pos =
-        (x + w / 2 < b.width * 0.41 ? '左' : x + w / 2 > b.width * 0.59 ? '右' : '') +
-        (y + h / 2 < b.height * 0.38 ? '上方' : y + h / 2 > b.height * 0.63 ? '下方' : '中部')
-      const area = { pos, x: x / b.width, y: y / b.height, w: w / b.width, h: h / b.height }
-      const canvas = $('#pvDevice canvas')
-      if (canvas) {
-        const thumb = document.createElement('canvas')
-        thumb.width = 160
-        thumb.height = 96
-        const ctx = thumb.getContext('2d')
-        const scale = Math.min(160 / w, 96 / h)
-        ctx.drawImage(
-          canvas,
-          area.x * canvas.width,
-          area.y * canvas.height,
-          area.w * canvas.width,
-          area.h * canvas.height,
-          (160 - scale * w) / 2,
-          (96 - scale * h) / 2,
-          w * scale,
-          h * scale,
-        )
-        area.pic = thumb.toDataURL('image/webp', 0.7)
+      if (
+        (target === 'left' || target === 'right') &&
+        Math.min(scores.left, scores.right) > scores[target] * 0.18
+      )
+        target = 'eyes'
+      const row = targets[target][1]
+      if (!entry(row) && target !== 'custom') {
+        reset()
+        return notify('这个部位没有关联的需求条目')
       }
-      select(k, area)
+      const area = { target, pos: targets[target][0], frame: view.frame(), bounds: [x, y, w, h] }
+      const canvas = $('#pvDevice canvas'),
+        thumb = document.createElement('canvas')
+      thumb.width = 192
+      thumb.height = 128
+      const ctx = thumb.getContext('2d'),
+        scale = Math.min(160 / w, 98 / h)
+      ctx.fillStyle = '#24252a'
+      ctx.fillRect(0, 0, 192, 128)
+      ctx.translate(96, 64)
+      ctx.scale(scale, scale)
+      ctx.translate(-x - w / 2, -y - h / 2)
+      ctx.drawImage(canvas, 0, 0, b.width, b.height)
+      ctx.strokeStyle = '#e98afa'
+      ctx.lineWidth = 2.8 / scale
+      ctx.stroke(new Path2D(path.getAttribute('d')))
+      area.pic = thumb.toDataURL('image/webp', 0.84)
+      select(entry(row) ? row : item().id, area)
     }
   }
 
@@ -817,15 +963,21 @@ const prd = (() => {
       sync()
       if (!fast) {
         thread.lastElementChild?.animate(
-          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          [
+            { opacity: 0, transform: 'translateY(6px)' },
+            { opacity: 1, transform: 'none' },
+          ],
           { duration: 280, easing: 'ease-out' },
         )
       }
-      stageTimer = setTimeout(() => {
-        if (!root.isConnected) return
-        if (step === 1) reveal(2)
-        else finish()
-      }, fast ? 180 : step === 1 ? 700 : 1580)
+      stageTimer = setTimeout(
+        () => {
+          if (!root.isConnected) return
+          if (step === 1) reveal(2)
+          else finish()
+        },
+        fast ? 180 : step === 1 ? 700 : 1580,
+      )
     }
     if (introRun && !fast) {
       const run = introRun
@@ -854,17 +1006,7 @@ const prd = (() => {
     arrival = false
     beat = 0
     roleOverride = null
-    const room = (agentRooms.design ||= emptyRoom())
-    if (!room.messages.some((m) => m.prdIntro))
-      room.messages.unshift({
-        prdIntro: true,
-        speaker: 1,
-        name: '设计师',
-        at: Date.now(),
-        q: '',
-        a: summary,
-        rev: S.rev,
-      })
+    ensureIntroMessage()
     if (!view) mountMesh()
     const owner = $('.rvModel')
     if (initial && owner && view && !d.file && !skip && !reducedMotion.matches) {
@@ -980,9 +1122,16 @@ const prd = (() => {
   }
   function mount() {
     if (!active()) return
+    original = false
     tree()
     detail()
     setupLasso()
+    if (space === 'interaction') {
+      storyboard = mountStoryboard($('.vxContent'), {
+        style: { formScale: directions[doc().form ?? 1].slice(2, 5), ...doc().style },
+        busy: busyDesign, focus: targetChat, entry, button,
+      })
+    }
     $('#pvFile').onchange = (e) => upload(e.target.files[0])
     $('.vxContent').onclick = (e) => {
       const row = e.target.closest('[data-row]')
@@ -1010,6 +1159,8 @@ const prd = (() => {
     if (generating()) startIntro()
     else updateAssistant(true)
     return () => {
+      storyboard?.close()
+      storyboard = null
       stopIntro()
       workingPreview++
       stopTrial()
@@ -1295,9 +1446,14 @@ const prd = (() => {
       else {
         if (!thread.querySelector('.vxReceipt')) thread.innerHTML = receipt()
         if (beat === 2 && !thread.querySelector('.reply'))
-          thread.insertAdjacentHTML('beforeend', response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1))
+          thread.insertAdjacentHTML(
+            'beforeend',
+            response('收到。我会把使用场景、外观和交互整理成一份可审阅的设计稿。', '', 1),
+          )
       }
-      $('#prompts').innerHTML = beat ? '<small>设计师正在整理构思…</small>' : '<small>小栈正在交接构思…</small>'
+      $('#prompts').innerHTML = beat
+        ? '<small>设计师正在整理构思…</small>'
+        : '<small>小栈正在交接构思…</small>'
       promptBox.disabled = true
       composer()
       return
@@ -1337,9 +1493,12 @@ const prd = (() => {
       : region
         ? '告诉我，圈出的地方怎么改…'
         : '描述你想做的调整…'
+    if (storyboard) return storyboard.sync()
     const name = selectedText
       ? '“' + selectedText.slice(0, 18) + '”'
-      : (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title
+      : region
+        ? '圈选 · ' + region.pos
+        : r.title
     $('#ask').innerHTML = I('FileText', 15) + '<span>产品需求</span>' + I('ChevronDown', 13)
     $('#ask').title = '切换需求'
     ref.innerHTML = init
@@ -1358,6 +1517,19 @@ const prd = (() => {
       return
     }
     const p = pending()
+    if (isModel()) {
+      tools()
+      if (region) {
+        $('#ask').innerHTML = I('Lasso', 15) + '<span>模型局部</span>' + I('ChevronDown', 13)
+        $('#ask').title = '更改圈选部位'
+        promptBox.placeholder = '想怎么修改' + selectionName() + '？'
+        if (ref.firstElementChild) {
+          ref.firstElementChild.title = '移除圈选引用'
+          ref.firstElementChild.disabled = !!p || !!busyDesign()
+        }
+      }
+      if (p?.local) promptBox.disabled = true
+    }
     let list = doc().file
       ? ['查看依据', '补充要求']
       : {
@@ -1369,19 +1541,22 @@ const prd = (() => {
           queue: ['改成 1 秒', '查看依据'],
           strip: ['只显示任务名', '查看依据'],
         }[chosen] || ['查看依据', '补充要求']
+    if (region) list = targets[region.target].slice(2)
     pre.innerHTML = init
       ? '<small>正在整理构思交接单</small>'
       : p && !isWorking()
-        ? '<div class="pvReview"><b>' +
-          esc(entry(p.id)?.title) +
-          ' · 修改预览</b><div>' +
-          (p.after.startsWith(p.before)
-            ? '<p>＋ ' + esc(p.after.slice(p.before.length).trim()) + '</p>'
-            : '<del>' + esc(p.before) + '</del><p>' + esc(p.after) + '</p>') +
-          '</div>' +
-          button('apply', '应用修改', 'main') +
-          button('cancel', '保留原稿', 'pvBtn') +
-          '</div>'
+        ? p.local
+          ? reviewLocal(p)
+          : '<div class="pvReview"><b>' +
+            esc(entry(p.id)?.title) +
+            ' · 修改预览</b><div>' +
+            (p.after.startsWith(p.before)
+              ? '<p>＋ ' + esc(p.after.slice(p.before.length).trim()) + '</p>'
+              : '<del>' + esc(p.before) + '</del><p>' + esc(p.after) + '</p>') +
+            '</div>' +
+            button('apply', '应用修改', 'main') +
+            button('cancel', '保留原稿', 'pvBtn') +
+            '</div>'
         : list
             .map((t, i) =>
               button(t === '查看依据' ? 'refs' : t === '补充要求' ? 'ask' : 'hint:' + i, t, 'ideaChip'),
@@ -1391,7 +1566,10 @@ const prd = (() => {
       b.dataset.value = list[+b.dataset.c.split(':')[1]]
     if (p && !isWorking() && proposed() && $('.pvStage') && $('.pvStage').dataset.preview !== p.at) {
       $('.pvStage').dataset.preview = p.at
-      if (p.style) mountMesh()
+      if (p.local) {
+        if (p.style) view?.appearance(p.style)
+        original = false
+      } else if (p.style) mountMesh()
       detail()
     }
     composer()
@@ -1500,6 +1678,7 @@ const prd = (() => {
       return true
     }
 
+    if (storyboard) return storyboard.propose(q)
     if (inIteration() && !region && chosen === 'aim') return false
     let r = item()
     if (!region && !selectedText) {
@@ -1523,14 +1702,12 @@ const prd = (() => {
     }
     const m = {
       q,
-      ctx: selectedText
-        ? '选文 · ' + selectedText.slice(0, 38)
-        : (region ? '圈选 · ' + region.pos + ' · ' : '') + r.title,
+      ctx: selectedText ? '选文 · ' + selectedText.slice(0, 38) : region ? '圈选 · ' + region.pos : r.title,
       ids: [r.id],
       rev: S.rev,
       at: Date.now(),
       workspaceEvent: true,
-      area: region,
+      area: region ? { pic: region.pic, pos: region.pos, target: region.target } : null,
     }
     let style = null,
       sec = null,
@@ -1561,6 +1738,8 @@ const prd = (() => {
               .join('」「') +
             '」。'
           : '可以直接编辑这条需求。')
+    } else if (region && isModel()) {
+      return localProposal(q, r, m, tone)
     } else if (
       /^(删除|删掉|移除)(这条|这个|该条|整条|此条|这项|这段|当前)?(需求|条目|内容|定义)?[。！! ]*$/.test(q) &&
       doc().rows.length > 1
@@ -1616,6 +1795,8 @@ const prd = (() => {
         ? '我拟好了这条需求的新表述，确认后写回产品总览。'
         : '我把你的要求标成了待验证项。这里只更新 PRD，模型几何保持原样。'
     }
+    if (isModel() && style?.light) Object.assign(style, { leftLight: null, rightLight: null })
+    if (isModel() && style?.eyeSize) Object.assign(style, { leftSize: null, rightSize: null })
     if (after) {
       if (
         selectedText &&
@@ -1641,6 +1822,119 @@ const prd = (() => {
     postTurn(m)
     return true
   }
+  // Offline design demo. The selected part limits what a sentence can change.
+  function localProposal(q, row, m, tone) {
+    const current = doc().style
+    let part = region.target
+    if (['left', 'right'].includes(part) && /双眼|两只|两个眼|一起|眼距|间距|靠近|分开/.test(q)) part = 'eyes'
+    const name = targets[part][0],
+      changes = [],
+      patch = {}
+    const side = part === 'left' || part === 'right',
+      eyes = side || part === 'eyes'
+    const pct = q.match(/(\d+(?:\.\d+)?)\s*[%％]/)
+    const decrease = /小|窄|缩|减|收|靠近|紧凑|近一|方一/.test(q)
+    function adjust(key, base, min, max, step, label) {
+      const value = cap(
+        pct ? base * (1 + ((decrease ? -1 : 1) * Number(pct[1])) / 100) : base + (decrease ? -step : step),
+        min,
+        max,
+      )
+      if (Math.abs(value - base) < 0.0005) return
+      patch[key] = +value.toFixed(3)
+      const change = Math.round((value / base - 1) * 100)
+      changes.push(label + (change > 0 ? '增加' : '减少') + Math.abs(change) + '%')
+    }
+    const tint =
+      Object.entries({
+        石墨: '#393b40',
+        雾紫: '#b7a0da',
+        银: '#c1c6ce',
+        深蓝: '#223968',
+        金: '#daaf63',
+        青: '#57ddce',
+      }).find(([k]) => q.includes(k)) || tone
+    if (part !== 'custom' && tint) {
+      const [c, color] = tint
+      const key = side
+        ? part + 'Light'
+        : { eyes: 'light', clip: 'baseTint', shell: 'tint', panel: 'panelTint', lens: 'ringTint' }[part]
+      if (
+        (current[key] || (side ? current.light : null)) !== color ||
+        (part === 'eyes' && (current.leftLight || current.rightLight))
+      ) {
+        patch[key] = color
+        if (part === 'eyes') Object.assign(patch, { leftLight: null, rightLight: null })
+        changes.push((part === 'lens' ? '镜头环' : '') + '改为' + c + '色')
+      }
+    }
+    if (eyes && /间距|靠近|分开|眼距|往中间/.test(q)) {
+      adjust('gap', current.gap, 0.78, 1.24, 0.13, '间距')
+    } else if ((eyes || part === 'lens') && /大|小|缩|尺寸/.test(q)) {
+      const key = side ? part + 'Size' : eyes ? 'eyeSize' : 'lensSize'
+      adjust(
+        key,
+        current[key] || (eyes ? current.eyeSize : 1) || 1,
+        0.6,
+        part === 'lens' ? 1.38 : 1.28,
+        0.15,
+        '尺寸',
+      )
+      if (part === 'eyes' && patch.eyeSize) Object.assign(patch, { leftSize: null, rightSize: null })
+    } else if (part === 'clip' && /宽|窄|大|小|收/.test(q)) {
+      adjust('clipWidth', current.clipWidth || 1, 0.72, 1.38, 0.15, '宽度')
+    } else if (part === 'shell' || part === 'panel') {
+      if (/圆角|圆润|圆一|方一/.test(q)) adjust('round', current.round, 0.16, 0.49, 0.09, '圆角半径')
+      if (/磨砂|哑光|亮面|亮光|光滑/.test(q)) {
+        const matte = /磨砂|哑光/.test(q),
+          key = part === 'panel' ? 'panelMatte' : 'matte'
+        if (!!current[key] !== matte) {
+          patch[key] = matte
+          changes.push(matte ? '改为哑光' : '改为亮面')
+        }
+      }
+    }
+    const visual = !!changes.length
+    const concise = visual ? changes.join('，') : q
+    const summary = visual ? name + ' · ' + concise : '待验证 · ' + name + ' · ' + q
+    const after = row.text + '\n' + summary
+    const local = { name, summary }
+    doc().patch = {
+      id: row.id,
+      before: row.text,
+      after,
+      style: visual ? patch : null,
+      at: String(m.at),
+      local,
+    }
+    original = false
+    m.a = visual
+      ? summary + '。可以转动模型检查细节，切换原稿和预览对比。确认后再写入「' + row.title + '」。'
+      : '已圈出' +
+        name +
+        '。' +
+        (part === 'custom' ? '导入模型保留原文件。' : '这个改法暂时无法在模型上预览。') +
+        '可以先把它记到「' +
+        row.title +
+        '」里，作为待验证需求。'
+    postTurn(m)
+    return true
+  }
+  function reviewLocal(p) {
+    const local = p.local
+    return (
+      '<div class="pvReview localReview"><b>' +
+      I(p.style ? 'Box' : 'FileText', 15) +
+      (p.style ? '局部修改预览' : '仅补充需求') +
+      '</b><p>' +
+      esc(local.summary) +
+      '</p>' +
+      button('apply', p.style ? '应用修改' : '写入需求', 'main') +
+      button('cancel', '保留原稿', 'pvBtn') +
+      '</div>'
+    )
+  }
+
   async function download() {
     const owner = S
     try {
@@ -1732,6 +2026,8 @@ const prd = (() => {
       if (space !== 'book') return true
       view?.finish()
     }
+    if (storyboard && getRole() === 1 && storyboard.command(c)) return true
+    if (c === 'chatContext' && isModel() && region && getRole() === 1) return command('pd-retarget')
     if (c === 'chatContext' && getRole() === 1) {
       pop(
         '选择产品需求',
@@ -1752,6 +2048,32 @@ const prd = (() => {
       finish(true)
       if (space !== 'book') return true
     }
+    if (isModel() && ['before', 'after'].includes(key)) {
+      if (comparing() && pending().style) {
+        original = key === 'before'
+        view?.appearance(original ? {} : pending().style)
+        for (const k of ['before', 'after']) $(cmd(k)).setAttribute('aria-pressed', String(key === k))
+      }
+      return true
+    }
+    if (isModel() && region && !pending() && key === 'retarget') {
+      const options = doc().file
+        ? ['custom']
+        : Object.keys(targets).filter((k) => k !== 'custom' && entry(targets[k][1]))
+      pop(
+        '选择修改部位',
+        options
+          .map((k) => button('part:' + k, targets[k][0] + (k === region.target ? '　✓' : ''), 'wide'))
+          .join(''),
+      )
+      return true
+    }
+    if (isModel() && key === 'part' && region && targets[id] && !pending()) {
+      closePanel()
+      select(entry(targets[id][1]) ? targets[id][1] : chosen, { ...region, target: id, pos: targets[id][0] })
+      return true
+    }
+    if (isModel() && pending()?.local && ['clear', 'orbit', 'ask'].includes(key)) return true
     if (
       (pending() || agentRooms.design?.messages.some((m) => pendingTurns.has(m))) &&
       ![
@@ -1775,29 +2097,22 @@ const prd = (() => {
     if (extra(key, id)) return true
     const r = item()
     switch (key) {
-      case 'retarget':
-        pop(
-          '这块区域对应哪项需求？',
-          doc()
-            .rows.map((r) => button('target:' + r.id, esc(r.title), 'wide'))
-            .join(''),
-        )
-        break
-      case 'target':
-        closePanel()
-        select(id, region)
-        break
       case 'pick':
         closePanel()
         select(id)
         break
       case 'circle':
       case 'orbit':
+        if (key === 'circle' && !view) {
+          notify('请等模型加载完成后再圈选')
+          break
+        }
         $('#pvDevice').style.pointerEvents = ''
         region = null
         lasso = key === 'circle' && !lasso
         $('#pvSelect path').removeAttribute('d')
-        $('#pvPins').hidden = lasso
+        $('#pvPins').hidden = lasso || !usePins
+        if (!lasso) view?.scale(0)
         update()
         break
       case 'clear':
@@ -1807,7 +2122,7 @@ const prd = (() => {
       case 'reset':
       case 'plus':
       case 'minus':
-        if (region) select(chosen)
+        if (region && !comparing()) select(chosen)
         if (key === 'reset') view?.reset()
         else view?.scale(key === 'plus' ? 0.15 : -0.15)
         break
@@ -1861,19 +2176,27 @@ const prd = (() => {
               row.text = p.after
               row.changed = true
             }
+            if (p.story) doc().story = p.story.next
             if (p.style) Object.assign(doc().style, p.style)
             if (p.sec) S.sec = p.sec
           },
-          '已更新「' + r.title + '」',
+          p.story ? '已更新任务提醒分镜' : '已更新「' + r.title + '」',
         )
         break
       }
-      case 'cancel':
+      case 'cancel': {
+        const local = pending()?.local
         delete doc().patch
-        mountMesh()
+        if (local) {
+          region = null
+          original = false
+          $('#pvSelect path').removeAttribute('d')
+          view?.appearance({})
+        } else mountMesh()
         update()
         save()
         break
+      }
       case 'hint':
         promptBox.value = $(cmd('hint:' + id)).dataset.value
         composer()
@@ -1920,11 +2243,13 @@ const prd = (() => {
   document.addEventListener(
     'keydown',
     (e) => {
-      if (!active() || D.open || e.target.closest('textarea,input')) return
-      if (e.key === 'Escape' && (region || lasso)) {
+      if (!active() || D.open || e.isComposing) return
+      if (e.key === 'Escape' && (region || lasso) && !pending()) {
+        e.stopImmediatePropagation()
         select(chosen)
-        $('#pvPins').hidden = false
+        return
       }
+      if (e.target.closest('textarea,input')) return
       if ((pending() || generating()) && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.stopImmediatePropagation()
         e.preventDefault()
@@ -1932,5 +2257,5 @@ const prd = (() => {
     },
     true,
   )
-  return { syncStage, inSystem, intro, active, prepare, page, mount, ask, sync, command, action }
+  return { openDirect: key => {directSpace=key}, currentSpace: () => space, syncStage, inSystem, intro, active, prepare, page, mount, ask, sync, command, action }
 })()
