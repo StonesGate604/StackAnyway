@@ -629,6 +629,7 @@ function history() {
         )
         .join('') || '<p>确认设计、记录验证或手动保存后，可在这里对比和恢复。</p>') +
       sub('本机保留最近 18 条。恢复前会自动保留当前版本。'),
+    'versionPanel',
   )
 }
 function compare(i) {
@@ -651,6 +652,7 @@ function compare(i) {
  <p>将恢复素材、参数和验证记录，保留项目对话。</p>` +
       btn('restore:' + i, '恢复这个版本') +
       btn('history', '返回列表', 'wide'),
+    'versionPanel',
   )
 }
 function projects() {

@@ -234,93 +234,32 @@ function cornerPose(t, role=1) {
     d:d.replace(/\s+/g,' '),fx,fy,
     hat:place(blend(x,phones?-14:-13.8),blend(y,3.4),blend(a,-39),blend(1,phones?1:.92)),
     frames:place(fx,fy,-30*t,blend(1,.84)),
-    lens:blend(0,.93), stroke:blend(2.55,1.96)
   }
 }
-function designerMark() {
-  const rest=cornerPose(0)
-  return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
-    <path class="paperEdge" d="${rest.d}"/>
-    <g class="hatPose" style="transform:${rest.hat}">
-      <path d="M-15-.1 C-16-4.7 -8-9.8 1-9.8 C8-9.8 15-7.6 15-2.5 Q15 1 9.5 1.4 C.5 2.7 -14.1 2.3 -15-.1Z" fill="#18141e"/>
-      <path d="M-14.5-1.9 C-16-5.4 -8.2-10 1-10 C8-10 14.6-8.5 14.6-4.8 Q14.6-1 7.9-.55 C-2.3.3 -13.8.9 -14.5-1.9Z" fill="#594269"/>
-    </g>
-    <g class="framePose" style="transform:${rest.frames}">
-      <g class="gaze">
-        <path d="M-3 0H3 M-13 0h-3 M13 0h3" stroke="#0c0910" stroke-width="2" fill="none"/>
-        <g class="spectacles" fill="#f4b3fa" fill-opacity="0" stroke="#0c0910" stroke-width="2.55">
-          <circle cx="-7.9" r="5.13"/><circle cx="7.9" r="5.13"/>
-        </g>
-      </g>
-    </g>
-  </svg>`
-}
-// Local coordinates are shared by the resting header and its moving edge.
-// The face is centered at (0,0); hats and headphones sit on the outer seam.
+// Reuse the full-size silhouettes for the trim; the chat sheet itself is the body.
+const plainEyes = '<g class="gaze"><g class="edgeEyes"><rect x="-9.3" y="-4.9" width="4.5" height="9.8" rx="2.25"/><rect x="4.8" y="-4.9" width="4.5" height="9.8" rx="2.25"/></g></g>'
 const edgeArt = {
-  2: {
-    // Mirror the monocle so its two contacts exit the left edge of the sheet.
-    trim: '',
-    face: `<g transform="translate(-7 0)">
-        <path d="M-5.7-1.7 H-12 L-16.7-6 M-5.7 1.7 H-12 L-16.7 6" fill="none" stroke="#211b20" stroke-width="2.55"/>
-        <g fill="#ffb190" stroke="#211b20" stroke-width="1.45">
-          <circle cx="-17.4" cy="-6.4" r="2.53"/><circle cx="-17.4" cy="6.4" r="2.53"/>
-        </g>
-        <circle r="8.4" fill="#ffdfcb" stroke="#1c1921" stroke-width="2.25"/>
-        <path class="lensShine" d="M-5.8-1 Q-5.1-4.2-2.6-5.1 M5.6 1.8 L4.9 3.1" stroke="white" stroke-width="1.7" fill="none"/>
-      </g>
-      <g class="gaze"><g class="edgeEyes">
-        <ellipse cx="-7" rx="2.15" ry="4.3"/><ellipse cx="8" rx="2.1" ry="4.4"/>
-      </g></g>
-      <circle cx="2.45" cy="7.7" r="1.8"/>`
-  },
-  3: {
-    trim: `<path d="M-17.5 4 C-16-11 16-11 17.5 4" fill="none" stroke="#211b23" stroke-width="5.9"/>
-      <path d="M-17.5 4 C-16-11 16-11 17.5 4" fill="none" stroke="#ffbd9d" stroke-width="3.25"/>
-      ${[-1,1].map(side=>`<g transform="translate(${side*17.5} 4) rotate(${-side*40})">
-        <rect x="-4.75" y="-7.7" width="9.5" height="15.4" fill="#1d1921" rx="4.1"/>
-        <rect x="-2.75" y="-5.9" width="5.5" height="11.8" rx="2.6" fill="#ff7238"/>
-        <path d="M-.45 -2V2" fill="none" stroke="#fff0db" stroke-width="1.8"/>
-      </g>`).join('')}`,
-    face: `<g class="gaze"><g class="edgeEyes">
-        <rect x="-9.1" y="-3" width="4.5" height="6.4" rx="1.3"/>
-        <rect x="4.6" y="-3" width="4.5" height="6.4" rx="1.3"/>
-        <path d="M-10.4-3.2h7 M3.4-3.2h7" stroke="#1d1921" stroke-width="1.85"/>
-      </g></g>
-      <path d="M-2.7 7.3 Q1 8.3 3.2 5.9" stroke="#1d1921" stroke-width="1.75" fill="none"/>`
-  },
-  4: {
-    trim: `<path d="M-14.5-2.3 C-14-15 14-15 14.5-2.3 Z" fill="#ff963e" stroke="#251c20" stroke-width="1.55"/>
-      <path d="M-4-2.2 L-2.7-11.9 Q-2.6-12.9-1.3-12.9 H1.3 Q2.6-12.9 2.7-11.9 L4-2.2" fill="#ff713b" stroke="#251c20" stroke-width="1.5"/>
-      <path d="M-10-5.1l1.45-2.1 M-7.2-5.1l1.2-1.8" fill="none" stroke="#fff5da" stroke-width="1.3"/>
-      <path d="M-16.3.85v-1.3 Q-16.3-3-13.9-3 H13.9 Q16.3-3 16.3-.45 V.85 Z" stroke="#251c20" stroke-width="1.6" fill="#ffbb65"/>`,
-    face: `<path d="M-10.6-6.1l5.7 1.55 M10.6-6.1L4.9-4.55" fill="none" stroke="#1d1921" stroke-width="1.85"/>
-      <g class="gaze"><g class="edgeEyes">
-        <ellipse cx="-7" cy="1" rx="2.05" ry="3.72"/><ellipse cx="7" cy="1" rx="2.05" ry="3.72"/>
-      </g></g>
-      <path d="M-2.55 7.1 Q0 9.65 2.55 7.1" fill="none" stroke="#1d1921" stroke-width="1.7"/>`
-  },
-  5: {
-    trim: `<path d="M-14 1 Q-14-11.7-2-11.7 Q9-11.7 13-1.5 L12 .8 Z" fill="#36d38b" stroke="#152827" stroke-width="1.6"/>
-      <path d="M-14 .9 Q3-3 13.8-1.2 Q23.8.65 22 4 Q21.2 6 15.9 5 Q4 .3-5 .15 Z" fill="#175c49" stroke="#152827" stroke-width="1.5"/>
-      <path d="M1-.05 Q11-1.3 18.1 1.85" stroke="#82f2ae" stroke-width="1.45" fill="none"/>
-      <path d="M-5.3-8.1l2.4 2.15-2.4 2.2 M-.9-8.1l2.4 2.15-2.4 2.2" fill="none" stroke="#182325" stroke-width="1.8"/>`,
-    face: `<g class="gaze"><g class="edgeEyes">
-        <ellipse cx="-7.15" rx="2.16" ry="4.2"/><ellipse cx="7.15" rx="2.16" ry="4.2"/>
-      </g>
-      <path class="edgeSmile" opacity="0" d="M-10.1 1 Q-7.15-4.2-4.2 1 M4.2 1 Q7.15-4.2 10.1 1" stroke="#182225" stroke-width="2.15" fill="none"/>
-      </g>
-      <path d="M-3.7 5.4 Q0 6.25 3.7 5.4 C3 11.4-3 11.4-3.7 5.4Z" stroke="#182225" stroke-width="1.2"/>
-      <path d="M-2.05 7.75 Q-.5 6.73 2 7.6 Q.1 10.15-2.05 7.75Z" fill="#89f4bd"/>`
-  }
+  1: '<g transform="scale(.37) translate(-55 -32)"><path d="M53 9l-2-5" stroke="#653D80" stroke-width="5"/><path d="M12 27C12 15 32 7 55 7S98 15 98 27C98 33 83 34 55 34S12 33 12 27Z" fill="#653D80"/></g>',
+  2: '',
+  3: '<g transform="scale(.34) translate(-64 -27)" fill="#B94728"><path d="M11 67V51C11 21 38 9 64 9S117 21 117 51V67" fill="none" stroke="#B94728" stroke-width="6"/><rect x="4" y="47" width="19" height="40" rx="9"/><rect x="105" y="47" width="19" height="40" rx="9"/></g>',
+  4: '<g transform="scale(.33) translate(-64 -41)"><path d="M16 39Q18 11 53 11H75Q110 11 112 39Z" fill="#FFA45A"/><rect x="8" y="36" width="112" height="11" rx="5.5" fill="#FFBF73"/><rect x="56" y="7" width="16" height="29" rx="4" fill="#FFBF73"/></g>',
+  5: '<g transform="scale(.33) translate(-64 -40)"><path d="M16 41Q13 10 55 10H74Q107 10 112 35L16 41Z" fill="#18955E"/><path d="M15 41C44 28 95 19 120 29Q129 35 112 40Q99 43 79 41Q47 38 15 44Z" fill="#116C4C"/></g>',
+  6: '<g transform="scale(.35) translate(-64 -33)">'+cast.hair+'</g>'
 }
 function specialistMark(role) {
-  const art=edgeArt[role], rest=cornerPose(0,role)
-  return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" fill="#1d1921" stroke-linecap="round" stroke-linejoin="round">
+  const architecture = cast.index(role) === 2
+  const rest = cornerPose(0,role)
+  const glasses = architecture
+    ? '<g fill="none" stroke="#1C1C24" stroke-width="1.6"><rect x="-13.4" y="-7" width="12.4" height="14" rx="3.4"/><rect x="1" y="-7" width="12.4" height="14" rx="3.4"/><path d="M-18-1h4M-1-1h2M14-1h4"/></g>'
+    : role===2 ? '<g fill="none" stroke="#1C1C24" stroke-width="1.7"><circle cx="7" r="8.3"/><path d="M15.5 0h2.2"/></g>' : ''
+  return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" fill="#1C1C24" stroke-linecap="round" stroke-linejoin="round">
     <path class="paperEdge" d="${rest.d}"/>
-    <g class="hatPose" style="transform:${rest.hat}"><g class="edgeTrim">${art.trim}</g></g>
-    <g class="framePose" style="transform:${rest.frames}">${art.face}</g>
+    <g class="hatPose" style="transform:${rest.hat}"><g class="edgeTrim">${architecture?'':edgeArt[role]}</g></g>
+    <g class="framePose" style="transform:${rest.frames}">${glasses}${plainEyes}</g>
   </svg>`
+}
+function assistantMark() {
+  return '<svg viewBox="0 0 128 128" aria-hidden="true" fill="#1C1C24"><g class="gaze"><g class="eyelids"><rect x="40" y="51" width="11" height="26" rx="5.5"/><rect x="77" y="51" width="11" height="26" rx="5.5"/></g><g class="joy" opacity="0"><path d="M36 66q9-16 18 0M74 66q9-16 18 0" fill="none" stroke="#1C1C24" stroke-linecap="round"/></g></g></svg>'
 }
 // Short, one-shot acknowledgements. Never loop while the user is reading.
 function greetSpecialist(mark,role,working) {
@@ -332,19 +271,14 @@ function greetSpecialist(mark,role,working) {
     part.animate(frames,{duration,delay:lag+(working?0:240),easing:'ease-in-out'})
   }
   if (role===5) {
-    play('.edgeEyes',[{transform:'scaleY(1)'},{transform:'scaleY(.05)',opacity:0,offset:.21},
-      {transform:'scaleY(.05)',opacity:0,offset:.78},{transform:'scaleY(1)'}],590)
-    play('.edgeSmile',[{opacity:0},{opacity:1,offset:.18},{opacity:1,offset:.76},{opacity:0}],500,40)
+    play('.edgeEyes',[{transform:'scaleY(1)'},{transform:'scaleY(.12)',offset:.46},{transform:'scaleY(1)'}],172,130)
     play('.edgeTrim',[{transform:'none'},{transform:'translateY(-1.7px) rotate(-7deg)',offset:.38},
       {transform:'translateY(.4px) rotate(1deg)',offset:.78},{transform:'none'}],530)
     return
   }
   play('.edgeEyes',[{transform:'scaleY(1)'},{transform:'scaleY(.12)',offset:.46},
     {transform:'scaleY(1)'}],172,role===3?200:130)
-  if (role===2) {
-    play('.lensShine',[{opacity:1,transform:'none'},{opacity:.28,transform:'rotate(-14deg)'},
-      {opacity:1,transform:'rotate(39deg)'},{opacity:1,transform:'none'}],515)
-  } else if (role===3) {
+  if (role===3) {
     play('.edgeTrim',[{transform:'none'},{transform:'scale(.93,1.06)',offset:.3},
       {transform:'scale(1.03,.98)',offset:.63},{transform:'none'}],430)
   } else if (role===4) {
@@ -381,8 +315,7 @@ function specialistHandoff(run, rear, head, mark, delay, foldAt) {
   const frames=stops.map(([ms,t])=>({offset:ms/duration,...cornerPose(t*amount,role)}))
   for (const [selector,key,value] of [
     ['.paperEdge','d',f=>'path("'+f.d+'")'],['.hatPose','transform',f=>f.hat],
-    ['.framePose','transform',f=>f.frames],['.spectacles','fillOpacity',f=>f.lens],
-    ['.spectacles','strokeWidth',f=>f.stroke+'px']
+    ['.framePose','transform',f=>f.frames]
   ]) {
     movePart(run,slot.querySelector(selector),frames.map(f=>({
       [key]:value(f),offset:f.offset,easing:'cubic-bezier(.33,0,.24,1)'

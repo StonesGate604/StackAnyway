@@ -167,7 +167,7 @@ function refreshActivity() {
   $('#quickChat').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
 }
 function titleMark(role) {
-  const art = role === 1 && prd.inSystem() ? '' : role === 1 ? designerMark() : edgeArt[role] ? specialistMark(role) : agentMini[role]
+  const art = role ? specialistMark(role) : assistantMark()
   return `<span class="headerMark" data-agent="${role}" aria-hidden="true">${art}</span>`
 }
 function updateStack() {
@@ -187,8 +187,8 @@ function updateStack() {
   // Keep the animated face mounted across intermediate chat renders.
   const newFace = title.firstElementChild?.dataset.agent !== String(r) ||
     title.lastChild?.nodeValue !== label
-  if (newFace || !edgeArt[r]) title.innerHTML = titleMark(r) + (r===1&&prd.inSystem()?'架构':label)
-  if (edgeArt[r]) {
+  if (newFace || !r) title.innerHTML = titleMark(r) + (r===1&&prd.inSystem()?'架构':label)
+  if (r) {
     const mark=title.firstElementChild
     const working=isWorking() || !!roomActivity(activeRoom)
     if (!switchingSheets && (newFace || (working && mark.dataset.working !== 'true')))
@@ -313,7 +313,10 @@ function postTurn(m) {
         updateAssistant(true, { pinned, top: oldTop, reveal: m })
         const finished =
           thread.querySelectorAll('.reply')[messages.indexOf(m) + (thread.querySelector('.seedNote') ? 1 : 0)]
-        if (finished) finished.classList.add('justDone')
+        if (finished) {
+          finished.classList.add('justDone')
+          cast.acknowledge(finished.querySelector('.portraitBox'))
+        }
       } else {
         if (room?.messages.includes(m) && !(handoff?.f.id === m.planId && m.planId && behind === key)) {
           room.unread = true

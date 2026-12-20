@@ -1,0 +1,113 @@
+/* Stage colors refer to a workspace. Yellow is a tool shared across stages. */
+body {
+  --version-fill: #ffcc40;
+  --version-ink: #795509;
+}
+body[data-theme='dark'] {
+  --version-fill: #e7bb56;
+  --version-ink: #e6c372;
+}
+header #versionHub {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  gap: 6px;
+  border-radius: 16px;
+  background: var(--version-fill);
+  color: #211b0e;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color .15s;
+}
+header #versionHub:hover,
+#modal.versionPanel .main:hover {
+  background: color-mix(in srgb, var(--version-fill) 86%, white);
+}
+header #versionHub:active {
+  background: color-mix(in srgb, var(--version-fill) 90%, black);
+}
+header #versionHub:focus-visible {
+  outline: 2px solid var(--version-ink);
+  outline-offset: 3px;
+}
+#assistant #stepInfo svg, #modal.versionPanel .entry > svg:first-child {
+  color: var(--version-ink);
+}
+#modal.versionPanel {
+  --accent: var(--version-fill);
+  --accent-ink: var(--version-ink);
+  --fog: color-mix(in srgb, var(--version-fill) 12%, transparent);
+}
+#modal.versionPanel button.main {
+  background: var(--version-fill);
+  color: #211b0e;
+}
+#modal.versionPanel .changed {
+  color: var(--version-ink);
+  background: var(--fog);
+}
+@media (min-width:761px) and (max-width:900px), (max-width:500px) {
+  header #versionHub { width:32px; padding:0 }
+  #versionHub span { display:none }
+}
+
+/* Dark desktop. Keep the original light swatches and the artwork independent. */
+body[data-theme='dark']:where(:not([data-palette]),[data-palette='D']) {
+  --canvas-color: #dededc;
+  --design-color: #c969d6;
+  --architecture-color: #eb6774;
+  --engineering-color: #ee835a;
+  --delivery-color: #50c382;
+  --software-color: #84acf0;
+  --on-accent: #101114;
+  --phase-bg: color-mix(in srgb, var(--accent) 1.5%, #19191c);
+  --phase-surface: color-mix(in srgb, var(--accent) 3%, #242428);
+  --phase-border: color-mix(in srgb, var(--accent) 12%, #38383d);
+  --phase-tool: color-mix(in srgb, var(--accent) 8%, #26262a);
+  --accent-ink: color-mix(in srgb, var(--accent) 59%, #f2f2f4);
+  & header { background: #17171a }
+  &.vxArchitecture[data-phase='design'] { --accent: var(--architecture-color) }
+  & #phases [data-c='pd-system'] { --tab-hue: var(--architecture-color) }
+  & #phases button:not(:disabled) .phaseMark { fill: #0c0c0f }
+  & #phases button[data-state='available']:not(:hover,:focus-visible) .phaseMark rect {
+    fill: color-mix(in srgb, var(--tab-hue) 84%, #222226) !important;
+  }
+  & #phases button:disabled:not(.agentRunning,.replayWorking) .phaseMark {
+    color: #a09fa6;
+    & rect { fill: color-mix(in srgb,var(--tab-hue) 5%, #222226) }
+  }
+  & #engineeringNav [data-c='tab:0'] { --tab-hue:#e6bcae }
+  & #engineeringNav [data-c='tab:1'] { --tab-hue:#e6a58d }
+  & #engineeringNav [data-c='tab:2'] { --tab-hue:#e89677 }
+  & #engineeringNav [data-c='tab:4'] { --tab-hue:var(--software-color) }
+  & #engineeringNav button:not(.here,:hover,:focus-visible) .workMark > rect {
+    fill:color-mix(in srgb,var(--tab-hue) 83%, #242426)
+  }
+  & #engineeringNav .workMark {fill:#111215}
+  & #engineeringNav .workMark > g {stroke:#111215}
+  & #assistant.hasStack #chatCard { background: #232326 }
+  & #assistant .assistantHead {
+    background: color-mix(in srgb, var(--sheet-color,var(--accent)) 65%, #837f89);
+  }
+  &.vxArchitecture #assistant #chatCard .assistantHead:has(.headerMark[data-agent='1']) {background:#d7747f}
+  & #assistant .assistantHead:has(.headerMark[data-agent='0']) { background: var(--canvas-color) }
+  & #assistant .assistantHead:has(.headerMark[data-agent='6']) { background: var(--software-color) }
+  & #assistant #agentBack:not([hidden]) {
+    --resting: color-mix(in srgb,var(--rear-color) 46%, #6c6b74);
+  }
+  & #workspace .param, & #workspace .bench .block.focus {
+    background: color-mix(in srgb, var(--engineering-color) 82%, #9f796a)
+  }
+  & #workspace .shipment .bigstamp {
+    background: color-mix(in srgb, var(--delivery-color) 80%, #809488)
+  }
+  & #next:not(:disabled), & #quickNext:not(:disabled) { color:var(--on-accent) }
+  @media (prefers-contrast: more) {
+    & #phases button[data-state='available'] .phaseMark rect {
+      fill:color-mix(in srgb, var(--tab-hue) 78%, white) !important
+    }
+    & #phases button:disabled:not(.agentRunning,.replayWorking) .phaseMark {color:#cccbd0}
+    & #assistant .assistantHead {color:#050507}
+  }
+}

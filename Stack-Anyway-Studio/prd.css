@@ -839,40 +839,6 @@ body[data-theme='light'] .pvRoot {
   }
 }
 
-.vxArchitecture .headerMark[data-agent='1'] {
-  position: relative;
-  width: 25px;
-  height: 19px;
-  flex: none;
-}
-.vxArchitecture .headerMark[data-agent='1'] > * {
-  display: none;
-}
-.vxArchitecture .headerMark[data-agent='1']:before {
-  content: '';
-  position: absolute;
-  width: 24px;
-  height: 10px;
-  top: -15px;
-  left: -6px;
-  transform: rotate(-19deg);
-  border-radius: 20px 20px 0 0;
-  border: 1.5px solid #211b26;
-  background: linear-gradient(90deg, #ff8894 42%, #fff5 42% 55%, #ff8894 55%);
-  box-shadow: 0 3px #222;
-}
-.vxArchitecture .headerMark[data-agent='1']:after {
-  content: '';
-  position: absolute;
-  width: 24px;
-  height: 12px;
-  top: 4px;
-  left: 0;
-  border-radius: 5px;
-  background:
-    radial-gradient(1.5px 3px at 28% 50%, white 85%, transparent),
-    radial-gradient(1.5px 3px at 72% 50%, white 85%, transparent), #24202a;
-}
 .pvRoot .pvTag {
   border-radius: 0;
 }
