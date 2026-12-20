@@ -35,7 +35,7 @@ function relayLabel(f) {
 const relayTitles = {
   desktop: '桌面软件',
   design: '设计',
-  signal: '信号图',
+  signal: '信号监视器',
   hardware: '硬件',
   firmware: '固件',
   structure: '结构',

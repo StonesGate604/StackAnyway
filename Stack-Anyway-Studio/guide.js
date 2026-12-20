@@ -1,9 +1,32 @@
 // Offline storyboard. Only lightweight node IDs are stored with the project.
 const guide = (() => {
  const chapters=['最初的困扰','找到关键时刻','三种可能','一起找参考','只借眼神','给想法命名','还要一个工作台吗？','让软硬件分工','两项任务同时完成','设备断开时','核对我的理解','交给设计师']
- const actions=['发送想法','明确需求','梳理使用场景','聚焦完成提醒','探索其他办法','贴入场景图','找安装参考','找眼神参考','圈选两张脸','纠正参考意图','对照外观草案','命名 RoboCam','放入工作台草案','保留轻量方案','区分两项任务','推演连续完成','分开状态和动作','保留排队规则','试试断开连接','整理当前构思','确认参考范围','保存第一版','确认并进入设计']
+ const actions=['发送想法','明确需求','梳理使用场景','聚焦完成提醒','探索其他办法','贴入场景图','找安装参考','找眼神参考','圈选两张脸','纠正参考意图','对照外观草案','命名 RoboCam','放入工作台草案','保留轻量方案','区分两项任务','推演连续完成','分开状态和动作','保留排队规则','试试断开连接','整理当前构思','确认参考范围','保存第一版']
  const active=()=>stage==='canvas'&&S.guideStep!=null&&!projectReach
+ const onWelcome=()=>stage==='canvas'&&S.blankStart&&!library[pid]&&!S.nodes.length&&!messages.length&&!projectReach
  const bar=$('#guideBar')
+ const player=$('#demoPlayer')
+ const grip=player.querySelector('.demoGrip')
+ let drag=null
+ function positionPlayer(x,y){
+   const left=Math.max(6,Math.min(innerWidth-player.offsetWidth-6,x))
+   const top=Math.max(6,Math.min(innerHeight-player.offsetHeight-6,y))
+   Object.assign(player.style,{left:left+'px',top:top+'px',bottom:'auto'})
+ }
+ grip.addEventListener('pointerdown',e=>{
+   if(e.button!==0||drag)return
+   const rect=player.getBoundingClientRect()
+   drag={id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top}
+   grip.setPointerCapture(e.pointerId)
+ })
+ grip.addEventListener('pointermove',e=>{
+   if(drag?.id===e.pointerId)positionPlayer(e.clientX-drag.x,e.clientY-drag.y)
+ })
+ grip.addEventListener('lostpointercapture',()=>{drag=null})
+ function fitPlayer(){
+   if(!player.hidden&&player.style.top)positionPlayer(player.offsetLeft,player.offsetTop)
+ }
+ window.addEventListener('resize',fitPlayer)
  const imgKey=i=>'V'+String(i).padStart(2,'0')
  const mood=Array.from({length:24},(_,i)=>imgKey(i+1))
  const boardViews=[
@@ -241,15 +264,22 @@ const guide = (() => {
    frame(journeyBoard.targets(key))
    ideaGroups.reveal(old,'sheet')
  }
+ function syncPlay(){
+   if(player.hidden)return
+   const b=$('#guidePlay')
+   b.setAttribute('aria-pressed',String(playing))
+   b.title=playing?'暂停演示':step()>=guideTurns.length?'重新演示':onWelcome()?'播放演示':'自动演示'
+   b.setAttribute('aria-label',b.title)
+ }
  function pauseDemo(){
    playing=false;clearTimeout(timer)
-   const b=$('#guidePlay')
-   if(b){b.innerHTML=I('Play',15);b.title='自动演示';b.setAttribute('aria-label',b.title)}
+   syncPlay()
  }
  function resetUI(){
    pauseDemo();clearTimeout(trialTimer);camera?.cancel()
    if(chosenDraft===promptBox.value)promptBox.value=''
    chosenDraft=''
+   player.hidden=true
    bar.hidden=true;bar.dataset.key=''
    $('#guideWelcome')?.remove()
  }
@@ -260,13 +290,22 @@ const guide = (() => {
    if(S.journeyView)frame(journeyBoard.targets(S.journeyView),false)
    else focus(step(),false)
  }
- function action(){
-   const label=inspiration.pending(S)?'找转动参考':step()===8&&S.inspiration&&inspiration.eyeIds(S).length!==2?'确认参考':actions[step()]
-   return [isWorking()?'':'guideNext',isWorking()?'小栈正在整理…':label]
+ function syncPlayer(t,wait){
+   player.classList.toggle('demoStart',t===0&&!playing)
+   player.hidden=false
+   fitPlayer()
+   syncPlay()
+   const done=t>=guideTurns.length
+   const label=inspiration.pending(S)?'找转动参考':t===8&&S.inspiration&&inspiration.eyeIds(S).length!==2?'确认参考':actions[t]
+   const next=$('#guideNext')
+   next.disabled=done||wait
+   next.title=wait?'小栈正在整理…':done?'构思演示已结束，可点击「进入设计」':'演示下一步 · '+label
  }
  function sync(){
    if(!active()){
      if(!bar.hidden)resetUI()
+     if(onWelcome())syncPlayer(0,false)
+     else player.hidden=true
      return
    }
    const t=step(),wait=isWorking(),draft=inspiration.draft(S)
@@ -274,14 +313,15 @@ const guide = (() => {
    if(bar.dataset.key===key&&!bar.hidden&&$('#guideTools'))return
    bar.hidden=false;bar.dataset.key=key
    const c=S.guideJump||chapter()
-   bar.innerHTML='<button data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+chapters[c-1]+'</span>'+I('ChevronDown',14)+'</button><button data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button><button data-c="guidePlay" id="guidePlay" aria-label="'+(playing?'暂停演示':'自动演示')+'" title="'+(playing?'暂停演示':'自动演示')+'">'+I(playing?'Pause':'Play',15)+'</button>'
+   bar.innerHTML='<button data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+chapters[c-1]+'</span>'+I('ChevronDown',14)+'</button><button data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button>'
    if(t>=3){
      const map=S.journeyView
      bar.insertAdjacentHTML('beforeend','<button class="mapOpen" data-c="guideMap:'+(map?'back':'compare')+'">'+I(map?'ArrowLeft':'Layers',15)+(map?'返回构思':'展开旅程图')+'</button>'+(map?journeyBoard.nav():''))
      if(map)journeyBoard.select(map)
    }
+   syncPlayer(t,wait)
    if(t===0&&!S.nodes.length&&!$('#guideWelcome')){
-     B.insertAdjacentHTML('beforeend','<div id="guideWelcome"><div class="guideDots"><i></i><i></i><i></i></div><h2>先说说你的想法</h2><p>发送右侧的第一句话，看小栈把对话整理到画布上。</p><button class="island" data-c="guidePlay">'+I('Play',15)+' 自动演示</button></div>')
+     B.insertAdjacentHTML('beforeend','<div id="guideWelcome"><div class="guideDots"><i></i><i></i><i></i></div><h2>先说说你的想法</h2><p>发送第一句话，看小栈把对话整理到画布上。</p></div>')
    }
    if(t||S.nodes.length)$('#guideWelcome')?.remove()
    const isSample=!promptBox.value||promptBox.value===chosenDraft
@@ -334,24 +374,10 @@ const guide = (() => {
    if(!active()||isWorking()||approvalCue)return
    const intermediate=inspiration.pending(S)
    const t=step()+(intermediate?0:1)
-   if(t>guideTurns.length){
-     pauseDemo()
-     if(!hasIdea())return notify('请先添加构思内容')
-     const before=pid
-     return playApprovalCue(()=>{
-       if(pid!==before||!active())return
-       journeyBoard.fold(S)
-       resetUI()
-       sel=[];hist=[];future=[]
-       S.handoff='design'
-       projectReach=Math.max(projectReach,1)
-       go('design')
-     })
-   }
-   if(promptBox.value.trim()&&promptBox.value.trim()!==inspiration.draft(S)){
-     pauseDemo();return $('#bar').requestSubmit()
-   }
-   promptBox.value='';chosenDraft=''
+   if(t>guideTurns.length)return pauseDemo()
+   // A scripted turn must never submit a personal draft.
+   if(promptBox.value.trim()===inspiration.draft(S))promptBox.value=''
+   chosenDraft=''
    if(D.open)closePanel()
    hideMenus();sel=[];selectedLink=-1;mode='select'
    const old=ideaGroups.positions()
@@ -420,6 +446,8 @@ const guide = (() => {
  }
  function command(cmd){
    if(!cmd.startsWith('guide'))return false
+   // Launch in the same independent example as the central RoboCam entry.
+   if((cmd==='guidePlay'||cmd==='guideNext')&&onWelcome())loadExample()
    if(!active())return true
    const [key,id]=cmd.split(':')
    if(key!=='guidePlay')pauseDemo()
@@ -450,9 +478,9 @@ const guide = (() => {
    }
    return true
  }
- document.addEventListener('pointerdown',e=>{if(playing&&!e.target.closest('[data-c="guidePlay"]'))pauseDemo()},true)
+ document.addEventListener('pointerdown',e=>{if(playing&&!player.contains(e.target))pauseDemo()},true)
  promptBox.addEventListener('input',pauseDemo)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseDemo()})
- return {chapters,jump,active,project,action,command,next,draw,decorate,density,opened,prompt,resetUI,sync}
+ return {chapters,jump,active,project,pauseDemo,command,draw,decorate,density,opened,prompt,resetUI,sync}
 })()
 

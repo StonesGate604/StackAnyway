@@ -1,13 +1,36 @@
 /* The guide sits over the existing board. Each image and note remains a native canvas object. */
 #guideBar:not([hidden]){position:absolute;z-index:15;right:16px;top:14px;background:var(--surface);display:flex;gap:3px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:4px 5px;box-shadow:var(--lift);color:var(--ink)}
 #guideBar button{display:flex;align-items:center;height:31px;border-radius:9px;padding:0 8px;gap:9px;font-size:13px}
-#guideBar button:hover,#guideWelcome button:hover{background:color-mix(in srgb,var(--ink) 10%,var(--surface))}
+#guideBar button:hover{background:color-mix(in srgb,var(--ink) 10%,var(--surface))}
 #guideBar strong{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--secondary);font-variant-numeric:tabular-nums}
-#guideBar #guidePlay{background:var(--canvas-color);color:#191a1b;box-shadow:inset 0 0 0 1px #14151820}
+/* Presentation controls live outside the canvas and the project UI. */
+#demoPlayer:not([hidden]){
+  position:fixed;z-index:45;left:20px;bottom:90px;display:flex;align-items:center;
+  padding:6px 7px 6px 3px;gap:3px;border-radius:32px;background:#202126;
+  border:1px solid #ffffff30;box-shadow:0 5px 18px #10121c26,0 1px 4px #10121c1a;
+  color:white;user-select:none;touch-action:none;
+}
+#demoPlayer .demoGrip{width:23px;height:36px;cursor:grab;display:grid;place-items:center}
+#demoPlayer .demoGrip:active{cursor:grabbing}
+#demoPlayer .demoGrip::before{content:"";width:10px;height:15px;background:radial-gradient(circle,#fff8 1px,transparent 1.3px) 0 0/5px 5px}
+#demoPlayer button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;color:white;background:transparent}
+#demoPlayer button svg{pointer-events:none;fill:currentColor;stroke:none}
+#demoPlayer #guidePlay{background:#fff;color:#1c1d22}
+#demoPlayer #guidePlay span{display:none}
+#demoPlayer.demoStart #guidePlay{display:flex;gap:6px;width:auto;padding:0 14px 0 10px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap}
+#demoPlayer.demoStart #guidePlay span{display:inline}
+#demoPlayer #guidePlay:hover{background:#e9e9ed}
+#demoPlayer #guideNext:enabled:hover{background:#ffffff20}
+#demoPlayer button:disabled{opacity:.38;cursor:default}
+#demoPlayer button:focus-visible{outline:2px solid #83baff;outline-offset:2px}
+#guidePlay[aria-pressed="true"] .playMark,#guidePlay:not([aria-pressed="true"]) .pauseMark{display:none}
+@media(max-width:900px){
+  #demoPlayer:not([hidden]){left:12px;bottom:136px}
+  body:not(.chatHidden) #demoPlayer:not([hidden]){bottom:min(292px,47vh)}
+}
 #guideWelcome{position:absolute;inset:15% 0;display:grid;align-content:center;justify-items:center;text-align:center;pointer-events:none;color:var(--ink)}
 #guideWelcome h2{font-size:26px;letter-spacing:-.8px;margin:23px 0 10px}
 #guideWelcome p{font-size:14px;color:var(--secondary);margin:0 auto 22px;line-height:1.7;max-width:90%}
-#board #guideWelcome button{position:relative;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:25px;font-size:13px}
 .guideDots{display:flex;gap:4px;align-items:center}
 .guideDots i{width:58px;height:62px;background:#a2cdff;transform:rotate(-14deg) translateY(6px);border-radius:7px;box-shadow:0 4px 8px #0001}
 .guideDots i+i{margin-left:-18px;transform:rotate(7deg);background:#ffdc75}

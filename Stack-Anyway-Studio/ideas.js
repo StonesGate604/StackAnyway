@@ -197,6 +197,7 @@ function updateAssistant(force = false, view = null) {
   promptBox.disabled=false
   if(!prd.active()||current!==1)$('#bar .pvRef')?.remove()
   prd.sync()
+  rcLab.syncCad()
   composer()
 }
 function newChat() {

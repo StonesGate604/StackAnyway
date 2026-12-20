@@ -1,0 +1,591 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { gunzipSync } from 'three/addons/libs/fflate.module.js'
+
+// Archive coordinates are in cm with Z up. Keep occurrence transforms intact.
+// The browser only changes the viewing transform and temporary exploded offsets.
+const palette = {
+  green: 0x8bdf61,
+  black: 0x262831,
+  inside: 0x464a55,
+  servo: 0x635e5b,
+  monitor: 0x505660,
+  pcb: 0x2d7966,
+  led: 0xf8ebd2,
+  silver: 0xa5acb3,
+  gold: 0xd9aa49,
+  glass: 0x162236,
+}
+const move = [
+  [0, 0, 0],
+  [-1, -11, 0],
+  [0, 8, 0],
+  [0, 1, 0],
+  [0, 0, -3],
+  [0, 1, -6],
+  [0, 0, 4],
+  [0, -5, 1],
+  [8, 3, -5],
+  [0, 3, 3.5],
+  [-5, 0, -8],
+  [0, 6, 2],
+  [0, 0, 0],
+  [0, 10, 0],
+  [0, -2.6, 3],
+]
+const transform = (values) => new T.Matrix4().set(...values, 0, 0, 0, 1)
+// Flat drafting colours. Face tones are tied to the assembly axes,
+// never to a lamp, the camera or a reflection map.
+function faceTones(geo, pose) {
+  const normal = geo.getAttribute('normal'),
+    v = new T.Vector3()
+  const tones = new Float32Array(normal.count * 3)
+  for (let i = 0; i < normal.count; i++) {
+    v.fromBufferAttribute(normal, i).transformDirection(pose)
+    const tone = v.z > 0.68 ? 1 : v.z < -0.68 ? 0.53 : Math.abs(v.x) > 0.72 ? 0.66 : 0.87
+    tones.fill(tone, 3 * i, 3 * i + 3)
+  }
+  geo.setAttribute('color', new T.BufferAttribute(tones, 3))
+}
+// r11 is the Fusion v20 faceplate. Move only the concentric bore and
+// countersink rings, never the border of the faceplate or the entire mesh.
+function aperture(mesh, delta) {
+  const geo = mesh.geometry,
+    pos = geo.attributes.position
+  if (!mesh.userData.source) mesh.userData.source = pos.array.slice()
+  const inv = mesh.matrix.clone().invert(),
+    v = new T.Vector3()
+  pos.array.set(mesh.userData.source)
+  for (let i = 0; i < pos.count && delta; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix)
+    const dx = v.x - 0.2929,
+      dz = v.z - 2.666,
+      radius = Math.hypot(dx, dz)
+    if (radius > 0.56 || radius < 0.31) continue
+    v.x += ((dx / radius) * delta) / 20
+    v.z += ((dz / radius) * delta) / 20
+    v.applyMatrix4(inv)
+    pos.setXYZ(i, v.x, v.y, v.z)
+  }
+  pos.needsUpdate = true
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+  const lines = mesh.children[0]
+  lines.geometry.dispose()
+  lines.geometry = new T.EdgesGeometry(geo, 25)
+}
+// Lasso and the orbit controls share the same camera. Discard strokes on
+// view changes instead of projecting a stale screen path onto a different part.
+function cadLasso(host, u, canvas, hit, draw, done) {
+  const svg = host.querySelector('.elInk'),
+    path = svg.querySelector('path')
+  let stroke = [],
+    pointer = null
+  const point = (e) => {
+    const box = svg.getBoundingClientRect()
+    const p = [e.clientX - box.left, e.clientY - box.top],
+      last = stroke.at(-1)
+    if (!last || Math.hypot(last[0] - p[0], last[1] - p[1]) >= 2) stroke.push(p)
+    path.setAttribute('d', 'M' + stroke.join('L'))
+  }
+  function clear() {
+    pointer = null
+    stroke = []
+    path.removeAttribute('d')
+  }
+  svg.onpointerdown = (e) => {
+    if (!u.drawing || pointer !== null || e.button !== 0) return
+    clear()
+    svg.setPointerCapture((pointer = e.pointerId))
+    point(e)
+  }
+  svg.onpointermove = (e) => {
+    if (e.pointerId === pointer) point(e)
+  }
+  svg.onpointercancel = svg.onlostpointercapture = (e) => {
+    if (e.pointerId === pointer) clear()
+  }
+  svg.onpointerup = (e) => {
+    if (pointer !== e.pointerId || !u.drawing) return
+    point(e)
+    pointer = null
+    const w = svg.clientWidth,
+      h = svg.clientHeight
+    const xs = stroke.map((p) => p[0]),
+      ys = stroke.map((p) => p[1])
+    const x = Math.min(...xs),
+      y = Math.min(...ys),
+      dx = Math.max(...xs) - x,
+      dy = Math.max(...ys) - y
+    const fail = (msg) => {
+      clear()
+      notify(msg)
+    }
+    if (stroke.length < 4 || dx < 10 || dy < 10) return fail('请拖动鼠标，圈出稍大一点的区域')
+    path.setAttribute('d', 'M' + stroke.join('L') + 'Z')
+    const scores = new Map()
+    for (let i = -5; i <= 5; i++)
+      for (let j = -5; j <= 5; j++) {
+        const px = x + dx * (0.5 + i / 11),
+          py = y + dy * (0.5 + j / 11)
+        if (px < 0 || py < 0 || px > w || py > h || !path.isPointInFill(new DOMPoint(px, py))) continue
+        const touch = hit(px, py)
+        if (!touch) continue
+        const id = touch.object.userData.id,
+          dist = i * i + j * j
+        const info = scores.get(id) || { id, score: 0, dist: Infinity }
+        info.score += 1 / (1 + dist * 0.22)
+        const local = touch.object.parent.worldToLocal(touch.point.clone())
+        if (id === 1 && Math.hypot(local.x - 0.2929, local.z - 2.666) < 0.62) info.bore = true
+        if (dist < info.dist) {
+          info.dist = dist
+          info.occurrence = touch.object.userData.occurrence
+          info.xyz = local.toArray().map((v) => Math.round(v * 100) / 10)
+        }
+        scores.set(id, info)
+      }
+    if (!scores.size) return fail('没有圈到可见零件，请在模型上重新圈选')
+    const hits = [...scores.values()].sort((a, b) => b.score - a.score)
+    const thumb = document.createElement('canvas')
+    thumb.width = 252
+    thumb.height = 168
+    const ctx = thumb.getContext('2d'),
+      scale = Math.min(194 / dx, 126 / dy)
+    ctx.fillStyle = getComputedStyle(host).getPropertyValue('--rail')
+    ctx.fillRect(0, 0, 252, 168)
+    ctx.translate(126, 84)
+    ctx.scale(scale, scale)
+    ctx.translate(-x - dx / 2, -y - dy / 2)
+    draw()
+    ctx.drawImage(canvas, 0, 0, w, h)
+    const outline = new Path2D(path.getAttribute('d'))
+    ctx.fillStyle = '#ff743521'
+    ctx.fill(outline)
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#fff'
+    ctx.lineWidth = 5 / scale
+    ctx.stroke(outline)
+    ctx.strokeStyle = '#fa5c19'
+    ctx.lineWidth = 3 / scale
+    ctx.stroke(outline)
+    const region = {
+      hits,
+      pic: thumb.toDataURL('image/webp', 0.86),
+      stroke,
+      diameter: Math.max(dx, dy),
+      w,
+      h,
+      x: x + dx / 2,
+      y,
+      y2: y + dy,
+    }
+    stroke = []
+    done(region)
+  }
+  return () => {
+    const r = u.region
+    svg.classList.toggle('draw', !!u.drawing)
+    svg.classList.toggle('marked', !!r)
+    if (!r) {
+      clear()
+      return
+    }
+    // Keep registration through side panel resizes and changes in window aspect.
+    const w = svg.clientWidth,
+      h = svg.clientHeight
+    const s = Math.min(w / r.tw, h / r.th) / Math.min(r.w / r.tw, r.h / r.th)
+    const map = ([x, y]) => [(x - r.w / 2) * s + w / 2, (y - r.h / 2) * s + h / 2]
+    path.setAttribute('d', 'M' + r.stroke.map(map).join('L') + 'Z')
+    const tag = host.querySelector('.elMark')
+    const [cx, cy] = map([r.x, r.y]),
+      bottom = map([0, r.y2])[1]
+    tag.style.left = Math.max(94, Math.min(w - 94, cx)) + 'px'
+    tag.style.top = Math.max(5, Math.min(h - 56, cy >= 50 ? cy - 46 : bottom + 10)) + 'px'
+  }
+}
+function loadAssembly(data) {
+  const bytes = gunzipSync(Uint8Array.from(atob(data.mesh), (c) => c.charCodeAt(0)))
+  const geometries = new Map(),
+    materials = new Map()
+  const root = new T.Group()
+  root.rotation.x = -Math.PI / 2
+  const groups = move.map((_, i) => {
+    const g = new T.Group()
+    g.userData.id = i
+    root.add(g)
+    return g
+  })
+  let occurrence = 0
+  function material(key) {
+    if (!materials.has(key))
+      materials.set(
+        key,
+        new T.MeshBasicMaterial({
+          color: palette[key],
+          vertexColors: true,
+          side: T.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+        }),
+      )
+    return materials.get(key)
+  }
+  function place(id, geo, t, key) {
+    let mat
+    if (Array.isArray(key)) {
+      let offset = 0
+      mat = key.map(([color, len], index) => {
+        geo.addGroup(offset, len, index)
+        offset += len
+        return material(color)
+      })
+    } else mat = material(key)
+    const part = new T.Mesh(geo, mat)
+    part.matrixAutoUpdate = false
+    part.matrix.copy(transform(t))
+    if (!geo.attributes.color) faceTones(geo, part.matrix)
+    part.userData = { id, occurrence: occurrence++, base: part.material }
+    groups[id].add(part)
+  }
+  for (const [id, key, pose, mat] of data.instances) {
+    if (!geometries.has(key)) {
+      const [offset, n, k] = data.models[key],
+        g = new T.BufferGeometry(),
+        a = bytes.byteOffset + offset
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(bytes.buffer, a, 3 * n), 3))
+      g.setAttribute(
+        'normal',
+        new T.BufferAttribute(new Int16Array(bytes.buffer, a + 12 * n, 3 * n), 3, true),
+      )
+      const indices =
+        n < 65536
+          ? new Uint16Array(bytes.buffer, a + 18 * n, k)
+          : new Uint32Array(bytes.buffer, a + Math.ceil((18 * n) / 4) * 4, k)
+      g.setIndex(new T.BufferAttribute(indices, 1))
+      geometries.set(key, g)
+    }
+    place(id, geometries.get(key), pose, mat)
+  }
+  // The OV5693 file contains eight planar/cylindrical solids with no cached triangles.
+  // Tessellate the extracted ASM contours, through holes and axial extents.
+  for (const [outer, holes, z0, z1, key] of data.camera) {
+    const path = (points) => points.map(([x, y]) => new T.Vector2(x, y))
+    const shape = new T.Shape(path(outer))
+    shape.holes = holes.map((p) => new T.Path(path(p)))
+    const geo = new T.ExtrudeGeometry(shape, { depth: z1 - z0, bevelEnabled: false })
+    geo.translate(0, 0, z0)
+    geometries.set(geo.uuid, geo)
+    place(14, geo, data.cameraPose, key)
+  }
+  const selected = new T.MeshBasicMaterial({
+    color: 0xff905b,
+    vertexColors: true,
+    side: T.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  })
+  const outline = new T.ShaderMaterial({
+    side: T.BackSide,
+    uniforms: { screen: { value: new T.Vector2() } },
+    vertexShader: `
+      uniform vec2 screen;
+      void main(){
+        vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        vec2 n=(normalMatrix*normal).xy;
+        p.xy+=n*1.8/screen;
+        p.z+=0.000055;
+        gl_Position=p;
+      }`,
+    fragmentShader: `void main(){gl_FragColor=vec4(.11,.13,.16,1.);}`,
+  })
+  const silverLine = new T.LineBasicMaterial({ color: 0x8f939d, transparent: true, opacity: 0.68 })
+  const edges = new T.LineBasicMaterial({ color: 0x181c24, transparent: true, opacity: 0.78 })
+  for (const group of groups.slice(1, 7))
+    for (const m of group.children) {
+      m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 25), group === groups[1] ? silverLine : edges))
+      const hull = new T.Mesh(m.geometry, outline)
+      m.add(hull)
+    }
+  function destroy() {
+    for (const g of geometries.values()) g.dispose()
+    for (const mat of materials.values()) mat.dispose()
+    selected.dispose()
+    for (const group of groups) for (const m of group.children) m.children[0]?.geometry.dispose()
+    edges.dispose()
+    outline.dispose()
+    silverLine.dispose()
+  }
+  return { root, groups, selected, destroy, outline }
+}
+window.mountEngineeringCad = (host, u, select, mark, edits) => {
+  let renderer
+  try {
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+  } catch {
+    host.innerHTML = '<p>请在支持 WebGL 2 的浏览器中查看 Fusion 装配。</p>'
+    const slider = document.getElementById('elSpread')
+    slider.disabled = true
+    const off = () => {}
+    off.refresh = () => {}
+    return off
+  }
+  const { root, groups, selected, destroy, outline } = loadAssembly(rcFusionArchive)
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-9, 9, 9, -9, 0.01, 600)
+  scene.add(root)
+  const canvas = renderer.domElement
+  host.append(canvas)
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+  const controls = new OrbitControls(camera, canvas)
+  controls.enablePan = false
+  controls.minZoom = 0.45
+  controls.maxZoom = 10
+  const slider = document.getElementById('elSpread')
+  function draw() {
+    outline.uniforms.screen.value.set(host.clientWidth, host.clientHeight)
+    renderer.render(scene, camera)
+  }
+  // The CAD camera is orthographic. Move its orbit pivot as well as zoom,
+  // keeping the original edit and the proposal in exactly the same frame.
+  let flight = 0,
+    mounted = false,
+    review = u.review
+  const orientation = () => camera.position.clone().sub(controls.target).normalize()
+  function pose() {
+    return {
+      target: controls.target.clone(),
+      rotation: camera.quaternion.clone(),
+      zoom: camera.zoom,
+      ox: (camera.left + camera.right) / 2,
+      oy: (camera.top + camera.bottom) / 2,
+      radius: (camera.top - camera.bottom) / 2,
+    }
+  }
+  function glide(from) {
+    const to = pose()
+    const start = performance.now(),
+      duration = review ? 720 : 490
+    controls.enabled = false
+    slider.disabled = true
+    function moveCamera(now) {
+      const t = T.MathUtils.clamp((now - start) / duration, 0, 1)
+      const f = t * t * (3 - 2 * t)
+      // Interpolate magnification logarithmically, then compensate the pan
+      // so the selected point travels smoothly even for a very small hole.
+      const radius = T.MathUtils.lerp(from.radius, to.radius, f)
+      const a = from.zoom / from.radius,
+        b = to.zoom / to.radius
+      const mag = a * Math.pow(b / a, f)
+      const pan = Math.abs(b - a) < 1e-6 ? f : (1 - a / mag) / (1 - a / b)
+      const x = T.MathUtils.lerp(from.ox, to.ox, pan),
+        y = T.MathUtils.lerp(from.oy, to.oy, pan)
+      const span = (radius * host.clientWidth) / Math.max(1, host.clientHeight)
+      controls.target.lerpVectors(from.target, to.target, pan)
+      camera.quaternion.slerpQuaternions(from.rotation, to.rotation, f)
+      camera.position.set(0, 0, 160).applyQuaternion(camera.quaternion).add(controls.target)
+      Object.assign(camera, {
+        zoom: mag * radius,
+        left: x - span,
+        right: x + span,
+        top: y + radius,
+        bottom: y - radius,
+      })
+      camera.updateProjectionMatrix()
+      if (t === 1) {
+        flight = 0
+        controls.enabled = true
+        slider.disabled = !!u.isolated
+        controls.update()
+      } else flight = requestAnimationFrame(moveCamera)
+      draw()
+    }
+    moveCamera(start)
+  }
+  function placeParts(change) {
+    groups.forEach((g, i) => {
+      g.position.fromArray(move[i]).multiplyScalar(u.isolated ? 0 : u.explode * 0.01)
+      if (change[i]) g.position.addScaledVector(new T.Vector3(...change[i]), 0.1)
+    })
+    root.updateMatrixWorld(true)
+  }
+  let footprint
+  function fit(animate = false) {
+    const from = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches ? pose() : null
+    if (flight) {
+      cancelAnimationFrame(flight)
+      flight = 0
+      controls.enabled = !(u.drawing || u.region)
+      slider.disabled = !!u.isolated || !controls.enabled
+    }
+    const view = review?.camera || u.camera
+    const w = Math.max(1, host.clientWidth),
+      h = Math.max(1, host.clientHeight)
+    const change = edits()
+    placeParts({})
+    const bounds = new T.Box3()
+    for (const g of groups)
+      if (g.visible) for (const m of g.children) if (m.visible) bounds.union(new T.Box3().setFromObject(m))
+    if (bounds.isEmpty()) return
+    const center = bounds.getCenter(new T.Vector3())
+    const direction = new T.Vector3()
+      .fromArray(
+        view?.p ||
+          [
+            [0.84, 0.76, 1],
+            [0, 0, 1],
+            [1, 0, 0],
+            [0, 1, 0.00001],
+          ][u.view],
+      )
+      .normalize()
+    camera.position.copy(center).addScaledVector(direction, 160)
+    camera.zoom = view?.z || 1
+    controls.target.copy(center)
+    camera.lookAt(center)
+    camera.updateMatrixWorld(true)
+    const localBounds = new T.Box3(),
+      mat = new T.Matrix4()
+    for (const group of groups)
+      if (group.visible)
+        for (const part of group.children) {
+          if (!part.visible) continue
+          mat.multiplyMatrices(camera.matrixWorldInverse, part.matrixWorld)
+          localBounds.union(part.geometry.boundingBox.clone().applyMatrix4(mat))
+        }
+    const size = localBounds.getSize(new T.Vector3()),
+      offset = localBounds.getCenter(new T.Vector3())
+    const saved = u.region || footprint
+    const tw = saved?.tw ?? size.x,
+      th = saved?.th ?? size.y
+    const r = Math.max(th, (tw * h) / w) * 0.594
+    if (saved) {
+      offset.x = saved.ox
+      offset.y = saved.oy
+    }
+    footprint = { tw, th, ox: offset.x, oy: offset.y }
+    if (review) {
+      const { id, xyz, span, base } = review.focus
+      // The lens opening itself has no surface for a ray to hit. Use the
+      // centre of its front rim instead of a sample of the surrounding lip.
+      const pivot = review.aperture
+        ? new T.Vector3(0.2929, -0.0127, 2.666)
+        : new T.Vector3(...xyz).multiplyScalar(0.1)
+      const before = new T.Vector3(...base),
+        after = new T.Vector3(...(review.edits[id] || base))
+      const extent = review.aperture ? 3.5 : Math.max(3, span * 1.65 + before.distanceTo(after) * 0.1)
+      pivot.addScaledVector(before.lerp(after, 0.5), 0.1)
+      groups[id].localToWorld(pivot)
+      controls.target.copy(pivot)
+      camera.position.copy(pivot).addScaledVector(direction, 160)
+      camera.zoom =
+        review.camera?.z ??
+        T.MathUtils.clamp((2 * r * Math.min(1, w / h)) / extent, u.camera?.z || 1, controls.maxZoom)
+      offset.x = offset.y = 0
+    }
+    Object.assign(camera, {
+      left: offset.x - (r * w) / h,
+      right: offset.x + (r * w) / h,
+      top: offset.y + r,
+      bottom: offset.y - r,
+    })
+    // Frame against the unmodified assembly so that moving an isolated
+    // component does not move the camera along with it.
+    camera.updateProjectionMatrix()
+    placeParts(change)
+    if (from) return glide(from)
+    controls.update()
+    draw()
+  }
+  const ray = new T.Raycaster()
+  function hit(x, y) {
+    ray.setFromCamera(
+      new T.Vector2((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2),
+      camera,
+    )
+    return ray.intersectObjects(
+      groups
+        .filter((g) => g.visible)
+        .flatMap((g) => g.children)
+        .filter((m) => m.visible),
+      false,
+    )[0]
+  }
+  const drawMark = cadLasso(host.parentElement, u, canvas, hit, draw, (r) =>
+    mark({ ...r, ...footprint, span: (r.diameter * (camera.top - camera.bottom)) / camera.zoom / r.h }),
+  )
+  let bore = 0,
+    before = u.before
+  function refresh() {
+    const change = edits()
+    const next = change.bore || 0
+    if (bore !== next) {
+      bore = next
+      aperture(groups[1].children[0], bore)
+    }
+    if (review && u.review === review && u.before !== before) {
+      before = u.before
+      placeParts(change)
+      draw()
+      return
+    }
+    const animate = mounted && !!u.review !== !!review
+    const returning = review && !u.review ? review.overview : null
+    review = u.review
+    before = u.before
+    mounted = true
+    controls.enabled = !(u.drawing || u.region)
+    if (!u.region && !u.drawing) footprint = returning
+
+    slider.disabled = !!u.isolated || !controls.enabled
+    slider.value = String(u.isolated ? 0 : u.explode)
+    slider.nextElementSibling.textContent = slider.value + '%'
+    for (const g of groups) {
+      for (const m of g.children) {
+        const { occurrence, base } = m.userData
+        m.visible = !u.muted.has(occurrence)
+        m.material =
+          controls.enabled && !u.isolated && !u.review && u.selected.has(occurrence) ? selected : base
+      }
+      g.visible = g.children.some((m) => m.visible)
+    }
+    fit(animate)
+    drawMark()
+  }
+  const resize = new ResizeObserver(() => {
+    renderer.setSize(host.clientWidth, host.clientHeight)
+    if (!u.region) footprint = null
+    fit()
+    drawMark()
+  })
+  resize.observe(host)
+  slider.oninput = () => {
+    u.explode = +slider.value
+    refresh()
+  }
+  renderer.setSize(host.clientWidth, host.clientHeight)
+  refresh()
+  controls.addEventListener('change', () => {
+    const current = { p: orientation().toArray(), z: camera.zoom }
+    if (review) review.camera = current
+    else u.camera = current
+    draw()
+  })
+  let start
+  canvas.onpointerdown = (e) => (start = [e.clientX, e.clientY])
+  canvas.onpointerup = (e) => {
+    if (flight || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4) return
+    const picked = hit(e.offsetX, e.offsetY)
+    select(picked?.object.userData.occurrence)
+  }
+  const dispose = () => {
+    cancelAnimationFrame(flight)
+    resize.disconnect()
+    controls.dispose()
+    destroy()
+    renderer.dispose()
+  }
+  dispose.refresh = refresh
+  return dispose
+}

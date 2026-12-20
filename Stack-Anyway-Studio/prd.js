@@ -486,21 +486,19 @@ const prd = (() => {
       icon('add', 'Plus', '新增需求') +
       icon('print', 'Download', '导出需求文档')
     top.innerHTML = sys
-      ? button('back', I('ArrowLeft', 16) + '返回设计', 'vxChip') +
-        '<span></span>' +
-        button('doc', I('FileText', 15) + '产品需求文档', 'vxDoc')
+      ? architecture.tabs()
       : tabs() +
         '<span></span>' +
         (book
           ? bookTools + button('replay', I('History', 15) + '<span>重播交接</span>', 'rvReplay')
           : button('doc', I('ArrowLeft', 14) + '返回文档', 'vxChip'))
     top.querySelectorAll('.vxTab').forEach((b, i) => {
-      const current = space === spaces[i]
+      const current = sys ? i === architecture.tab() : space === spaces[i]
       b.classList.toggle('picked', current)
       if (current) b.setAttribute('aria-current', 'page')
     })
     if (!model && space !== 'interaction') {
-      body.innerHTML = book ? docView() : sys ? systemPage() : sectionView()
+      body.innerHTML = book ? docView() : sys ? architecture.page() : sectionView()
       if (book) {
         const pages = $('.vxPages')
         if (turn) {
@@ -1123,6 +1121,7 @@ const prd = (() => {
   function mount() {
     if (!active()) return
     original = false
+    if (inSystem()) architecture.mount()
     tree()
     detail()
     setupLasso()
@@ -1150,6 +1149,11 @@ const prd = (() => {
       updateAssistant(true)
     }
     $('.vxContent').onkeydown = (e) => {
+      if (inSystem() && ['Enter',' '].includes(e.key) && e.target.matches('g[role=button]')) {
+        e.preventDefault()
+        command(e.target.dataset.c)
+        return
+      }
       if (e.key === 'Enter' && e.target.matches('[data-row]')) {
         e.target.click()
         targetChat()
@@ -1159,6 +1163,7 @@ const prd = (() => {
     if (generating()) startIntro()
     else updateAssistant(true)
     return () => {
+      architecture.close()
       storyboard?.close()
       storyboard = null
       stopIntro()
@@ -1184,39 +1189,10 @@ const prd = (() => {
     if (unlockedStage() < 2) return ['pd-system', phaseReady() ? '进入系统架构' : '确认并进入系统架构']
     return null
   }
-  const systemRows = [
-    ['输入与计算', '桌面客户端', '接收 Codex 和 Claude 的任务事件，维护本机状态与队列。'],
-    ['设备通信', 'USB 连接', '设备断开时保留桌面记录。恢复连接后再同步当前状态。'],
-    ['实体反馈', '主控与双眼灯板', '主控接收动作指令，双眼灯板显示表情。状态更新与动作播放分别处理。'],
-    ['视频与装配', '镜头与夹座', '核对镜头视野、双眼间距和夹座的安装空间。'],
-  ]
-  function systemPage() {
-    return (
-      '<div class="vxArch"><div class="vxTitle"><small>03　/　系统架构</small><h1>从任务到设备</h1><p>根据当前产品定义拆分模块。选择一个模块，核对实现方式后再进入工程。</p></div><div class="vxRoute">' +
-      systemRows
-        .map(([title, name, desc], i) =>
-          button(
-            'module:' + i,
-            '<small>0' +
-              (i + 1) +
-              '　' +
-              title +
-              '</small><b>' +
-              name +
-              '</b><span>' +
-              esc(S.archNotes?.[i] || desc) +
-              '</span>',
-            'vxModule' + (section === i ? ' picked' : ''),
-          ),
-        )
-        .join('') +
-      '</div><div class="vxArchNote"><small>设计输入</small><p>' +
-      esc(rowText(['strip', 'quiet', 'queue', 'lens'][section])) +
-      '</p>' +
-      chip(I('PenLine', 14) + '编辑实现方式', 'archEdit') +
-      '</div></div>'
-    )
-  }
+  const architecture = createArchitecture({
+    button, tree, rowText, select: i => { section = i }, current: () => section,
+  })
+  const systemRows = architecture.modules.map(([name, spec, text]) => [spec, name, text])
   function syncStage() {
     const isR = isRobo(),
       sys = inSystem()
@@ -1460,18 +1436,7 @@ const prd = (() => {
     }
     if (getRole() !== 1) return
     if (inSystem()) {
-      $('#ask').innerHTML = I('Cpu', 15) + '系统架构'
-      $('#bar .refs').innerHTML = '<span>' + esc(systemRows[section][1]) + '</span>'
-      $('#prompts').innerHTML = chip('编辑实现方式', 'archEdit')
-      promptBox.placeholder = '补充这个模块的要求…'
-      if (!messages.length) {
-        thread.classList.remove('greeting')
-        thread.innerHTML = response(
-          '我把任务来源、设备通信、实体反馈和视频装配拆开了。先核对哪个模块？',
-          '',
-          1,
-        )
-      }
+      architecture.sync()
       return
     }
     const pre = $('#prompts'),
@@ -1663,6 +1628,7 @@ const prd = (() => {
       return true
     }
     if (inSystem()) {
+      if (architecture.answer(q)) return true
       const idx = section
       postTurn({
         q,
@@ -2003,6 +1969,12 @@ const prd = (() => {
       return true
     }
     if (!active()) return false
+    if (inSystem() && (c.startsWith('pd-ax-') || c === 'chatContext')) {
+      const [key, id] = c.slice(6).split(':')
+      if (c === 'chatContext') architecture.command('node', section)
+      else architecture.command(key, id)
+      return true
+    }
     if (c === 'design' && inSystem()) {
       navigate('book')
       return true

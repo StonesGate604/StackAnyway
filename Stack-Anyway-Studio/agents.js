@@ -2,9 +2,9 @@
 const roomNames = ['main', 'design', 'hardware', 'firmware', 'structure', 'delivery', 'desktop']
 const roleOf = (key) => key==='arch'?1:(key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
 const workspaceRole = () => [0, 1, [2, 2, 3, 4, 6][eng], 5][stages.indexOf(stage)]
-const roomFor = (r) => r===1&&prd.inSystem()?'arch':(r === 2 && stage === 'engine' && eng === 0 ? 'signal' : roomNames[r])
+const roomFor = (r) => r===1&&prd.inSystem()?'arch':roomNames[r]
 const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
-const subTab = { signal: 0, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
+const subTab = { signal: 1, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
 const pendingTurns = new Map()
 const roomViews = new WeakMap()
 const emptyRoom = () => ({ messages: [], threads: [], freshChat: false })
@@ -19,6 +19,17 @@ function restoreRooms(p) {
   plans = p.plans || {}
   agentRooms = p.agentRooms || {
     main: { messages: p.messages || [], threads: p.threads || [], freshChat: !!p.freshChat },
+  }
+  // The retired signal workspace shared the hardware specialist.
+  if (agentRooms.signal) {
+    const old = agentRooms.signal
+    if (!agentRooms.hardware) agentRooms.hardware = old
+    else {
+      const room = agentRooms.hardware
+      if (old.messages.length) room.threads.push({messages:old.messages, time:p.updated || '', freshChat:old.freshChat})
+      room.threads.push(...old.threads)
+    }
+    delete agentRooms.signal
   }
   activeRoom = behind = lastSheet = previousRoom = ''
 }
@@ -161,7 +172,7 @@ function refreshActivity() {
       'aria-label',
       (b.dataset.c.startsWith('tab:')
         ? tabs[Number(b.dataset.c.slice(4))]
-        : (b.dataset.c==='pd-system'?'系统架构':phases[stages.indexOf(b.dataset.c)])) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
+        : (b.dataset.c==='pd-system'?'系统架构':workspaceNames[stages.indexOf(b.dataset.c)])) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
     )
   }
   $('#assistant').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
@@ -181,7 +192,7 @@ function updateStack() {
     r===1&&prd.inSystem()?'架构':r === 0
       ? '构思'
       : activeRoom === 'signal'
-        ? '信号图'
+        ? '信号监视器'
         : roleStage[r] === 'engine'
           ? tabs[subTab[activeRoom]]
           : phases[stages.indexOf(roleStage[r])]

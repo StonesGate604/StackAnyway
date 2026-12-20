@@ -289,6 +289,7 @@ function screen() {
   )
 }
 function showProgress() {
+  if(window.rcLabProgress)window.rcLabProgress()
   const a = $('.artPlay')
   if (a && a.dataset.busy !== String(playing)) {
     a.dataset.busy = String(playing)

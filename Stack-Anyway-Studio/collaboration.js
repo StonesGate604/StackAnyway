@@ -28,7 +28,7 @@ function reviewPlan(source, message) {
     ms = sec * 1000 + ' ms'
   const timing = [
     ['design', '核对交互说明', '单击后亮起，' + span + '后熄灭'],
-    ['signal', '核对信号图', '计时器应设为 ' + ms],
+    ['hardware', '核对信号时序', '计时器应设为 ' + ms],
     ['firmware', '核对固件计时', 'DURATION_MS 应为 ' + sec * 1000],
   ]
   const pinReview = [
@@ -57,15 +57,15 @@ function reviewPlan(source, message) {
     review = timing
     summary =
       candidate !== null
-        ? '建议把交互时长调整为 ' + span + '，信号图和固件统一使用 ' + ms + '。引脚不变，方案尚未应用。'
-        : '信号图和固件应统一为 ' + ms + '。建议在样机上复测连续单击。'
+        ? '建议把交互时长调整为 ' + span + '，信号时序和固件统一使用 ' + ms + '。引脚不变，方案尚未应用。'
+        : '信号时序和固件应统一为 ' + ms + '。建议在样机上复测连续单击。'
   } else if (/长按/.test(q)) {
     review = [
       ['design', '确认长按手势', '需要明确按住多久才触发'],
       ['firmware', '核对按键逻辑', '需区分单击与长按的触发时机'],
-      ['signal', '核对信号图', '当前只有单击路径，需增加判断分支'],
+      ['hardware', '核对信号时序', '当前只有单击路径，需增加判断分支'],
     ]
-    summary = '先确定长按阈值和渐暗时长，再补充信号图与固件分支。'
+    summary = '先确定长按阈值和渐暗时长，再补充信号时序与固件分支。'
   } else if (/验收|验证|测试/.test(q)) {
     review = verify
     summary = '验收时请检查立即亮起、' + span + '后熄灭和重复单击重新计时。还需实际验证。'
@@ -107,7 +107,7 @@ function reviewPlan(source, message) {
     summary = '接口与固件应共用 GPIO ' + pin + '。装配前再核对接口位置。'
   } else {
     review = timing
-    summary = '当前反馈时长为 ' + span + '。交互预览、信号图和固件应使用同一计时值。'
+    summary = '当前反馈时长为 ' + span + '。交互预览、信号时序和固件应使用同一计时值。'
   }
   // A changed specification also goes to the release notes. A request for an
   // engineering check alone never creates a delivery task.
@@ -135,7 +135,7 @@ function reviewPlan(source, message) {
     summary=waiting?'为等待授权增加安静的眼神提示，审批仍在电脑端完成。':'核对 '+topic+' 的双眼反馈和桌面状态。'
     review=[
       ['design','核对眼神反馈',waiting?'待确认的眼神需与完成微笑区分':'微笑持续 '+span+' 后恢复待机'],
-      [agentRooms.desktop?'desktop':'signal','核对桌面事件','即时更新任务状态，保留原窗口焦点'],
+      [agentRooms.desktop?'desktop':'hardware','核对桌面事件','即时更新任务状态，保留原窗口焦点'],
       ['firmware','检查双眼点阵','检查每眼 8 × 8 到 6 × 6 的映射'],
       ['delivery','更新模拟验收项',topic+' · 无声提醒，待实物验证']
     ]
@@ -276,6 +276,7 @@ function publishPlan(project, p, f) {
   const relevant =
     live && (activeRoom === f.source || activeRoom === 'main' || f.tasks.some((t) => t.key === activeRoom))
   function emit(key, question, answer, complete) {
+    if (key === 'signal') key = 'hardware'
     const room = (p.agentRooms[key] ||= emptyRoom())
     // If the conversation was archived mid-task, finish in that same transcript.
     const target = [room, ...room.threads].find((t) => t.messages.some((m) => m.planId === f.id)) || room

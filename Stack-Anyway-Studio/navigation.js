@@ -2,16 +2,18 @@
 const phaseArrow =
   '<svg class="phaseArrow" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8H17M12 3L17 8L12 13"/></svg>'
 const phases = ['构思', '设计', '工程', '交付']
+const workspaceNames = ['白板', '会议室', '工作室', '交付台']
 const phaseIcons = ['Lightbulb', 'Palette', 'Cpu', 'Package']
-const tabs = ['信号图', '硬件', '固件', '结构', '桌面软件']
+// Slot zero was the signal view. Keep persisted workspace IDs stable.
+const tabs = [null, '硬件', '固件', '结构', '桌面软件']
 const tabIcons = ['Workflow', 'Cpu', 'CodeXml', 'Box', 'CodeXml']
 const markerFont = 'Segoe UI, Microsoft YaHei UI, PingFang SC, sans-serif'
-function phaseMark(i) {
+function phaseMark(i, label = workspaceNames[i]) {
   return `<svg class="phaseMark" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 96 34" fill="#111820" font-family="${markerFont}">
     <rect width="96" height="34" rx="9" fill="var(--tab-hue)"/>
     <text x="19" y="21.6" font-size="12.5" font-weight="650" text-anchor="middle">0${i + 1}</text>
     <path stroke="#111820" stroke-width="1" d="M36 10v14" opacity=".25"/>
-    <text x="65" y="22" font-size="14" font-weight="600" text-anchor="middle">${phases[i]}</text>
+    <text x="65" y="22" font-size="${label.length > 3 ? 12 : 14}" font-weight="600" text-anchor="middle">${label}</text>
   </svg>`
 }
 function engineeringMark(i) {
@@ -26,22 +28,22 @@ $('#phases').innerHTML = stages
     (
       id,
       i,
-    ) => `<button type="button" data-c="${id}" aria-label="${phases[i]}" ${id === 'engine' ? 'aria-controls="engineeringNav"' : ''}>
+    ) => `<button type="button" data-c="${id}" aria-label="${workspaceNames[i]}" ${id === 'engine' ? 'aria-controls="engineeringNav"' : ''}>
  <span class="phaseLabel">${phaseMark(i)}</span>
 </button>`,
   )
   .join(phaseArrow)
 $('#phases [data-c=engine]').insertAdjacentHTML('beforebegin',
  '<button data-c="pd-system" hidden aria-label="系统架构"><span class="phaseLabel">'+
- phaseMark(2).replace('>工程<','>系统架构<').replace('x="63"','x="65"').replace('font-size="14"','font-size="12"')+'</span></button>'+phaseArrow)
+ phaseMark(2, '系统架构')+'</span></button>'+phaseArrow)
 const engineeringNav = $('#engineeringNav')
-engineeringNav.innerHTML = tabs
+engineeringNav.innerHTML = tabs.slice(1)
   .map(
     (
       label,
       i,
-    ) => `<button type="button" data-c="tab:${i}" aria-controls="workspace" aria-label="${label}" title="${label}">
-  ${engineeringMark(i)}
+    ) => `<button type="button" data-c="tab:${i+1}" aria-controls="workspace" aria-label="${label}" title="${label}">
+  ${engineeringMark(i+1)}
 </button>`,
   )
   .join('')
@@ -70,7 +72,7 @@ const unlockHint = [
   '在工程页记录验证通过后进入交付',
 ]
 function lockedReason(target) {
-  if (guide.active() && target==='design') return '由小栈整理构思，确认后进入设计'
+  if (guide.active() && target==='design' && hasIdea()) return '点击「进入设计」交接当前构思'
   return stages.indexOf(target) > unlockedStage() ? unlockHint[stages.indexOf(target)] : ''
 }
 function syncNavigation(current, workspace) {
@@ -103,14 +105,15 @@ function syncNavigation(current, workspace) {
     ['#engineeringNav button[data-c]', expanded ? workspace : -1],
   ]) {
     $$(selector).forEach((button, i) => {
-      button.classList.toggle('here', i === index)
-      if (i === index) button.setAttribute('aria-current', 'page')
+      const selected = (button.dataset.c.startsWith('tab:') ? Number(button.dataset.c.slice(4)) : i) === index
+      button.classList.toggle('here', selected)
+      if (selected) button.setAttribute('aria-current', 'page')
       else button.removeAttribute('aria-current')
     })
   }
 }
 engineeringNav.addEventListener('keydown', (e) => {
-  const buttons = $('#engineeringNav button:not([hidden]):not([inert]):not(:disabled)')
+  const buttons = $$('#engineeringNav button[data-c]:not([hidden]):not([inert]):not(:disabled)')
   const i = buttons.indexOf(e.target.closest('button'))
   if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return
   const next = {

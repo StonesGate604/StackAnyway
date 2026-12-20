@@ -22,7 +22,7 @@ function reportEdit(reason) {
 function nextAction() {
   const productAction=prd.action()
   if(productAction)return productAction
-  if (guide.active()) return guide.action()
+  if (guide.active()) return ['startDesign','进入设计']
   const reach = unlockedStage()
   const review = currentReview()
   if (review && review.phase !== 'done') return ['',teamStatus(review)]
@@ -46,11 +46,12 @@ function nextAction() {
 }
 function renderNextAction() {
   const step = nextAction()
+  const needsIdea = stage === 'canvas' && !hasIdea()
   for (const b of [$('#next'),$('#quickNext')]) {
     b.hidden = !step
-    b.disabled = !step?.[0] || (stage === 'canvas' && !hasIdea() && !guide.active())
+    b.disabled = !step?.[0] || needsIdea
     b.dataset.c = step?.[0] || ''
-    b.title = step && !hasIdea() && !guide.active() ? '请先在画布上添加一个想法' : ''
+    b.title = needsIdea ? '请先在画布上添加一个想法' : ''
     const label = step?.[1] || ''
     if (b.dataset.label !== label) {
       b.dataset.label = label

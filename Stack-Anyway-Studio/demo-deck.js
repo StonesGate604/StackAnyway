@@ -9,7 +9,7 @@ const demoDeck = (() => {
     intro: '交接动画',
     iterate: '交付后修改',
   }
-  const label = (key) => (key.startsWith('eng') ? tabs[Number(key.slice(3))] : names[key])
+  const label = (key) => (key.startsWith('eng') ? tabs[Number(key.slice(3)) || 1] : names[key])
   function location() {
     if (stage === 'engine') return 'eng' + eng
     if (stage === 'design') return prd.currentSpace()
@@ -23,7 +23,7 @@ const demoDeck = (() => {
     const pair = recent()[0]
     if (!pair) return null
     const [id, p] = pair
-    const key = p.lastDemoView || ['canvas', 'book', 'eng0', 'ship'][savedReach(p)]
+    const key = p.lastDemoView || ['canvas', 'book', 'eng1', 'ship'][savedReach(p)]
     const step = p.data.guideStep
     const chapter = p.data.guideJump || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
     const title = key === 'canvas' && step != null ? guide.chapters[chapter - 1] : label(key)
@@ -56,7 +56,7 @@ const demoDeck = (() => {
         group('构思', 'var(--ink)', chapters) +
         group('设计', '#d457e0', link('intro', '交接动画') + later) +
         group('系统架构', '#f64c5c', link('system', '模块与分工')) +
-        group('工程', '#ff824d', tabs.map((s, i) => link('eng' + i, s)).join('')) +
+        group('工程', '#ff824d', tabs.slice(1).map((s, i) => link('eng' + (i+1), s)).join('')) +
         group('交付', '#41c985', link('ship', '交付清单') + link('iterate', '交付后修改')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
@@ -68,7 +68,7 @@ const demoDeck = (() => {
   function openView(key) {
     if (key === 'canvas') return
     if (key.startsWith('eng')) {
-      eng = Number(key.slice(3))
+      eng = Number(key.slice(3)) || 1
       go('engine')
     } else if (key === 'ship') go('ship')
     else {

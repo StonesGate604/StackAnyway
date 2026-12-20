@@ -24,60 +24,144 @@ const cast = (()=>{
    const a=x+w,b=y+h,l=.447715*r
    return 'M'+P(x+r,y)+' L'+P(a-r,y)+' C'+P(a-l,y)+' '+P(a,y+l)+' '+P(a,y+r)+' L'+P(a,b-r)+' C'+P(a,b-l)+' '+P(a-l,b)+' '+P(a-r,b)+' L'+P(x+r,b)+' C'+P(x+l,b)+' '+P(x,b-l)+' '+P(x,b-r)+' L'+P(x,y+r)+' C'+P(x,y+l)+' '+P(x+l,y)+' '+P(x+r,y)+'Z'
   }
-  // Project the convex core, then sweep a circular radius around its visible edges.
-  // One fill across the whole silhouette. No simulated light or shading.
-  function shell(project,r){
-   const pts=[]
-   for(let z of [0,-54])for(let dx of [r-48,48-r])for(let dy of [r-48,48-r])pts.push(project(64+dx,68+dy,z))
-   pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1])
-   const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
-   function half(list){
-    let h=[]
-    for(let p of list){while(h.length>1&&cross(h.at(-2),h.at(-1),p)<.0001)h.pop();h.push(p)}
-    return h.slice(0,-1)
-   }
-   const hull=half(pts).concat(half([...pts].reverse()))
-   let str=''
-   for(let j=0;j<hull.length;j++){
-    const [x,y]=hull[j],[nx,ny]=hull[(j+1)%hull.length],d=hypot(nx-x,ny-y)
-    const ax=(ny-y)*r/d,ay=(x-nx)*r/d
-    str+=(j?' A'+r+' '+r+' 0 0 1 ':'M')+num([x+ax,y+ay])+' L'+num([nx+ax,ny+ay])
-   }
-   const [x,y]=hull[0],[nx,ny]=hull[1],d=hypot(nx-x,ny-y)
-   return str+' A'+r+' '+r+' 0 0 1 '+num([x+(ny-y)*r/d,y+(x-nx)*r/d])+' Z'
+  // A rounded cube is the convex hull of eight equal spheres. Project the
+  // tangent points in camera space so the back corners foreshorten as well.
+  const radius=23, core=48-radius, distance=510
+  const slope=(m,d)=>(m*d+radius*Math.sqrt(d*d+m*m-radius*radius))/(d*d-radius*radius)
+  const focal=48/slope(core,distance-core)
+  const normals=Array.from({length:144},(_,i)=>[cos(i*Math.PI/72),sin(i*Math.PI/72)])
+  function shell(rotate){
+    const corners=[]
+    for(const x of [-core,core])for(const y of [-core,core])for(const z of [-core,core])
+      corners.push(rotate(x,y,z))
+    const outline=normals.map(([u,v])=>{
+      let best=-Infinity, center
+      for(const p of corners){
+        const h=slope(p[0]*u+p[1]*v,distance-p[2])
+        if(h>best){best=h;center=p}
+      }
+      const r=radius/Math.sqrt(1+best*best)
+      const scale=focal/(distance-center[2]-r*best)
+      return [64+(center[0]+r*u)*scale,68+(center[1]+r*v)*scale]
+    })
+    return {d:'M'+outline.map(num).join('L')+'Z',left:outline[72][0],right:outline[0][0],top:outline[108][1]}
+  }
+  // Headgear follows the front half of a rounded, square cross-section.
+  // The visible span ends at the left and right tangents, not at fixed screen x.
+  const gearIds=new Set(['Firmware','Structure','Mechanics','Delivery'])
+  const rimSamples=Array.from({length:96},(_,i)=>{
+    const t=i*Math.PI/48, coord=v=>Math.sign(v)*abs(v)**.61
+    return [coord(sin(t)),coord(cos(t))]
+  })
+  const line=pts=>'M'+pts.map(num).join('L')
+  function headgear(id,point,cube,sy){
+    function rim(y,r){
+      const pts=rimSamples.map(([x,z])=>point(x*r,y,z*r))
+      let left=0,right=0
+      for(let i=1;i<pts.length;i++){
+        if(pts[i][0]<pts[left][0]) left=i
+        if(pts[i][0]>pts[right][0]) right=i
+      }
+      return pts.slice(left).concat(pts.slice(0,right+1))
+    }
+    const map=(x,y,z)=>num(point(x,y,z))
+    if(id==='Firmware'){
+      const color='#B94728'
+      const cups=[-1,1].map(k=>{
+        const [px,y]=point(k*51,-1,0)
+        const edge=k<0?cube.left:cube.right
+        const x=px*.58+(edge+k*3)*.42
+        const near=max(0,-k*sy)
+        const w=19+near*9
+        const P=(u,v)=>num([x+u,y+v])
+        return {x,y,art:wrap(capsule(P,-w/2,-19,w,38,8.5),color)}
+      })
+      const [l,r]=cups,top=cube.top-9
+      const arc=cups.map(({x,y})=>'M'+num([64,top])+' C'+num([64+(x-64)*.83,top])+' '+num([x,y-41])+' '+num([x,y]))
+      const covers=cups.map((cup,i)=>{
+        const visible=1-smooth((i?sy:-sy)/.28)
+        return visible ? '<g opacity="'+round(visible)+'">'+cup.art+'</g>' : ''
+      })
+      return [pen(arc.join(' '),color,5.5)+l.art+r.art,pen(arc[sy<0?1:0],color,5.5)+covers.join('')]
+    }
+    if(id==='Mechanics'){
+      const strap=pen(line(rim(-31,47)),'#893628',8.5)
+      // The goggles are one rigid curved shield resting on the forehead.
+      const lens=(x,y)=>map(x*.91,y,40-x*x*.006)
+      const mask='M'+lens(-31,-49)+' L'+lens(31,-49)+
+        ' Q'+lens(39,-49)+' '+lens(37,-37)+' L'+lens(33,-25)+
+        ' Q'+lens(31,-18)+' '+lens(23,-18)+' L'+lens(13,-18)+
+        ' C'+lens(6,-18)+' '+lens(6,-26)+' '+lens(0,-26)+
+        ' S'+lens(-6,-18)+' '+lens(-13,-18)+' L'+lens(-23,-18)+
+        ' Q'+lens(-31,-18)+' '+lens(-33,-25)+' L'+lens(-37,-37)+
+        ' Q'+lens(-39,-49)+' '+lens(-31,-49)+'Z'
+      return ['',strap+wrap(mask,'#63332E')]
+    }
+    const hard=id==='Structure'
+    const baseY=hard?-25:-26, arc=rim(baseY,49)
+    const [lx,ly]=arc[0],[rx,ry]=arc.at(-1)
+    const top=cube.top-(hard?9:8)
+    const crown=line(arc)+' C'+num([rx,top+3])+' '+num([rx-11,top])+' '+num([64,top])+
+      ' S'+num([lx,top+3])+' '+num([lx,ly])+'Z'
+    if(hard){
+      const end=point(0,baseY-3,49), peak=point(0,-52,8)
+      const ridge='M'+num([peak[0],top+3])+' Q'+map(0,-47,43)+' '+num(end)
+      return ['',wrap(crown,'#FFA45A')+pen(ridge,'#FFBF73',12)+pen(line(rim(baseY,50)),'#FFBF73',10)]
+    }
+    // The visor follows the face. Extend only the leading edge past the cap.
+    const lip=point(7,baseY,57), shift=lip[0]-64
+    const left=lx+min(0,shift*.51),right=rx+max(0,shift*.51)
+    const brimY=lip[1],mid=64+shift*.60
+    const a=(mid-left)*.46,b=(right-mid)*.46,lo=ly-1,ro=ry-1
+    const visor='M'+num([left,lo])+
+      ' C'+num([left,lo-6])+' '+num([mid-a,brimY-12])+' '+num([mid,brimY-12])+
+      ' C'+num([mid+b,brimY-12])+' '+num([right,ro-7])+' '+num([right,ro])+
+      ' C'+num([right,ro+6])+' '+num([mid+b,brimY+3])+' '+num([mid,brimY+3])+
+      ' C'+num([mid-a,brimY+3])+' '+num([left,lo+5])+' '+num([left,lo])+'Z'
+    return ['',wrap(crown,'#18955E')+wrap(visor,'#116C4C')]
   }
   function pose(i,q,light){
    const [id,title,color,angle,X,Y,sep]=team[i]
    const yaw=q.yaw*degrees,pitch=q.pitch*degrees,sy=sin(yaw),cy=cos(yaw),sx=sin(pitch),cx=cos(pitch)
+   function rotate(x,y,z){
+    const zz=z*cx-y*sx
+    return [x*cy+zz*sy, y*cx+z*sx, zz*cy-x*sy]
+   }
+   const cube=shell(rotate)
+   function point(x,y,z){
+     const [xx,yy,zz]=rotate(x,y,z), k=focal/(distance-zz)
+     return [64+xx*k,68+yy*k]
+   }
    function project(x,y,z=0){
-    x-=64;y-=68;z+=27
-    const zz=z*cx-y*sx,xx=x*cy+zz*sy,yy=y*cx+z*sx
-    const scale=323/(350-(zz*cy-x*sy))
+    const depth=48+z, factor=(distance-depth)/focal
+    const [xx,yy,zz]=rotate((x-64)*factor,(y-68)*factor,depth)
+    const scale=focal/(distance-zz)
     return [64+xx*scale,68+yy*scale]
    }
    const amount=smooth(hypot(yaw,pitch)/.32)
-   const P=(x,y,z=0)=>num(project(x,y,z*amount))
-   const front=(x,y)=>P(x,y,0)
-   // Follow the left and right limits of the silhouette. Central details travel with the face.
-   const edge=(k,y)=>{
-     const a=project(64+33*k,y,0),b=project(64+33*k,y,-54)
-     return (k<0?min:max)(a[0],b[0])+k*15
+   // Let the outer edges of the eyewear follow the fillet instead of
+   // projecting beyond the cheek as the far side turns away.
+   const front=(x,y)=>{
+     const dx=max(0,abs(x-64)-core),dy=max(0,abs(y-68)-core)
+     return num(project(x,y,(Math.sqrt(max(0,radius*radius-dx*dx-dy*dy))-radius)*amount))
    }
+   const edge=k=>k<0?cube.left:cube.right
    const band=(x,y,travel=1)=>{
-     const l=edge(-1,y),r=edge(1,y),u=(x-64)/48
-     const px=l+(r-l)*(u+1)*.5+sy*travel*max(0,1-u*u)*21
-     const py=project(x,y,0)[1]
-     return num([px,py-(max(0,34-y)/23)*amount*(4+max(0,sx)*10)])
+     const l=cube.left,r=cube.right,u=(x-64)/48
+     const px=l+(r-l)*(u+1)*.5+sy*travel*max(0,1-u*u)*22
+     const py=project(x,y,-39)[1]
+     return num([px,py+(cube.top-project(64,20,-39)[1])*max(0,min(1,(52-y)/32))])
    }
    const middle=(x,y)=>band(x,y,0)
    const path=(d,F=front)=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,x,y)=>F(+x,+y))
-   const body=wrap(shell(project,15),light&&i===0?'#E7E8EB':color)
+   const body=wrap(cube.d,light&&i===0?'#E7E8EB':color)
    let back='',a=''
 
+   const eyePlane=gearIds.has(id)?(x,y)=>num(project(x,y,-8)):front
    const width=11
    const eyes=[-1,1].map(dir=>{
     const x=X+q.eyeX+dir*sep/2,y=Y+q.eyeY,h=(i===2?19:25)*q.open
-    return wrap(capsule(front,x-width/2,y-h/2,width,h,min(h/2,width/2)),ink)
+    return wrap(capsule(eyePlane,x-width/2,y-h/2,width,h,min(h/2,width/2)),ink)
    }).join('')
    const arm=(side,y,x)=>{
     let end=(side===1?112:16)
@@ -99,32 +183,16 @@ const cast = (()=>{
     break
    case 'Hardware':
     a=pen(capsule(front,59.5,45,42,42,21)+' '+arm(1,66,102),ink,3.6);break
-   case 'Firmware':
-    back=pen(path('M12,60 L11,51 C11,21 38,9 64,9 C90,9 117,21 117,51 L116,60',middle),'#B94728',6)
-    for(const k of [-1,1]){
-      const w=19-max(0,k*sy)*16+max(0,-k*sy)*12
-      const cup=(x,y)=>num([edge(k,y)+k*(2.5+sy*k*2)+x,project(64+48*k,y,-25*amount)[1]])
-      a+=wrap(capsule(cup,-w/2,47,w,40,min(9,w/2)),'#B94728')
-    }
-    break
    case 'Software':{
     const hair=(x,y)=>band(x+(x-64)*max(0,sx)*.25,y,.96)
     a=wrap(path('M15,38 Q14,27 24,22 L16,17 Q30,9 43,15 Q55,3 79,8 L73,15 Q103,6 114,31 L111,39 Q94,40 83,26 Q75,37 54,39 L60,29 Q42,43 15,38 Z',hair),'#244C9E');break
    }
-   case 'Structure':{
-    const H=(x,y)=>middle(x+(x-64)*max(0,sx)*.35,y)
-    a=wrap(path('M16,39 Q18,11 53,11 L75,11 Q110,11 112,39 Z',H),'#FFA45A')+
-      wrap(capsule(band,56,7,16,29,4),'#FFBF73')+wrap(capsule(middle,8,36,112,11,5.5),'#FFBF73')
-    break
-   }
+   case 'Structure':
    case 'Mechanics':
-    a=wrap(capsule(middle,12,28,104,9,4.5),'#893628')+wrap(path('M32,16 L96,16 Q105,16 102,26 L98,41 Q96,49 88,49 L78,49 Q73,49 70,44 Q64,35 58,44 Q55,49 50,49 L40,49 Q32,49 30,41 L26,26 Q23,16 32,16 Z'),'#63332E')
+   case 'Firmware':
+   case 'Delivery':
+    [back,a]=headgear(id,point,cube,sy)
     break
-   case 'Delivery':{
-    const cap=(x,y)=>middle(x+(x-64)*max(0,sx)*.35,y)
-    const bill=(x,y)=>band(x+max(0,(x-14)/108)*sy*19,y,.65)
-    a=wrap(path('M16,41 Q13,10 55,10 L74,10 Q107,10 112,35 L16,41 Z',cap),'#18955E')+wrap(path('M15,41 C44,28 95,19 120,29 Q129,35 112,40 Q99,43 79,41 Q47,38 15,44 Z',bill),'#116C4C');break
-   }
    }
    return '<g transform="translate(0 '+round(q.up)+') rotate('+round(angle+q.roll)+' 64 68)">'+back+body+a+eyes+'</g>'
   }
@@ -159,7 +227,8 @@ const cast = (()=>{
   // The prototype uses the same room number for design and system architecture.
   // Keep the asset index separate from the saved role and message identifiers.
   const index = role => role === 1 && prd.inSystem() ? 2 : [0,1,3,4,6,8,5][role]
-  const rest = i => base[i]
+  const fitted=team.map(([id],i)=>gearIds.has(id)?pose(i,idle(),false):null)
+  const rest = i => fitted[i] || base[i].replace('height="96" rx="15"', 'height="96" rx="'+radius+'"')
   const jobs = new Map()
   let frame = 0
 

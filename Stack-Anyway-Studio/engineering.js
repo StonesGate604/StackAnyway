@@ -1,0 +1,1350 @@
+// RoboCam engineering review. Transient selection and viewport state are local to each project.
+const rcLab = (() => {
+  const projects = new Map()
+  const ui = () => {
+    if (!projects.has(pid))
+      projects.set(pid, {
+        tree: true,
+        focus: 1,
+        board: 1,
+        layer: [true, true, true, true],
+        chip: 'CN1',
+        net: '',
+        file: 'Eyes.h',
+        line: 40,
+        end: 40,
+        part: 0,
+        explode: 0,
+        ...assembly.init(),
+        view: 0,
+        mode: 0,
+        face: 0,
+        logs: [],
+        zoom: 1,
+        pan: [0, 0],
+      })
+    return projects.get(pid)
+  }
+  const active = () => stage === 'engine' && isRobo()
+  const { pcb, firmware } = rcEngineeringData
+  const cadNames = [
+    '整机装配',
+    '前面板',
+    '机身外壳',
+    '内部支撑',
+    '转轴与上夹座',
+    '背夹组件',
+    '俯仰舵机',
+    '双眼灯板',
+    '主控板',
+    '侧面舵机 × 2',
+    '背夹舵机',
+    '连接件',
+    '显示器参照',
+    '辅助实体',
+    'OV5693 摄像头',
+  ]
+  const cadInfo = [
+    'Fusion v20 · 选择装配树中的部件，或直接点击模型。',
+    '检查镜头开孔和透光区域。',
+    '检查顶面开口与后壳装配间隙。',
+    '检查内部支撑的安装空间与固定点。',
+    '检查转轴的活动范围和上夹座的接触面。',
+    '检查背夹开合和线缆余量。',
+    '内置装配 · 检查俯仰行程和顶部避让。',
+    '3D_LED · 核对双眼灯板与前面板的间距。',
+    '3D_Main_Control · 核对接线和背夹内部空间。',
+    'SC09 · 核对左右安装位置和旋转范围。',
+    'SC09 · 核对转轴与背夹的间隙。',
+    '检查连接件与机身的配合。',
+    'Fusion 中的显示器参照，供检查安装位置。',
+    '源文件中隐藏的辅助实体，可能与现有零件重叠。',
+    'Waveshare OV5693 B · 由原始实体截面生成，安装方向待复核。',
+  ]
+  const assembly = createAssemblyBrowser(rcFusionArchive, cadNames)
+  const files = ['RoboCam.ino', 'Config.h', 'Controller.h', 'Eyes.h', 'ServoBus.h', 'Timeline.h']
+  const labels = ['任务完成', '表情转换', '双眼显示']
+  const presets = ['微笑', '眨眼', '注视']
+  const board = () => pcb[ui().board]
+  const sourceName = () => (ui().board ? 'LED' : 'Main_Control')
+  const pick = () => S.archReview?.records?.at(-1)?.pick ?? 0
+  const inputSize = () => (pick() === 1 ? 6 : 8)
+  const outputSize = () => (pick() === 2 ? 8 : 6)
+  const context = () => {
+    const u = ui()
+    return [
+      labels[u.focus],
+      sourceName() + ' · ' + (u.net || u.chip),
+      u.file + ' · L' + u.line + (u.end > u.line ? '–' + u.end : ''),
+      assembly.name(u),
+      u.mode ? 'desktop.ts' : '表情 · ' + presets[u.face],
+    ][eng]
+  }
+  const cmd = (k, label, cl = '', title = '') =>
+    '<button type="button" data-c="lab-' +
+    k +
+    '" class="' +
+    cl +
+    '" ' +
+    (title ? 'title="' + esc(title) + '" aria-label="' + esc(title) + '"' : '') +
+    '>' +
+    label +
+    '</button>'
+  const icon = (k, img, title, on = false) => cmd(k, I(img, 16), on ? 'chosen' : '', title)
+  const group = (label, body) => '<div class="elGroup"><h5>' + label + '</h5>' + body + '</div>'
+  const item = (k, img, label, on = false, extra = '') =>
+    cmd(k, I(img, 15) + '<span>' + esc(label) + '</span>' + extra, 'elItem' + (on ? ' chosen' : ''), label)
+  const link = (i) => item('tab:' + i, tabIcons[i], tabs[i])
+  const toolbar = (img, label, opts = '') =>
+    '<div class="elTools">' +
+    icon('tree', 'PanelRight', ui().tree ? '收起资源栏' : '展开资源栏') +
+    '<i></i>' +
+    I(img, 16) +
+    '<strong>' +
+    label +
+    '</strong><div class="elGrow"></div>' +
+    opts +
+    '</div>'
+  const runBtn = () => cmd('run', I('Play', 14) + '<span>运行模拟</span>', 'elRun')
+  const inspect = (name, note, actions = '') =>
+    '<div class="elInfo"><div><strong>' +
+    esc(name) +
+    '</strong><p>' +
+    esc(note) +
+    '</p></div>' +
+    actions +
+    cmd('ask', I('Sparkles', 15) + '询问工程师', 'elAsk') +
+    '</div>'
+  const frame = (head, tree, center, footer) =>
+    '<section class="elRoot ' +
+    (ui().tree ? '' : 'narrow') +
+    '"><aside><div class="elHeading">' +
+    head +
+    '</div><div class="elList">' +
+    tree +
+    '</div></aside><div class="elMain">' +
+    center + monitor() +
+    '</div><div class="elStatus">' +
+    I('GitBranch', 14) +
+    ' RoboCam <b>/</b> ' +
+    footer +
+    '<span></span>' +
+    I('CloudCheck', 15) +
+    ' 本地原型 · 未连接设备</div></section>'
+  const math = (n) => Array.from({ length: n }, (_, i) => i)
+  function pattern() {
+    const u = ui(),
+      six = inputSize() === 6
+    const base = (
+      six
+        ? [
+            [0, 12, 30, 51, 33, 0],
+            [0, 0, 0, 63, 0, 0],
+            [0, 12, 12, 12, 12, 0],
+          ]
+        : [
+            [0, 0, 60, 126, 195, 129, 0, 0],
+            [0, 0, 0, 0, 255, 126, 0, 0],
+            [0, 24, 60, 60, 60, 60, 24, 0],
+          ]
+    )[u.face]
+    return u.custom?.length === base.length ? u.custom : base
+  }
+  function pixels(out) {
+    const a = pattern(),
+      n = a.length,
+      m = out ? outputSize() : n
+    const bit = (x, y) => (a[y] >> (n - 1 - x)) & 1
+    if (n === m) return math(n * n).map((i) => bit(i % n, Math.floor(i / n)))
+    return math(36).map((i) => {
+      let lit = 0
+      for (let v = 0; v < 4; v++)
+        for (let k = 0; k < 4; k++)
+          lit += bit(Math.floor((4 * (i % 6) + k) / 3), Math.floor((4 * Math.floor(i / 6) + v) / 3))
+      return Math.floor((14 * lit + 8) / 16) / 14
+    })
+  }
+  function matrix(out, edit = false) {
+    const values = pixels(out),
+      n = Math.sqrt(values.length)
+    return (
+      '<div class="elMatrix" style="--n:' +
+      n +
+      '">' +
+      values
+        .map((v, i) =>
+          edit
+            ? cmd(
+                'bit:' + i,
+                '',
+                v ? 'on' : '',
+                '第 ' + (Math.floor(i / n) + 1) + ' 行，第 ' + ((i % n) + 1) + ' 列',
+              )
+            : '<i style="--v:' + v + '"></i>',
+        )
+        .join('') +
+      '</div>'
+    )
+  }
+  function smile() {
+    return '<div class="elEyes">' + matrix(true) + matrix(true) + '</div>'
+  }
+  // A single scope follows the project. Expanding it leaves the CAD/PCB viewport mounted.
+  function monitor() {
+    const u = ui()
+    const traces = isRobo() ? ['桌面事件','主控输出','双眼表情'] : ['按钮输入','计时器','指示灯']
+    return `<section class="elScope" aria-label="调试面板">
+      <div class="elScopeHead">
+        <button class="elScopeToggle" data-c="lab-monitor" aria-controls="elScopePlot" aria-expanded="${!!u.monitor}">
+          ${I('Activity',16)}信号监视器${I('ChevronDown',14)}</button>
+        <small>离线模拟</small><span class="elGrow"></span>
+        <div class="elScopeActions">
+          <output>0.00 s</output>
+          ${cmd('duration',S.sec+' 秒 '+I('SlidersHorizontal',14))}
+          ${icon('restart','RotateCcw','复位模拟')}${runBtn()}
+        </div>
+      </div>
+      <div class="elChart" id="elScopePlot" ${u.monitor?'':'hidden'}>
+        <div>${traces.map((t,i)=>`<button data-c="lab-focus:${i}" aria-pressed="${u.focus===i}">${t}</button>`).join('')}</div>
+        <div class="elLanes">${traces.map((_,i)=>
+          `<svg aria-hidden="true" viewBox="0 0 1000 32" preserveAspectRatio="none"><path d="M0 25H45V7H${i===0?90:955}V25H1000"/></svg>`
+        ).join('')}<em></em><footer>${math(5).map(i=>'<span>'+Number(((S.sec*i)/4).toFixed(3))+' s</span>').join('')}</footer></div>
+      </div></section>`
+  }
+  function monitorCommand(k,n,u) {
+    if (k === 'monitor') {
+      const toggle = $('.elScopeToggle')
+      u.monitor = !u.monitor
+      toggle.setAttribute('aria-expanded',String(u.monitor))
+      $('#elScopePlot').hidden = !u.monitor
+      progress()
+    } else if (k === 'focus') {
+      u.focus = n
+      $$('.elChart button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
+    } else if (k === 'duration') run('duration')
+    else if (k === 'run') play()
+    else if (k === 'restart') { preview = 0; pause() }
+    else return false
+    return true
+  }
+  // The layout uses native board coordinates. Draw both traces and pads on selection.
+  const netPads = () =>
+    board().chips.flatMap((chip) => chip[5].filter((p) => p[6] === ui().net).map((p) => chip[0] + '.' + p[0]))
+  function layout() {
+    const u = ui(),
+      b = board(),
+      sel = b.chips.find((c) => c[0] === u.chip) || b.chips[0]
+    const tree =
+      group(
+        '电路板',
+        ['Main_Control', 'LED'].map((s, i) => item('board:' + i, 'Cpu', s, u.board === i)).join(''),
+      ) +
+      group(
+        '显示图层',
+        ['顶层铜箔', '底层铜箔', '焊盘与过孔', '元件位号']
+          .map((n, i) =>
+            cmd(
+              'layer:' + i,
+              '<i class="elSw sw' + i + '"></i><span>' + n + '</span>' + I(u.layer[i] ? 'Check' : 'Plus', 15),
+              'elItem' + (u.layer[i] ? '' : ' muted'),
+            ),
+          )
+          .join(''),
+      ) +
+      group(
+        '元件 · ' + b.chips.length,
+        '<label>' +
+          I('Search', 14) +
+          '<input aria-label="查找位号" placeholder="查找位号" id="elFind"></label><div class="elChips">' +
+          b.chips
+            .slice()
+            .sort((a, c) => a[0].localeCompare(c[0], 'en', { numeric: true }))
+            .map((c) => item('chip:' + c[0], 'Cpu', c[0], !u.net && u.chip === c[0]))
+            .join('') +
+          '</div>',
+      )
+    const nets = [...new Set(b.tracks.map((t) => t[0]).filter(Boolean))].sort()
+    const netBox =
+      '<select aria-label="高亮网络" id="elNet"><option value="">全部网络</option>' +
+      nets.map((t) => '<option ' + (u.net === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('') +
+      '</select>'
+    return frame(
+      '硬件资源',
+      tree,
+      toolbar(
+        'Layers',
+        sourceName() + '.pcb',
+        netBox +
+          icon('minus', 'Minus', '缩小') +
+          cmd('fit', Math.round(u.zoom * 100) + '%', 'elZoom', '适合视图') +
+          icon('plus', 'Plus', '放大') +
+          icon('fit', 'Scan', '适合视图'),
+      ) +
+        '<div class="elBoard"><canvas aria-label="PCB 走线，拖动平移，滚轮缩放"></canvas><small>' +
+        (u.board ? '85 × 40' : '60.83 × 54.74') +
+        ' mm　/　' +
+        b.tracks.length +
+        ' 段走线</small></div>' +
+        (u.net
+          ? inspect(
+              u.net + ' · ' + netPads().length + ' 个焊盘',
+              netPads().join(' · ') || '暂无焊盘分配',
+              cmd('pins', '查看连接'),
+            )
+          : inspect(
+              sel[0] + '　' + (sel[0] === 'U1' && !u.board ? 'XIAO ESP32-S3' : sel[1]),
+              '关联网络　' +
+                ([...new Set(sel[5].map((p) => p[6]).filter(Boolean))].join(' · ') || '无电气连接'),
+              cmd('pins', '查看焊盘'),
+            )),
+      'PCB 原始布局 · ' +
+        b.chips.length +
+        ' 个元件' +
+        (u.board && pick() === 2 ? ' · 8×8 方案待重新布板' : ''),
+    )
+  }
+
+  function boardView() {
+    const canvas = $('.elBoard canvas'),
+      u = ui(),
+      b = board(),
+      c = canvas.getContext('2d')
+    const box = b.outline.map((p) => p[0]),
+      ys = b.outline.map((p) => p[1])
+    const lo = Math.min(...box),
+      top = Math.min(...ys),
+      w = Math.max(...box) - lo,
+      h = Math.max(...ys) - top
+    let scale, ox, oy, drag
+    function draw() {
+      const d = window.devicePixelRatio || 1,
+        W = canvas.clientWidth,
+        H = canvas.clientHeight
+      canvas.width = W * d
+      canvas.height = H * d
+      scale = Math.min((W - 58) / w, (H - 66) / h) * u.zoom
+      ox = W / 2 + u.pan[0] - scale * (lo + w / 2)
+      oy = H / 2 - 6 + u.pan[1] - scale * (top + h / 2)
+      c.setTransform(d * scale, 0, 0, d * scale, d * ox, d * oy)
+      c.lineCap = 'round'
+      c.lineJoin = 'round'
+      c.beginPath()
+      b.outline.forEach(([x, y]) => c.lineTo(x, y))
+      c.closePath()
+      c.fillStyle = '#18263a'
+      c.fill()
+      c.strokeStyle = '#96b5cc'
+      c.lineWidth = 1.4 / scale
+      c.stroke()
+      const color = (net, base) => (u.net ? (net === u.net ? '#fff175' : base + '38') : base)
+      for (const layer of [2, 1])
+        if (u.layer[layer - 1]) {
+          for (const [net, l, x, y, x1, y1, width] of b.tracks) {
+            if (l !== layer) continue
+            c.strokeStyle = color(net, l === 1 ? '#fc6966' : '#418cff')
+            c.lineWidth = Math.max(0.75 / scale, width * 0.89)
+            c.beginPath()
+            c.moveTo(x, y)
+            c.lineTo(x1, y1)
+            c.stroke()
+          }
+        }
+      const dot = (x, y, r, fill) => {
+        c.fillStyle = fill
+        c.beginPath()
+        c.arc(x, y, r, 0, Math.PI * 2)
+        c.fill()
+      }
+      if (u.layer[2])
+        for (const [x, y, size, net] of b.vias) {
+          dot(x, y, size / 2, color(net, '#94b8bb'))
+          dot(x, y, size * 0.23, '#0e1621')
+        }
+      for (const [name, model, x, y, angle, pads] of b.chips) {
+        c.save()
+        c.translate(x, y)
+        c.rotate((angle * Math.PI) / 180)
+        if (u.layer[2])
+          for (const [pin, px, py, pw, ph, rot, net, hole] of pads) {
+            c.save()
+            c.translate(px, py)
+            c.rotate((-rot * Math.PI) / 180)
+            c.fillStyle = color(net, '#edbd74')
+            c.beginPath()
+            c.roundRect(-pw / 2, -ph / 2, pw, ph, Math.min(pw, ph) * (hole ? 0.49 : 0.14))
+            c.fill()
+            if (hole) dot(0, 0, Math.min(pw, ph) * 0.22, '#121a29')
+            c.restore()
+          }
+        c.restore()
+      }
+      for (const [name, model, x, y, angle, pads] of b.chips) {
+        const sel = !u.net && name === u.chip
+        if (!u.layer[3] && !sel) continue
+        const size = Math.min(15 / scale, Math.max(6 / scale, u.board ? 34 : 49))
+        c.font = 'bold ' + size + 'px Consolas, monospace'
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.fillStyle = sel ? '#71ffdc' : '#0b1627cc'
+        const sw = c.measureText(name).width + size * 0.52
+        c.fillRect(x - sw / 2, y - size * 0.63, sw, size * 1.26)
+        c.fillStyle = sel ? '#082330' : '#fff'
+        c.fillText(name, x, y)
+        if (sel) {
+          c.strokeStyle = '#71ffdc'
+          c.lineWidth = 1.7 / scale
+          c.strokeRect(
+            x - sw / 2 - 4 / scale,
+            y - size * 0.63 - 4 / scale,
+            sw + 8 / scale,
+            size * 1.26 + 8 / scale,
+          )
+        }
+      }
+      $('.elZoom').textContent = Math.round(u.zoom * 100) + '%'
+    }
+    const resize = new ResizeObserver(draw)
+    resize.observe(canvas)
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId)
+      drag = [e.offsetX, e.offsetY, ...u.pan]
+    }
+    canvas.onpointermove = (e) => {
+      if (!drag) return
+      u.pan = [drag[2] + e.offsetX - drag[0], drag[3] + e.offsetY - drag[1]]
+      draw()
+    }
+    canvas.onpointercancel = () => (drag = null)
+    canvas.onpointerup = (e) => {
+      if (!drag) return
+      const dist = Math.hypot(e.offsetX - drag[0], e.offsetY - drag[1])
+      drag = null
+      if (dist > 4) return
+      const distTo = (t) => Math.hypot(t[2] * scale + ox - e.offsetX, t[3] * scale + oy - e.offsetY)
+      const near = b.chips.slice().sort((a, b) => distTo(a) - distTo(b))[0]
+      if (distTo(near) < Math.max(19, scale * 95)) command('lab-chip:' + near[0])
+    }
+    canvas.onwheel = (e) => {
+      e.preventDefault()
+      const z = cap(u.zoom * Math.exp(-e.deltaY * 0.0018), 0.6, 9),
+        t = 1 - z / u.zoom
+      u.pan[0] += t * (e.offsetX - canvas.clientWidth / 2 - u.pan[0])
+      u.pan[1] += t * (e.offsetY - canvas.clientHeight / 2 + 6 - u.pan[1])
+      u.zoom = z
+      draw()
+    }
+    $('#elFind').oninput = (e) => {
+      $$('.elChips button').forEach(
+        (n) => (n.hidden = !n.textContent.toLowerCase().includes(e.target.value.toLowerCase())),
+      )
+    }
+    $('#elNet').onchange = (e) => {
+      u.net = e.target.value
+      repaint()
+      $('#elNet').focus({ preventScroll: true })
+    }
+    draw()
+    return () => resize.disconnect()
+  }
+  function syntax(line) {
+    return line
+      .split(
+        /(\/\/.*|"[^"]*"|#\w+|\b(?:constexpr|namespace|void|if|else|uint\d+_t|bool|return|int|for|static|inline|class|struct|true|false|char|long|const|unsigned|enum|auto|function|let|await|async|export)\b|\b\d+\b)/g,
+      )
+      .map((s, i) =>
+        i % 2
+          ? '<span class="' +
+            (s.startsWith('//')
+              ? 'comment'
+              : s.startsWith('"')
+                ? 'string'
+                : /^\d/.test(s)
+                  ? 'num'
+                  : 'keyword') +
+            '">' +
+            esc(s) +
+            '</span>'
+          : esc(s),
+      )
+      .join('')
+  }
+  function editor(code) {
+    const u = ui()
+    return (
+      '<div class="elCode">' +
+      code
+        .split('\n')
+        .map((l, i) =>
+          cmd(
+            'line:' + (i + 1),
+            '<span>' + (i + 1) + '</span><code>' + syntax(l) + '</code>',
+            eng === 2 && i + 1 >= u.line && i + 1 <= u.end ? 'chosen' : '',
+          ),
+        )
+        .join('') +
+      '</div>'
+    )
+  }
+  function consolePane() {
+    return (
+      '<div class="elConsole"><div class="elConsoleBar"><strong>' +
+      I('Activity', 14) +
+      ' 模拟输出</strong><span class="elGrow"></span><small>' +
+      (eng === 2 ? 'USB CDC　115200' : 'ROBO　/　Windows') +
+      '</small>' +
+      icon('clear', 'Trash2', '清空输出') +
+      '</div><div class="elLines">' +
+      ui()
+        .logs.map((l) => '<div>' + esc(l) + '</div>')
+        .join('') +
+      '</div></div>'
+    )
+  }
+  function ide() {
+    const u = ui()
+    return frame(
+      '资源管理器',
+      group('RoboCam / 0.1.0', files.map((f, i) => item('file:' + i, 'CodeXml', f, f === u.file)).join('')) +
+        group(
+          '快速定位',
+          item('jump:0', 'Grid2X2', '像素映射') +
+            item('jump:1', 'Cable', '引脚配置') +
+            item('jump:2', 'Settings', '舵机通信'),
+        ) +
+        group('关联工作区', link(1) + link(4)),
+      toolbar(
+        'CodeXml',
+        u.file,
+        icon('copy', 'Copy', '复制文件内容') + icon('download', 'ArrowDownToLine', '导出当前文件') + runBtn(),
+      ) +
+        editor(firmware[u.file]) +
+        inspect(context(), '单击选行，按住 Shift 扩选。原始固件只读。') +
+        consolePane(),
+      'C++ · ESP32-S3 · 固件快照 0.1.0',
+    )
+  }
+  const cadActive = () => active() && eng === 3
+  const includesBore = (u) => u.part === 1 && u.region?.hits.some((hit) => hit.id === 1 && hit.bore)
+  const markedPart = (u) => (includesBore(u) ? '前面板 · 镜头孔' : cadNames[u.part])
+  function cadHints(u) {
+    const first = includesBore(u) ? '镜头孔加大 0.6 mm' : u.part === 5 ? '背夹后移 3 mm' : '向上移 2 mm'
+    return [first, u.part === 1 ? '向前移 2 mm' : '向右移 2 mm', '检查装配间隙']
+  }
+  function cadDock(u) {
+    const r = u.region,
+      rev = u.review
+    const canPick = r?.hits.length > 1
+    const name = cadNames[u.part]
+    const marker = u.waiting
+      ? '已发送'
+      : r
+        ? (canPick
+            ? '<select aria-label="选择圈内零件" id="elTarget">' +
+              r.hits
+                .map(
+                  ({ id }) =>
+                    '<option value="' +
+                    id +
+                    '" ' +
+                    (id === u.part ? 'selected' : '') +
+                    '>' +
+                    cadNames[id] +
+                    '</option>',
+                )
+                .join('') +
+              '</select>'
+            : esc(name)) + icon('clear', 'X', '清除圈选')
+        : ''
+    const hint = u.waiting
+      ? '结构工程师正在检查选区…'
+      : u.drawing
+        ? '拖动圈出要修改的部位　Esc 退出'
+        : r
+          ? '圈选已引用到对话'
+          : rev
+            ? '结构修改预览 · 未写入源文件'
+            : '拖动旋转　滚轮缩放　单击选件'
+    const tools = rev
+      ? cmd('before', '修改前', u.before ? 'chosen' : '') +
+        cmd('after', '修改预览', !u.before ? 'chosen' : '')
+      : cmd('orbit', I('Hand', 16) + '旋转', !u.drawing && !r ? 'chosen' : '', '旋转模型') +
+        cmd(
+          'lasso',
+          I('Lasso', 16) + (r ? '重新圈选' : u.drawing ? '退出圈选' : '圈选修改'),
+          u.drawing || r ? 'chosen elPick' : 'elPick',
+        )
+    return ['<small class="elCadHint">' + hint + '</small>', marker, tools]
+  }
+  function cadDetails(u) {
+    const button = (key, label) => cmd(key, label, 'elConfirm')
+    const r = u.region,
+      p = u.review
+    const info = (title, note, actions) =>
+      '<div class="elInfo"><div><strong>' +
+      esc(title) +
+      '</strong><p>' +
+      esc(note) +
+      '</p></div>' +
+      actions +
+      '</div>'
+    if (p) return info(p.title, p.note, cmd('discard', '放弃') + button('apply', '应用到草稿'))
+    if (u.waiting) return info(cadNames[u.part] + ' · 已发送', '正在核对选区与装配关系…', '')
+    if (r)
+      return info(
+        '圈选 · ' + markedPart(u),
+        r.hits.length > 1 ? '可在圈选框上方切换目标零件。' : '在右侧告诉结构工程师想改什么。',
+        cmd('clear', '取消') + button('focus', I('Sparkles', 14) + '让工程师修改'),
+      )
+    const count = assembly.nodes.get(u.branch).members.length
+    const note =
+      !u.branch && S.cadEdits?.last
+        ? '当前草稿 · ' + S.cadEdits.last
+        : u.branch && !u.part
+          ? count + ' 个实体 · 可整体显示、隐藏或隔离。'
+          : cadInfo[u.part]
+    return inspect(assembly.name(u), note, cmd('origin', '模型来源'))
+  }
+  function cadChange(q, id) {
+    const name = cadNames[id],
+      edits = structuredClone(S.cadEdits || {})
+    const mm = q.match(/(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米|公分)/i)
+    const amount = mm ? Number(mm[1]) * (/cm|厘米|公分/i.test(mm[2]) ? 10 : 1) : null
+    const round = (v) => Math.round(v * 100) / 100
+    const review =
+      /检查|评估|会不会|能否|是否|先别|先不|不要|别改|不改|只看|如何|为什么|怎么改|假如|如果|有什么影响/.test(
+        q,
+      )
+    if (review)
+      return { a: '已定位到' + name + '。' + cadInfo[id] + ' 当前预览不能验证实际间隙，请在 Fusion 中核对。' }
+    const hole = /孔|孔径|开口/.test(q)
+    if (hole && id === 1 && !includesBore(ui()))
+      return { a: '选区没有覆盖镜头孔。请重新圈住孔边，再告诉我想调整多少。' }
+    if (
+      includesBore(ui()) &&
+      !/厚度|外壳|壁厚|尺寸|圆角/.test(q) &&
+      /放大|加大|变大|大一点|大点|增大|扩大|拓宽|扩孔|加宽|增加|调大|小一点|小点|缩小|减小|变小|调小|收窄|减少|改大|改小/.test(
+        q,
+      ) &&
+      !/改为|改成|调到|扩大到|缩小到/.test(q)
+    ) {
+      const delta = round(
+        (amount ?? 0.6) * (/缩小|调小|改小|减小|变小|小点|小一点|收窄|减少/.test(q) ? -1 : 1),
+      )
+      const total = round((edits.bore || 0) + delta)
+      if (!delta || Math.abs(total) > 0.8)
+        return { a: '这版预览的镜头孔直径相对原件最多增减 0.8 mm。请换一个调整量，或在 Fusion 里复核边距。' }
+      edits.bore = total
+      edits.last = '前面板 · 镜头孔直径' + (delta > 0 ? '增大 ' : '减小 ') + Math.abs(delta) + ' mm'
+      return {
+        aperture: true,
+        edits,
+        title: edits.last,
+        note: '保留前面板外轮廓，需复核镜头间隙和孔边余量。',
+      }
+    }
+    const move = q.match(
+      /(?:向|往|朝)?([上下左右前后])(?:方|边)?(?:挪|移|偏|调|抬|推|退|滑)|(?:挪|移|调)(?:动)?(?:到|向|往)([上下左右前后])/,
+    )
+    if (move && !hole && !/开孔|厚度|壁厚|倒角|圆角|改为|改成|移到|旋转|镜头|螺丝/.test(q)) {
+      const dir = move[1] || move[2],
+        index = '左右前后下上'.indexOf(dir),
+        axis = Math.floor(index / 2)
+      const xyz = edits[id] || [0, 0, 0],
+        len = round(amount ?? 2)
+      xyz[axis] = round(xyz[axis] + (index % 2 ? 1 : -1) * len)
+      if (!len || Math.abs(xyz[axis]) > 15)
+        return { a: '演示支持每个方向累计偏移 15 mm 以内。请重新指定非零距离。' }
+      edits[id] = xyz
+      edits.last = name + ' · 向' + dir + '移 ' + len + ' mm'
+      return { edits, title: edits.last, note: '整组零件按整机坐标平移，需在 Fusion 中复核干涉和约束。' }
+    }
+    return {
+      a:
+        '已保留「' +
+        name +
+        '」的圈选和要求。这里能预览部件平移' +
+        (id === 1 ? '和镜头孔径调整' : '') +
+        '，其他几何修改需在 Fusion 中完成。可以试试「' +
+        cadHints(ui())[0] +
+        '」。',
+    }
+  }
+  function askCad(q) {
+    if (!cadActive() || activeRoom !== 'structure') return false
+    const u = ui(),
+      r = u.region
+    if (u.review || u.waiting) {
+      promptBox.value = q
+      composer()
+      notify('请先应用或放弃当前预览')
+      return true
+    }
+    if (!r) return false
+    const target = u.part,
+      pos = markedPart(u),
+      hit = r.hits.find((h) => h.id === target)
+    const patch = cadChange(q, target)
+    patch.base = JSON.stringify(S.cadEdits)
+    const m = {
+      q,
+      ids: ['cad-' + target],
+      ctx: '圈选 · ' + pos,
+      workspaceEvent: true,
+      at: Date.now(),
+      rev: S.rev,
+      area: { pic: r.pic, pos, target, xyz: hit.xyz },
+      a: patch.a || '已生成局部预览。' + patch.title + '。可以切换修改前后对比，确认后再应用到草稿。',
+    }
+    u.waiting = { m, patch }
+    postTurn(m)
+    return true
+  }
+  function syncCad() {
+    $('#bar .elCadRef')?.remove()
+    if (!cadActive()) return
+    const u = ui()
+    if (u.review && u.review.base !== JSON.stringify(S.cadEdits)) u.review = null
+    if (u.waiting && !pendingTurns.has(u.waiting.m)) {
+      const { m, patch } = u.waiting
+      u.waiting = null
+      if (
+        patch.edits &&
+        patch.base === JSON.stringify(S.cadEdits) &&
+        agentRooms.structure?.messages.includes(m)
+      ) {
+        const { span, hits, tw, th, ox, oy } = u.region
+        patch.overview = { tw, th, ox, oy }
+        const hit = hits.find((h) => h.id === u.part)
+        patch.focus = { id: u.part, span, xyz: hit.xyz, base: S.cadEdits?.[u.part] || [0, 0, 0] }
+        u.review = patch
+        u.before = false
+        u.region = null
+      }
+      if ($('.elCad') && disposeView.refresh) repaintCad()
+    }
+    if (activeRoom !== 'structure') return
+    promptBox.placeholder = u.region ? '想怎么修改' + cadNames[u.part] + '？' : '检查零件与装配关系…'
+    if (u.region && !u.waiting) {
+      $('#bar .refs').innerHTML = cmd(
+        'clear',
+        '<img class="pvThumb" alt="局部截图" src="' + u.region.pic + '">圈选 · ' + markedPart(u) + I('X', 13),
+        'pvRef elCadRef',
+        '移除圈选引用',
+      )
+    }
+    if (u.waiting || u.review) {
+      $('#prompts').innerHTML = ''
+    } else if (u.region) {
+      $('#prompts').innerHTML = cadHints(u)
+        .map((s, i) => cmd('qcad:' + i, s, 'ideaChip'))
+        .join('')
+    }
+  }
+  function focusCad() {
+    roleOverride = null
+    chat()
+  }
+  function finishMark(u, region) {
+    u.drawing = false
+    u.region = region
+    assembly.locate(u, assembly.owner(region.hits[0].occurrence))
+    repaintCad()
+    focusCad()
+  }
+  function repaintCad() {
+    const next = document.createElement('div')
+    next.innerHTML = cad()
+    const rail = $('.elList'),
+      y = rail.scrollTop
+    for (const selector of ['.elList', '.elInfo', '.elTools', '.elMark', '.elCadHint', '.elModes'])
+      $(selector).innerHTML = next.querySelector(selector).innerHTML
+    rail.scrollTop = y
+    bindCadTarget()
+    disposeView.refresh?.()
+  }
+  function bindCadTarget() {
+    const target = $('#elTarget')
+    if (target)
+      target.onchange = () => {
+        assembly.locate(
+          ui(),
+          assembly.owner(ui().region.hits.find((hit) => hit.id === +target.value).occurrence),
+        )
+        repaint()
+      }
+  }
+  function revealSelected() {
+    const row = $('.elRow.chosen')
+    if (row) row.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  function cad() {
+    const u = ui()
+    const [hint, marker, tools] = cadDock(u)
+    const tree =
+      assembly.render(u) +
+      group(
+        '标准视图',
+        ['等轴测', '正视', '右视', '俯视'].map((s, i) => item('view:' + i, 'Box', s, i === u.view)).join(''),
+      ) +
+      group('关联工作区', link(1))
+    return frame(
+      '装配浏览器',
+      tree,
+      toolbar(
+        'Box',
+        'RoboCam · Fusion v20',
+        cmd('viewmenu', '视图 ' + I('ChevronDown', 13)) +
+          cmd(
+            'isolate',
+            u.isolated
+              ? '退出隔离'
+              : u.branch
+                ? assembly.nodes.get(u.branch).kids.length
+                  ? '隔离组件'
+                  : '隔离零件'
+                : assembly.inside(u)
+                  ? '原始视图'
+                  : '显示内部',
+          ) +
+          icon('home', 'RotateCcw', '复位装配与相机'),
+      ) +
+        '<div class="elCad"><div class="elViewport"></div><svg class="elInk" xmlns="http://www.w3.org/2000/svg"><path /></svg>' +
+        hint +
+        '<div class="elMark">' +
+        marker +
+        '</div><div class="elSlider"><div class="elModes">' +
+        tools +
+        '</div><span>分解视图</span> <input id="elSpread" aria-label="装配分解" type="range" min="0" max="100" value="' +
+        u.explode +
+        '"><output>' +
+        u.explode +
+        '%</output></div></div>' +
+        cadDetails(u),
+      'Fusion 360 · 总装 v20 · 只读',
+    )
+  }
+  function desktop() {
+    const u = ui()
+    const presetsList = group(
+      '表情资源',
+      presets.map((s, i) => item('face:' + i, 'Grid2X2', s, u.face === i)).join(''),
+    )
+    return frame(
+      '桌面客户端',
+      group(
+        'Windows · ROBO',
+        item('mode:0', 'Monitor', '完成提醒', !u.mode) + item('mode:1', 'CodeXml', 'desktop.ts', u.mode),
+      ) +
+        presetsList +
+        group('关联工作区', link(1) + link(2)),
+      toolbar(
+        u.mode ? 'CodeXml' : 'Monitor',
+        u.mode ? 'desktop.ts · 示意代码' : '任务完成提醒',
+        u.mode
+          ? icon('copy', 'Copy', '复制示意代码') + runBtn()
+          : cmd('duration', S.sec + ' 秒 ' + I('SlidersHorizontal', 14)) + runBtn(),
+      ) +
+        (u.mode
+          ? editor(desktopCode())
+          : '<div class="elClient elDots"><div class="elApp"><div><b>ROBO</b><span>–　□　×</span></div><main><strong><i></i><span id="elTask">等待任务完成</span></strong><span>RoboCam</span></main></div><div class="elMapping"><div>' +
+            matrix(false, true) +
+            '<small>桌面端 · ' +
+            inputSize() +
+            '×' +
+            inputSize() +
+            '</small></div>' +
+            I('ArrowRight', 22) +
+            '<div><div class="elUnit">' +
+            smile() +
+            '</div><small>设备预览 · 双 ' +
+            outputSize() +
+            '×' +
+            outputSize() +
+            '</small></div></div></div>') +
+        inspect(
+          u.mode ? 'desktop.ts' : presets[u.face] + (u.custom ? ' · 已编辑' : ''),
+          u.mode ? '用于交互演示的逻辑片段。' : '点击左侧像素修改双眼图案，实时查看亮度映射。',
+          u.mode ? '' : cmd('face:' + u.face, '重置图案'),
+        ) +
+        consolePane(),
+      '表情调试 · 本地模拟',
+    )
+  }
+
+  let disposeView = () => {}
+  function renderLab() {
+    return [null, layout, ide, cad, desktop][eng]()
+  }
+  function addLog(text) {
+    const u = ui()
+    u.logs.push(text)
+    u.logs = u.logs.slice(-50)
+    const lines = $('.elLines')
+    if (lines) {
+      const line = document.createElement('div')
+      line.textContent = text
+      lines.append(line)
+      lines.scrollTop = lines.scrollHeight
+    }
+  }
+  function progress() {
+    if (stage !== 'engine' || !$('.elScope')) return
+    const u = ui(),
+      percent = preview * 100
+    const line = $('.elLanes em'),
+      out = $('.elScope output'),
+      task = $('#elTask')
+    const eyes = $('.elEyes')
+    if (eyes && eyes.dataset.idle !== String(preview >= 1)) {
+      eyes.dataset.idle = String(preview >= 1)
+      if (preview >= 1) {
+        const m = outputSize()
+        eyes.querySelectorAll('.elMatrix i').forEach((dot, i) => {
+          const x = i % m,
+            y = Math.floor((i % (m * m)) / m)
+          dot.style.setProperty('--v', Math.abs(x - (m - 1) / 2) < 1 && Math.abs(y - (m - 1) / 2) < 2 ? 1 : 0)
+        })
+      } else if (eyes.dataset.wasIdle) eyes.innerHTML = matrix(true) + matrix(true)
+      eyes.dataset.wasIdle = preview >= 1 ? '1' : ''
+    }
+    if (line) {
+      line.style.left = 4.5 + percent * 0.91 + '%'
+      out.textContent = (preview * S.sec).toFixed(2) + ' s'
+    }
+    if (task)
+      task.textContent =
+        preview >= 1
+          ? '已完成 · 设备恢复待机'
+          : preview > 0 || playing
+            ? '已完成 · 设计稿导出'
+            : '等待任务完成'
+    for (const r of $$('.elRun')) {
+      const mode = playing ? 'pause' : preview > 0 && preview < 1 ? 'resume' : 'run'
+      if (r.dataset.mode === mode) continue
+      r.dataset.mode = mode
+      r.dataset.busy = String(playing)
+      r.innerHTML =
+        I(playing ? 'Pause' : 'Play', 14) +
+        '<span>' +
+        (playing ? '暂停模拟' : preview > 0 && preview < 1 ? '继续模拟' : '运行模拟') +
+        '</span>'
+    }
+    if (!active()) return
+    if (playing && !u.running) {
+      u.running = true
+      const hex = pattern()
+        .map((v) => v.toString(16).padStart(2, '0'))
+        .join('')
+      addLog('[0.00 s]  TASK_DONE   ' + presets[u.face] + '  /  ' + ms() + ' ms')
+      addLog(
+        '[0.00 s]  ' +
+          (pick() === 1 ? '6×6 拟议帧' : 'EYE_FRAME') +
+          '   ' +
+          hex +
+          '   ' +
+          hex +
+          '  →  ' +
+          outputSize() ** 2 * 2 +
+          ' LED',
+      )
+    }
+    if (!playing && u.running && (preview === 1 || preview === 0)) {
+      u.running = false
+      if (preview === 1) addLog('[' + S.sec.toFixed(2) + ' s]  AUTO   已恢复待机')
+    }
+  }
+  function mount() {
+    const u = ui()
+    if (!u.logs.length && !u.cleared) u.logs = ['[准备]  离线模拟器已就绪。点击运行模拟，观察完成提醒。']
+    const lines = $('.elLines')
+    if (lines) {
+      lines.textContent = ''
+      for (const s of u.logs) {
+        const el = document.createElement('div')
+        el.textContent = s
+        lines.append(el)
+      }
+      lines.scrollTop = lines.scrollHeight
+    }
+    if (eng === 1) disposeView = boardView()
+    if (eng === 2) {
+      const code = $('.elCode')
+      code.scrollTop = (u.line - 1) * 23 - Math.floor(code.clientHeight * 0.3)
+    }
+    if (eng === 3)
+      disposeView = window.mountEngineeringCad(
+        $('.elViewport'),
+        u,
+        (occurrence) => {
+          command('lab-part:' + assembly.owner(occurrence))
+          revealSelected()
+        },
+        (region) => finishMark(u, region),
+        () => (u.review && !u.before ? u.review.edits : S.cadEdits || {}),
+      )
+    if (eng === 3) bindCadTarget()
+    progress()
+    return () => {
+      u.running = false
+      disposeView()
+      disposeView = () => {}
+    }
+  }
+  function repaint() {
+    if (eng === 3 && disposeView.refresh) {
+      repaintCad()
+      updateAssistant(true)
+      return
+    }
+    const list = $('.elList')?.scrollTop || 0,
+      code = $('.elCode'),
+      pos = code && [code.scrollLeft, code.scrollTop]
+    const q = $('#elFind')?.value
+    disposeView()
+    disposeView = () => {}
+    W.innerHTML = renderLab()
+    mount()
+    if (q && $('#elFind')) {
+      $('#elFind').value = q
+      $('#elFind').oninput({ target: $('#elFind') })
+    }
+    $('.elList').scrollTop = list
+    if (pos && $('.elCode')) $('.elCode').scrollTo(...pos)
+    updateAssistant(true)
+  }
+  function openFile(i, line) {
+    const u = ui()
+    u.file = files[i]
+    u.line = u.end = line
+    repaint()
+    $('.elCode').scrollTop = (line - 1) * 23 - $('.elCode').clientHeight * 0.3
+  }
+  function command(key, shift = false) {
+    if (!key.startsWith('lab-') || stage !== 'engine') return false
+    const [k, arg] = key.slice(4).split(':'),
+      n = Number(arg),
+      u = ui()
+    if (monitorCommand(k,n,u)) return true
+    if (!active()) return false
+    if (cadActive()) {
+      const clear = () => {
+        u.drawing = false
+        u.region = null
+      }
+      if (k === 'fold') {
+        if (u.expanded.has(n)) u.expanded.delete(n)
+        else u.expanded.add(n)
+        const tree = $('.elAssembly'),
+          rail = $('.elList'),
+          scroll = rail.scrollTop
+        const keyboard = document.activeElement?.matches('.elTwist:focus-visible')
+        tree.outerHTML = assembly.render(u)
+        rail.scrollTop = scroll
+        if (keyboard) document.querySelector('[data-c="lab-fold:' + n + '"]')?.focus({ preventScroll: true })
+        return true
+      }
+      if (u.waiting && !['tree', 'origin', 'tab'].includes(k)) {
+        notify('结构工程师正在查看选区')
+        return true
+      }
+      if (u.review && ['part', 'hide', 'home', 'lasso', 'isolate'].includes(k)) {
+        notify('请先应用或放弃当前预览')
+        return true
+      }
+      if (['part', 'hide', 'home', 'isolate', 'view'].includes(k)) clear()
+      switch (k) {
+        case 'qcad':
+          ask(cadHints(u)[n])
+          return true
+        case 'focus':
+          if (activeRoom === 'structure' && promptBox.value.trim()) $('#bar').requestSubmit()
+          else focusCad()
+          return true
+        case 'orbit':
+        case 'clear':
+          clear()
+          repaint()
+          return true
+        case 'lasso':
+          u.region = null
+          u.drawing = !u.drawing
+          repaint()
+          return true
+        case 'before':
+        case 'after':
+          u.before = k === 'before'
+          repaintCad()
+          return true
+        case 'discard':
+          u.review = null
+          u.before = false
+          assembly.locate(u, 0)
+          repaint()
+          return true
+        case 'apply': {
+          if (!u.review) return true
+          const { edits, title } = u.review
+          remember()
+          invalidate()
+          S.cadEdits = edits
+          S.reason = '结构修改 · ' + title
+          u.review = null
+          u.before = false
+          assembly.locate(u, 0)
+          roleOverride = null
+          repaint()
+          save()
+          notify('已应用到本地草稿 · 可撤销')
+          if (inIteration()) reportEdit(S.reason)
+          return true
+        }
+      }
+    }
+    switch (k) {
+      case 'tree':
+        u.tree = !u.tree
+        $('.elRoot').classList.toggle('narrow', !u.tree)
+        return true
+      case 'tab':
+        if (n === 4 && !agentRooms.desktop) {
+          agentRooms.desktop = emptyRoom()
+          desktopSpace.sync()
+        }
+        run('tab:' + n)
+        return true
+      case 'wall':
+        run(k)
+        return true
+      case 'board':
+        u.board = n
+        u.chip = 'CN1'
+        u.net = ''
+        $('#elFind').value = ''
+        u.zoom = 1
+        u.pan = [0, 0]
+        break
+      case 'layer':
+        u.layer[n] = !u.layer[n]
+        break
+      case 'probe':
+        closePanel()
+        $('#elFind').value = ''
+        u.zoom = 2
+      case 'chip': {
+        u.net = ''
+        u.chip = arg
+        const b = board(),
+          chip = b.chips.find((v) => v[0] === arg)
+        if (!chip) return true
+        const xx = b.outline.map((p) => p[0]),
+          yy = b.outline.map((p) => p[1]),
+          min = Math.min,
+          max = Math.max
+        const a = max(...xx) - min(...xx),
+          h = max(...yy) - min(...yy)
+        const canvas = $('.elBoard canvas')
+        if (u.zoom > 1 || u.pan.some(Boolean)) {
+          const scale = min((canvas.clientWidth - 58) / a, (canvas.clientHeight - 66) / h) * u.zoom
+          u.pan = [(min(...xx) + a / 2 - chip[2]) * scale, (min(...yy) + h / 2 - chip[3]) * scale]
+        }
+        break
+      }
+      case 'pins': {
+        if (u.net) {
+          pop(
+            esc(u.net) + ' · 连接焊盘',
+            netPads()
+              .map((pin) => btn('lab-probe:' + pin.split('.')[0], esc(pin) + I('ArrowUpRight', 14), 'wide'))
+              .join('') || '<p>暂无焊盘分配</p>',
+          )
+          return true
+        }
+        const c = board().chips.find((c) => c[0] === u.chip)
+        pop(
+          esc(u.chip) + ' · 焊盘网络',
+          c[5].map((p) => pairLine('焊盘 ' + esc(String(p[0])), esc(p[6] || '未分配'))).join('') ||
+            '<p>无电气连接</p>',
+        )
+        return true
+      }
+      case 'fit':
+        u.zoom = 1
+        u.pan = [0, 0]
+        break
+      case 'plus':
+      case 'minus':
+        u.zoom = cap(u.zoom * (k === 'plus' ? 1.25 : 0.8), 0.6, 9)
+        break
+      case 'file':
+        openFile(n, 1)
+        return true
+      case 'jump':
+        openFile([3, 1, 4][n], [40, 5, 1][n])
+        return true
+      case 'line':
+        if (eng === 4) {
+          notify('桌面交互示意代码 · 只读')
+          return true
+        }
+        if (shift) {
+          u.end = Math.max(u.line, n)
+          u.line = Math.min(u.line, n)
+        } else u.line = u.end = n
+        break
+      case 'copy':
+        navigator.clipboard.writeText(eng === 2 ? firmware[u.file] : desktopCode()).then(
+          () => notify('已复制代码'),
+          () => notify('浏览器未允许剪贴板访问'),
+        )
+        return true
+      case 'download': {
+        const a = document.createElement('a')
+        a.download = u.file
+        a.href = URL.createObjectURL(new Blob([firmware[u.file]], { type: 'text/plain' }))
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+        return true
+      }
+      case 'clear':
+        u.logs = []
+        u.cleared = true
+        $('.elLines').textContent = ''
+        return true
+      case 'origin':
+        pop(
+          'RoboCam · Fusion 装配',
+          '<p>原始文件　robocam（真）.f3z　/　v20</p><p>机身、夹座、舵机及电路板使用归档中的显示网格与实例位置。摄像头由源文件的实体截面生成，安装方向待复核。颜色、分组名称和分解方向为浏览器预览设置。</p><p>电路板按功能归组。每块板和板上元件已分别进行网格布尔合并。默认隐藏外部参照和辅助实体。选中左侧条目可查看或隔离部件，复位恢复初始视图。</p><p>本页仅供装配审阅，尺寸、公差和装配约束请在 Fusion 中核对。</p>' +
+            btn('close', '知道了'),
+        )
+        return true
+      case 'viewmenu':
+        pop(
+          '标准视图',
+          ['等轴测', '正视', '右视', '俯视'].map((s, i) => btn('lab-view:' + i, s, 'wide')).join(''),
+        )
+        return true
+      case 'part':
+        assembly.pick(u, n)
+        break
+      case 'hide':
+        if (!assembly.visibility(u, n)) {
+          notify('请保留至少一个可见部件')
+        }
+        break
+      case 'view':
+        if (D.open) closePanel()
+        u.view = n
+        if (u.review) u.review.camera = {}
+        else u.camera = null
+        break
+      case 'home':
+        Object.assign(u, assembly.init())
+        u.isolated = null
+        u.explode = u.part = u.view = 0
+        u.camera = null
+        break
+      case 'isolate':
+        assembly.isolate(u)
+        if (u.camera) u.camera.z = 1
+        break
+      case 'mode':
+        u.mode = n
+        break
+      case 'face':
+        preview = 0
+        pause()
+        u.face = n
+        u.custom = null
+        break
+      case 'bit': {
+        preview = 0
+        pause()
+        const m = inputSize()
+        u.custom = pattern().slice()
+        u.custom[Math.floor(n / m)] ^= 1 << (m - 1 - (n % m))
+        break
+      }
+      case 'ask':
+        roleOverride = null
+        chat()
+        if (!promptBox.value) promptBox.value = '帮我检查「' + context() + '」的注意事项。'
+        promptBox.dispatchEvent(new Event('input', { bubbles: true }))
+        return true
+    }
+    repaint()
+    return true
+  }
+  function answer(q) {
+    const u = ui()
+    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || activeRoom === 'main') return null
+    const chip = board().chips.find((c) => c[0] === u.chip)
+    const notes = [
+      [
+        '核对任务完成事件是否只触发一次，连续完成时检查队列顺序。',
+        '对照桌面帧与灯板分辨率。当前选择' +
+          inputSize() +
+          '×' +
+          inputSize() +
+          ' 输入和 ' +
+          outputSize() +
+          '×' +
+          outputSize() +
+          ' 输出。',
+        '实物联调时检查左右顺序、镜像和亮度。',
+      ][u.focus],
+      u.net
+        ? '高亮的是 ' +
+          u.net +
+          '，共 ' +
+          board().tracks.filter((t) => t[0] === u.net).length +
+          ' 段直线。请在 EDA 中核对覆铜、间距与连通性。'
+        : chip[1] + ' 共 ' + chip[5].length + ' 个焊盘。核对封装方向和网络分配，原图未包含此次方案变更。',
+      u.file === 'Eyes.h'
+        ? '原始 coverage 用 24×24 公共网格把 8×8 映射到 6×6。修改分辨率时还要检查灯序和缓存长度。'
+        : '选区起始内容为 ' +
+          firmware[u.file].split('\n')[u.line - 1]?.trim() +
+          '。当前为只读快照，修改后需在本机编译并联调。',
+      cadInfo[u.part],
+      '任务名立即显示，表情持续 ' + S.sec + ' 秒。需检查连续事件下的顺序和复位。',
+    ]
+    return [
+      context() + ' · ' + notes[eng],
+      eng === 1 ? 'lab-pins' : eng === 3 ? 'lab-home' : 'play',
+      eng === 1 ? (u.net ? '查看连接' : '查看焊盘') : eng === 3 ? '复位装配' : '运行模拟',
+    ]
+  }
+  const suggestions = () =>
+    [
+      ['检查双眼灯板', '改成 1 秒', '验证方案'],
+      ['帮我检查选区', '检查双眼灯板', '验证方案'],
+      ['帮我检查选区', '改成 1 秒', '验证方案'],
+      ['核对当前装配', '查看夹具', '验证方案'],
+      ['连续完成怎么办？', '改成 1 秒', '验证方案'],
+    ][eng]
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !cadActive() || D.open || ui().waiting || !(ui().region || ui().drawing))
+        return
+      e.stopImmediatePropagation()
+      command('lab-clear')
+    },
+    true,
+  )
+  return {
+    askCad,
+    syncCad,
+    active,
+    render: renderLab,
+    monitor,
+    showMonitor: () => { ui().monitor = true },
+    mount,
+    command,
+    context,
+    progress,
+    answer,
+    suggestions,
+  }
+})()
+
+window.rcLabProgress = rcLab.progress

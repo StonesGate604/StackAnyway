@@ -2,9 +2,9 @@
 // Motion coordinates use the original 106 × 36 concept tab as a reference.
 const desktopSpace = (() => {
 const eyes='<rect x="46" y="57.5" width="11" height="25" rx="5.5" fill="#1C1C24"/><rect x="82" y="57.5" width="11" height="25" rx="5.5" fill="#1C1C24"/>'
-const micro=cast.hair+eyes
+const monitorMark='<path fill="none" stroke="#fff" stroke-width="1.9" d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM12 17v4M8 21h8"/>'
 const tab=engineeringNav.querySelector('[data-c="tab:4"]')
-tab.innerHTML='<svg class="workMark" viewBox="0 0 130 32" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="130" height="32" rx="8" fill="var(--tab-hue)"/><g transform="translate(3 -2) scale(.31)">'+micro+'</g><text x="80" y="21" fill="#fff" font-size="13.5" font-weight="600" text-anchor="middle">桌面软件</text></svg>'
+tab.innerHTML='<svg class="workMark" viewBox="0 0 130 32" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="130" height="32" rx="8" fill="var(--tab-hue)"/><g transform="translate(19 7.5) scale(.71)">'+monitorMark+'</g><text x="77" y="21" fill="#fff" font-size="13.5" font-weight="600" text-anchor="middle">桌面软件</text></svg>'
 const launch=document.createElement('button')
 launch.type='button'
 launch.id='desktopLaunch'
@@ -212,7 +212,7 @@ function desktopRequest(q){
  if(!/加|建|创建|开发|做|需要|想要|生成|接入|添加|打开|新增|启用|开一个/.test(q))return false
  const exists=!!agentRooms.desktop
  if(!exists)desktopSpace.create()
- postTurn({q,a:exists?'项目里已有桌面软件工作区，可以直接打开。':'已添加桌面软件工作区。现有的信号图和连线保持不变。',
+ postTurn({q,a:exists?'项目里已有桌面软件工作区，可以直接打开。':'已添加桌面软件工作区。现有的工程内容和连线保持不变。',
     cmd:'tab:4',cta:'打开桌面软件',workspaceEvent:true,rev:S.rev,ctx:contextName(),at:Date.now()})
  return true
 }

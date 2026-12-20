@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stack Anyway · 产品工作台</title><link rel="stylesheet" href="canvas.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="ideas.css"><link rel="stylesheet" href="chrome.css"><link rel="stylesheet" href="phase-theme.css"><link rel="stylesheet" href="ideation.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="references.css"><link rel="stylesheet" href="agents.css"><link rel="stylesheet" href="cast.css"><link rel="stylesheet" href="collaboration.css"><link rel="stylesheet" href="relay.css"><link rel="stylesheet" href="desktop-space.css"><link rel="stylesheet" href="robocam.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="prd.css"><link rel="stylesheet" href="storyboard.css"><link rel="stylesheet" href="workspace-color.css"></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stack Anyway · 产品工作台</title><link rel="stylesheet" href="canvas.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="ideas.css"><link rel="stylesheet" href="chrome.css"><link rel="stylesheet" href="phase-theme.css"><link rel="stylesheet" href="ideation.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="references.css"><link rel="stylesheet" href="agents.css"><link rel="stylesheet" href="cast.css"><link rel="stylesheet" href="collaboration.css"><link rel="stylesheet" href="relay.css"><link rel="stylesheet" href="desktop-space.css"><link rel="stylesheet" href="robocam.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="prd.css"><link rel="stylesheet" href="storyboard.css"><link rel="stylesheet" href="workspace-color.css"><link rel="stylesheet" href="architecture.css"><link rel="stylesheet" href="selection.css"><link rel="stylesheet" href="engineering.css"></head>
 <body data-phase="canvas"><header>
 <script src="appearance.js"></script>
 <div class="appBar" role="group" aria-label="应用菜单">
@@ -125,12 +125,30 @@
 <div class="nextStep"><button id="stepInfo" data-c="history"></button><button id="next" class="main" data-c="design">进入设计</button></div>
 </div></div></aside>
 <div id="mobileDock"><button data-c="toggleAI" id="quickChat"></button><button class="main" data-c="design" id="quickNext"></button></div>
+<div id="demoPlayer" role="group" aria-label="原型演示播放器" hidden>
+  <div class="demoGrip" title="拖动播放器" aria-hidden="true"></div>
+  <button type="button" id="guidePlay" data-c="guidePlay" aria-label="自动演示">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+      <path class="playMark" d="M6 5.4Q6 2.9 8.2 4.1L20 10.7Q22 12 20 13.3L8.2 19.9Q6 21.1 6 18.6Z"/>
+      <path class="pauseMark" d="M5 5Q5 4 6 4H9Q10 4 10 5V19Q10 20 9 20H6Q5 20 5 19ZM14 5Q14 4 15 4H18Q19 4 19 5V19Q19 20 18 20H15Q14 20 14 19Z"/>
+    </svg>
+    <span>播放演示</span>
+  </button>
+  <button type="button" id="guideNext" data-c="guideNext" aria-label="演示下一步">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+      <path d="M4 5.8Q4 3.6 6 4.8L15.5 11Q17 12 15.5 13L6 19.2Q4 20.4 4 18.2Z"/>
+      <rect x="17.5" y="4.5" width="2.5" height="15" rx="1.25"/>
+    </svg>
+  </button>
+</div>
 <div class="hint" role="status"></div>
 <dialog id="modal" aria-labelledby="panelTitle"><aside class="panel"></aside></dialog>
 <input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/gif,.glb,.gltf,.obj,.stl,.step,.stp" hidden>
 <input type="file" id="pickModel" accept=".glb,.gltf,.obj,.stl,.step,.stp" hidden>
+<script src="selection.js"></script>
+<script src="architecture.js"></script>
 <script src="step-runtime.js"></script>
 <script src="cast.js"></script><script src="agents.js"></script>
 <script src="collaboration.js"></script><script src="relay.js"></script>
 <script src="workflow.js"></script>
-<script src="fig-icons.js"></script><script src="icons.js"></script><script src="model.js"></script><script src="canvas.js"></script><script src="board.js"></script><script src="ideas.js"></script><script src="navigation.js"></script><script src="ideation.js"></script><script src="references.js"></script><script src="model-board.js"></script><script src="desktop-space.js"></script><script src="robocam.js"></script><script src="guide-media.js"></script><script src="guide-script.js"></script><script src="journeys.js"></script><script src="idea-groups.js"></script><script src="inspiration.js"></script><script src="guide.js"></script><script src="storyboard.js"></script><script src="prd.js"></script><script src="demo-deck.js"></script><script src="studio.js"></script><script src="chrome.js"></script></body></html>
+<script src="fig-icons.js"></script><script src="icons.js"></script><script src="model.js"></script><script src="canvas.js"></script><script src="board.js"></script><script src="ideas.js"></script><script src="navigation.js"></script><script src="ideation.js"></script><script src="references.js"></script><script src="model-board.js"></script><script src="desktop-space.js"></script><script src="robocam.js"></script><script src="guide-media.js"></script><script src="guide-script.js"></script><script src="journeys.js"></script><script src="idea-groups.js"></script><script src="inspiration.js"></script><script src="guide.js"></script><script src="storyboard.js"></script><script src="prd.js"></script><script src="demo-deck.js"></script><script src="fusion-data.js"></script><script src="engineering-data.js"></script><script src="assembly-tree.js"></script><script src="engineering.js"></script><script src="version-merge.js"></script><script src="studio.js"></script><script src="chrome.js"></script></body></html>
