@@ -1,0 +1,27 @@
+/* The three spaces are sheets in one stack. The open sheet lies in front and runs
+   into the page; the other two are tucked behind it. Depth, not colour, tells them apart. */
+header #phases { --sheet: #fff; --edge: #1b22331f; --cast: #1b223329; width: 428px; gap: 0; align-items: flex-end }
+header #phases button, header #phases button.here { position: relative; flex: 1 1 0; height: 100%; margin: 0 -11px; background: none; z-index: 1 }
+header #phases button:has(~ .here) { z-index: 1 }
+header #phases button:has(~ button ~ .here) { z-index: 0 }
+header #phases .here + button { z-index: 1 }
+header #phases .here ~ button + button { z-index: 0 }
+header #phases button.here { z-index: 3 }
+/* Slanted shoulders come from tilting a rounded sheet back at its lower edge. */
+header #phases button::before { content: ''; position: absolute; inset: 14px 6px -8px; z-index: -1; border: 1px solid var(--edge); border-radius: 13px 13px 0 0;
+  background: linear-gradient(var(--sheet) 45%, color-mix(in srgb, var(--sheet) 91%, #1b2233)); box-shadow: 0 0 9px var(--cast); transform: perspective(60px) rotateX(9deg); transform-origin: 50% 100%; transition: inset .22s cubic-bezier(.22,.8,.24,1) }
+header #phases button:not(.here):is(:hover, :focus-visible)::before { inset-block-start: 9px }
+header #phases button.here::before { inset: 5px 0 -8px; background: var(--sheet); box-shadow: 0 0 15px var(--cast) }
+header #phases :is(.phaseLabel, .here .phaseLabel) { position: absolute; inset: auto 0 0; width: 100px; height: auto; margin: auto; display: block; transform: none }
+header #phases .phaseLabel { bottom: 2px } header #phases .here .phaseLabel { bottom: 7px; width: 110px }
+header #phases .phaseLabel::before { content: none } header #phases .here .phaseLabel::after { content: none }
+header #phases .phaseMark rect { fill: transparent !important }
+header #phases .phaseMark, header #phases .here .phaseMark { transform: none; opacity: 1 }
+header #phases button:not(.here):not(:hover) .phaseMark { opacity: .68 }
+header #phases button:focus-visible .phaseMark, header #phases button.here:focus-visible .phaseMark { outline: 2px solid #14171b; outline-offset: -3px }
+header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
+body[data-theme='dark'] header #phases { --sheet: #e9e9e7; --edge: #0000004d; --cast: #0009 }
+body[data-theme='dark'] header #phases button:not(.here)::before { background: linear-gradient(#c4c4c4 40%, #a4a4a6) }
+body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
+@media (max-width: 860px) { header #phases { width: min(360px, 46vw) } header #phases button, header #phases button.here { margin: 0 -7px } header #phases .phaseLabel, header #phases .here .phaseLabel { width: min(92%, 100px) } }
+@media (prefers-reduced-motion: reduce) { header #phases button::before { transition: none } }

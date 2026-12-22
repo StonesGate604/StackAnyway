@@ -3,6 +3,7 @@
 // for them. Each belongs to one specialist, whose conversation stacks in front.
 const benchScreens = {
   home: { name: '整机', icon: 'Box', eng: 3, role: 0, room: 'main' },
+  check: { name: '验证', icon: 'Activity', eng: 3, role: 0, room: 'main' },
   structure: { name: '结构', icon: 'Layers', eng: 3, role: 4, room: 'structure' },
   circuit: { name: '电路', icon: 'Cpu', eng: 1, role: 2, room: 'hardware' },
   firmware: { name: '固件', icon: 'CodeXml', eng: 2, role: 3, room: 'firmware' },
@@ -19,11 +20,13 @@ const benchHue = hex => {
 // Asking for a screen by name opens it, so a professional never has to wait for a suggestion.
 const benchAsked = q => {
   if (/不用|不要|别打开|先不|关掉|关闭/.test(q)) return ''
+  if (/跑一遍|跑一次|试运行|仿真|验证|实测/.test(q)) return 'check'
   const names = { desktop: '桌面软件|桌面端|桌面客户端', circuit: '电路|PCB|硬件界面', firmware: '固件|代码', cost: '成本|选型|报价表', structure: '结构|装配树' }
   return Object.keys(names).find(k => new RegExp(`(打开|进入|切到|切换到|调出).{0,6}(${names[k]})|^(${names[k]})(界面|页面)?[。！!]?$`, 'i').test(q)
     || k === 'desktop' && /(加|做|新增|创建|开发).{0,6}(桌面软件|桌面端)/.test(q)) || ''
 }
 const benchReplies = {
+  check: '我按固件的步进规则跑一遍，电流超过上限就停下。跑不出来的项目列在下面，拿到实物后把结果记进来。',
   structure: '结构界面打开了，结构工程师来负责。可以在装配树里选零件，也可以圈出要改的地方。',
   circuit: '电路界面打开了，硬件工程师来负责。两块板的走线和元件都在里面。',
   firmware: '固件界面打开了，固件工程师来负责。选中代码行就可以提问。',
@@ -33,6 +36,7 @@ const benchReplies = {
 // What the project could use next. Like the + menu in Claude 3D Builds, it offers up to
 // five steps and follows the work: later ones wait for the topic that leads to them.
 const benchIdeas = [
+  { title: '跑一遍提醒', about: '从任务完成到亮眼，看哪步出问题', q: '把完成提醒跑一遍', screen: 'check' },
   { title: '打开电路', about: '在板子上查供电走线', q: '打开电路界面', screen: 'circuit', after: ['power', 'runtime', 'board'] },
   { title: '打开固件', about: '看这些参数在哪一行', q: '打开固件界面', screen: 'firmware', after: ['light', 'code', 'tilt'] },
   { title: '打开成本', about: '比较型号，填写报价', q: '打开成本界面', screen: 'cost', after: ['cost'] },
@@ -76,7 +80,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   }
   function current() {
     if (eng !== 3) return Object.keys(benchScreens).find(k => benchScreens[k].eng === eng) || 'home'
-    return ui().screen === 'structure' ? 'structure' : 'home'
+    return ['structure', 'check'].includes(ui().screen) ? ui().screen : 'home'
   }
   const role = () => current() === 'home' ? ui().gen?.owner || 0 : benchScreens[current()].role
   function open(keys) {
@@ -108,8 +112,8 @@ function createScreens({ ui, cmd, generated, busy }) {
       `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" style="--tab-hue:${hue}" ${on ? 'aria-current="true"' : ''} ${extra}>${mark(icon)}<span>${esc(label)}</span></button>`
     const fixed = ['home', ...desk().open].map(k => {
       const s = benchScreens[k], fresh = u.arriving?.has(k)
-      return tab('screen:' + k, s.name, s.icon, k === 'home' ? 'var(--wb-plain)' : paint(s.role), now === k && !gen,
-        `data-room="${s.room}"`, (fresh ? 'wbNew' : '') + (busy(k) ? ' wbBusy' : '') + (k !== 'home' && now !== k && agentRooms[s.room]?.unread ? ' wbMail' : ''))
+      return tab('screen:' + k, s.name, s.icon, !s.role ? 'var(--wb-plain)' : paint(s.role), now === k && !gen,
+        `data-room="${s.room}"`, (fresh ? 'wbNew' : '') + (busy(k) ? ' wbBusy' : '') + (s.role && now !== k && agentRooms[s.room]?.unread ? ' wbMail' : ''))
         + (now === k && k !== 'home' && !u.power ? `<button type="button" class="wbShut" data-c="lab-shut:${k}" aria-label="收起${s.name}界面" title="收起${s.name}界面">${I('X', 13)}</button>` : '')
     })
     u.arriving = null

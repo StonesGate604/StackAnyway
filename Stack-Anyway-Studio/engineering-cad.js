@@ -360,6 +360,28 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
   }))
   const ghost = new T.MeshBasicMaterial({ color: palette.green, vertexColors: true, side: T.DoubleSide,
     transparent: true, opacity: 0.2, depthWrite: false })
+  // The 72 lamps sit behind the front panel. Pitch and offsets come from the LED board.
+  const lamps = new T.Group(), lampGeo = new T.PlaneGeometry(0.4, 0.4)
+  {
+    root.updateMatrixWorld(true)
+    const world = new T.Box3().setFromObject(groups[7]), mid = root.worldToLocal(world.getCenter(new T.Vector3()))
+    const front = root.worldToLocal(new T.Box3().setFromObject(groups[1]).max.clone()).y
+    for (const eye of [-1, 1]) for (let i = 0; i < 36; i++) {
+      const lamp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: 0x59ecff, transparent: true, opacity: 0 }))
+      lamp.position.set(mid.x + eye * 2.63 + (i % 6 - 2.5) * 0.5, front - 0.03, mid.z + 0.41 - (Math.floor(i / 6) - 2.5) * 0.5)
+      lamp.rotation.x = Math.PI / 2
+      lamp.userData.pixel = i
+      lamps.add(lamp)
+    }
+    root.add(lamps)
+  }
+  function glow() {
+    const eye = u.act?.eye
+    lamps.visible = !!eye && groups[1].visible
+    lamps.position.copy(groups[1].position)
+    lamps.rotation.copy(groups[1].rotation)
+    if (eye) for (const lamp of lamps.children) lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0
+  }
   // r8 is the rear cover of the clip, the only shell part this change moves.
   const cover = groups[5].children[1], coverHome = cover.matrix.clone()
   function placePower() {
@@ -514,15 +536,24 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
   }
   function placeParts(change) {
     groups.forEach((g, i) => {
-      g.rotation.x = [1,2,3,6,7,9,11,14].includes(i) ? T.MathUtils.degToRad(u.tilt) : 0
+      g.rotation.x = [1,2,3,6,7,9,11,14].includes(i) ? T.MathUtils.degToRad(u.tilt + (u.act?.tilt || 0)) : 0
       g.position.fromArray(move[i]).multiplyScalar(u.isolated ? 0 : u.explode * 0.01)
       if (g.rotation.x) {
         const hinge = new T.Vector3(.24,2.45,-1.25)
         g.position.add(hinge.clone().sub(hinge.applyQuaternion(g.quaternion)))
       }
       if (change[i]) g.position.addScaledVector(new T.Vector3(...change[i]), 0.1)
+      // A rehearsal turns the head about the neck, on top of the pitch.
+      const turn = [1,2,3,4,6,7,9,11,14].includes(i) && u.act?.yaw
+      g.rotation.order = 'ZXY'
+      g.rotation.z = turn ? T.MathUtils.degToRad(u.act.yaw) : 0
+      if (turn) {
+        const neck = new T.Vector3(.24, 2.45, 0)
+        g.position.sub(neck).applyAxisAngle(new T.Vector3(0, 0, 1), g.rotation.z).add(neck)
+      }
     })
     placePower()
+    glow()
     root.updateMatrixWorld(true)
   }
   let footprint
@@ -663,7 +694,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
 
     renderer.clippingPlanes = u.section ? [slice] : []
     const range = layer.querySelector('#elSpread')
-    range.disabled = !!u.isolated || !controls.enabled
+    if (range) range.disabled = !!u.isolated || !controls.enabled
     for (const g of groups) {
       for (const m of g.children) {
         const { occurrence, base } = m.userData
@@ -724,6 +755,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     resize.disconnect()
     controls.dispose()
     ghost.dispose()
+    lampGeo.dispose()
+    for (const lamp of lamps.children) lamp.material.dispose()
     for (const pack of Object.values(packs)) pack.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })
     destroy()
     renderer.dispose()
@@ -734,5 +767,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     return { id, span:box.getSize(new T.Vector3()).length()*.52, xyz:local.multiplyScalar(10).toArray(), base:edits()[id]||[0,0,0] }
   }
   dispose.refresh = refresh
+  // One frame of a rehearsal. The camera and the framing stay where they are.
+  dispose.act = () => { placeParts(edits()); draw() }
   return dispose
 }

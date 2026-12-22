@@ -8,10 +8,10 @@ const genParams = {
   bore: { label: '镜头孔直径', unit: 'mm', min: 5.8, max: 7.4, step: .1, base: s => +(6.6 + (s.cadEdits?.bore || 0)).toFixed(2), keep: true },
   tilt: { label: '头部俯仰', unit: '°', min: -20, max: 20, step: 1, base: () => 0, hint: '运动示意' },
   explode: { label: '分解程度', unit: '%', min: 0, max: 100, step: 1, base: () => 0 },
-  moving: { label: '同时动作的舵机', unit: '颗', min: 0, max: 3, step: 1, base: () => 3 },
-  supply: { label: '供电上限', unit: 'A', min: 1, max: 5, step: .1, base: s => s.power ? 2.1 : 3, hint: '假设值，按实际电源填' },
+  moving: { label: '同时动作的舵机', unit: '颗', min: 0, max: 3, step: 1, base: s => oneByOne(s) ? 1 : 3 },
+  supply: { label: '供电上限', unit: 'A', min: 1, max: 10, step: .1, base: s => s.power ? 2.1 : measured('supply', s)?.value ?? 3, hint: '没有实测时按 3 A 假设' },
   capacity: { label: '电池容量', unit: 'mAh', min: 300, max: 3000, step: 100, base: s => powerRecord(s)?.mAh ?? 1000 },
-  standby: { label: '待机电流', unit: 'mA', min: 40, max: 300, step: 10, base: () => 100, hint: '假设值，待实测' },
+  standby: { label: '待机电流', unit: 'mA', min: 10, max: 500, step: 1, base: s => measured('standby', s)?.value ?? 100, hint: '假设值，待实测' },
   alerts: { label: '每小时提醒', unit: '次', min: 0, max: 60, step: 1, base: () => 6 },
   qty: { label: '制作数量', unit: '台', min: 1, max: 200, step: 1, base: () => 1 },
 }

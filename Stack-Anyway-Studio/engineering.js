@@ -603,6 +603,7 @@ const rcLab = (() => {
   const generator = createGenerator({ ui, show, screen: () => screens.current(), cmd, icon, assembly, paint: repaintCad, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
+  const verifier = createVerifier({ ui, cmd, screen: () => screens.current(), paint: repaintCad, act: () => disposeView.act?.() })
   addEventListener('workbench-ask', (e) => { if (active()) ask(e.detail) })
   const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
   const buildSteps = [
@@ -693,7 +694,7 @@ const rcLab = (() => {
         <div class="cadFloat cadRange" ${u.spreadOpen?'':'hidden'}>分解视图<input id="elSpread" type="range" aria-label="装配分解" min="0" max="100" value="${u.explode}"><output>${u.explode}%</output></div>
       </div>
       ${powerJob.overlay(u)}
-      ${u.power ? '' : generator.overlay(u)}
+      ${u.power ? '' : generator.overlay(u) + verifier.overlay(u)}
       ${cadPanel(u)}
       <div class="elMark cadFloat">${cadMarker(u)}</div>
       ${cadDock(u)}`
@@ -918,9 +919,10 @@ const rcLab = (() => {
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
     const u = ui(), key = benchAsked(q)
+    if (key === 'check' && eng !== 3 && /验证/.test(q) && u.power) return false
     if (!key || u.power || u.review || u.waiting || u.region || u.gen?.wait) return false
-    const m = { q, a: screens.desk().open.includes(key) ? '已经切到' + benchScreens[key].name + '界面。' : benchReplies[key], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key }
+    const m = { q, a: key !== 'check' && screens.desk().open.includes(key) ? '已经切到' + benchScreens[key].name + '界面。' : benchReplies[key], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -943,6 +945,7 @@ const rcLab = (() => {
       r = u.region
     if (!u.review && !u.waiting && !r) {
       if (u.gen?.wait) return generator.ask(q)
+      if (powerJob.wants(q) && screens.current() === 'check') show('home')
       if (powerJob.ask(q)) {
         if (u.power) generator.close(u, false)
         return true
@@ -983,9 +986,9 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key } = u.joining
+      const { key, run } = u.joining
       u.joining = null
-      queueMicrotask(() => show(key))
+      queueMicrotask(() => { show(key); if (run) verifier.start() })
       return
     }
     generator.sync()
@@ -1066,6 +1069,7 @@ const rcLab = (() => {
     const u = ui()
     powerJob.bind(u)
     generator.bind(u)
+    verifier.bind(u)
     const target = $('#elTarget')
     if (target) target.onchange = () => {
       assembly.locate(u, assembly.owner(u.region.hits.find(hit => hit.id === +target.value).occurrence))
@@ -1169,11 +1173,15 @@ const rcLab = (() => {
       if (key === 'desktop' && !agentRooms.desktop) agentRooms.desktop = emptyRoom()
       roleOverride = null
     } else if (!u.gen) roleOverride = null
+    if (u.screen === 'check' || key === 'check') {
+      verifier.leave()
+      Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false, measure: false, region: null, drawing: false, view: 0 })
+    }
     u.screen = key
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
     screens.open([key])
     if (key === 'structure' && !u.power) { closeCadPanels(u); u.parts = true }
-    else if (key === 'home' && !u.gen) u.parts = false
+    else if (key === 'check' || key === 'home' && !u.gen) u.parts = false
     eng = to.eng
     pause()
     if (leaving) redraw()
@@ -1381,6 +1389,12 @@ const rcLab = (() => {
       return true
     }
     if (powerJob.command(k, arg)) return true
+    if (verifier.command(k, arg)) return true
+    // The tree and the editing tools need the panel's space.
+    if (screens.current() === 'check' && ['parts', 'manual', 'lasso', 'explode', 'slice', 'measure', 'part'].includes(k)) {
+      if (k === 'part' && !n) return true
+      show('home')
+    }
     if (k === 'gnkit') return generator.command(k, arg)
     if (cadActive()) {
       if (generator.command(k, arg)) return true
@@ -1707,6 +1721,10 @@ const rcLab = (() => {
     screen: () => active() ? screens.current() : '',
     role: () => active() ? screens.role() : 0,
     desk: screens.desk,
+    smile: () => eyeFrame(0),
+    show,
+    assembly,
+    cadInitial,
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,

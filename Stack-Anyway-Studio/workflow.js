@@ -21,7 +21,7 @@ function reportEdit(reason) {
 }
 function nextAction() {
   if (stage === 'canvas' && isRobo()) return ['engine','打开工作台']
-  if (stage !== 'ship' || !hasIdea()) return null
+  if (stage !== 'ship' || !hasIdea() || isRobo()) return null
   if (!exportReady()) return ['check', S.test === 'fail' ? '重新验证' : '验证方案']
   return S.files.some(Boolean) ? ['export','导出交付包','Download'] : ['','请先选择文件']
 }

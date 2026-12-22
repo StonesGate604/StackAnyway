@@ -298,6 +298,7 @@ function redraw(reset = false) {
           ? engineering()
           : delivery()
   if(rcLab.active()) dispose=rcLab.mount()
+  else if (stage === 'ship' && isRobo()) dispose = handover.mount()
   else if (stage === 'engine') rcLab.progress()
   else if(prd.active()) dispose=prd.mount()
   else if (stage === 'design') scaleReview()
@@ -443,6 +444,7 @@ function engineering() {
   return `<div class="wbEmpty">${I('Box',36)}<h2>工作台</h2><p>这个项目还没有装配模型。</p>${btn('deck:eng3','打开 RoboCam 示例')}</div>`
 }
 function delivery() {
+  if (isRobo()) return handover.page()
   const docs = [
     S.sec + ' 秒 · ' + esc(label()),
     isRobo()?'桌面事件 / 表情 / 双眼灯板':'输入 / 计时 / 输出',
@@ -464,7 +466,11 @@ function delivery() {
 }
 function validate() {
   if (stage !== 'engine' && stage !== 'ship') return notify('请先进入工作台，再验证方案')
-  if (!hasIdea() && !isRobo()) return notify('请先回到构思画布补充内容')
+  if (isRobo()) {
+    if (stage !== 'engine') go('engine')
+    return rcLab.show('check')
+  }
+  if (!hasIdea()) return notify('请先回到构思画布补充内容')
   let good = S.test === 'ok'
   pop(
     isRobo()?'验证完成提醒 · 模拟':'验证单击反馈',
@@ -1061,6 +1067,7 @@ function archive(files) {
 }
 function deliver() {
   if (stage !== 'ship') return
+  if (isRobo()) return handover.pack()
   if (!exportReady()) return notify('当前版本需要重新验证，通过后才能导出')
   const files = [
     [
@@ -1097,7 +1104,7 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd,shift=false) {
-  if (designBoard.command(cmd)) return
+  if (designBoard.command(cmd) || handover.command(cmd)) return
   if (['canvas','engine','ship'].includes(cmd)) return nav(cmd)
   if (['approve','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')
   if (cmd.startsWith('lab-') && stage !== 'engine' && isRobo()) nav('engine')
