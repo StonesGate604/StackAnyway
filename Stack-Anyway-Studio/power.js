@@ -23,7 +23,7 @@ const powerHours = plan => powerPlans[plan].mAh * 3.7 * .85 / 1000 / .5
 function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
   const views = [['shape', '结构'], ['circuit', '电路'], ['code', '固件'], ['cost', '成本']]
   const BASE = 445.95, CHIP = 1.05
-  const wants = q => /电池|不连电脑|不插电脑|不接电脑|脱离电脑|无线使用|续航/.test(q)
+  const wants = q => /(加|装|放|用|换).{0,4}电池|不连电脑|不插电脑|不接电脑|脱离电脑|无线使用/.test(q)
   const parts = plan => [
     ['cell', `锂电池 ${powerPlans[plan].size.join(' × ')} mm`, `约 ${powerPlans[plan].mAh} mAh，带保护板`, null],
     ['chip', '充放电芯片 IP5306-LC', '立创标价 $0.15，按 7 元 / 美元', CHIP],
@@ -88,7 +88,8 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
       notify('小栈正在改，请稍候')
       return true
     }
-    if (plan && /多久|续航|几个小时|几小时/.test(q))
+    if (!j && plan && !/电池|背夹|头部/.test(q)) return false
+    if (j && /多久|续航|几个小时|几小时/.test(q))
       return reply(q, `约 ${powerHours(plan).toFixed(1)} 小时。按 ${powerPlans[plan].mAh} mAh、转换效率 85%、待机平均 100 mA 估算，舵机频繁动作时会更短。待机电流需要拿实物测。`)
     if (!j && plan) {
       if (/背夹|夹子|头部|去掉|拿掉|挪|移/.test(q)) reopen()

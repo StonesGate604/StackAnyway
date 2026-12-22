@@ -6,6 +6,8 @@ const roomFor = (r) => r===1&&prd.inSystem()?'arch':roomNames[r]
 const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
 const subTab = { signal: 1, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
 const pendingTurns = new Map()
+// Answers that arrive later than the presentation delay, such as a generated panel.
+const turnWork = new WeakMap()
 const roomViews = new WeakMap()
 const emptyRoom = () => ({ messages: [], threads: [], freshChat: false })
 let agentRooms = {},
@@ -319,7 +321,11 @@ function postTurn(m) {
   settlePortrait(start)
   // This offline prototype has an immediate local answer. Only presentation is timed.
   setTimeout(
-    () => {
+    async () => {
+      if (turnWork.has(m)) {
+        await turnWork.get(m).catch(() => {})
+        if (pid === project) save()
+      }
       pendingTurns.delete(m)
       const room = library[project]?.agentRooms?.[key]
       if (pid !== project) return

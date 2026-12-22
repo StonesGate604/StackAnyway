@@ -556,6 +556,19 @@ const rcLab = (() => {
     cmd(k, (cadIcons[glyph] || I(glyph, 17)) + label, on ? 'chosen' : '', title)
   const powerJob = createPowerJob({ ui, cmd, icon, paint: repaintCad,
     glyphs: { send: cadGlyph('M12 20V4M5 11l7-7 7 7') } })
+  // The panel edits the native 6 × 6 frame, after the firmware's own scaling.
+  function eyeFrame(face = 0) {
+    const u = ui(), kept = [u.face, u.custom]
+    u.face = face
+    u.custom = null
+    const frame = pixels(true)
+    ;[u.face, u.custom] = kept
+    return frame.length === 36 ? frame : Array(36).fill(0)
+  }
+  const generator = createGenerator({ ui, cmd, icon, assembly, paint: repaintCad, pcb, firmware, eyes: eyeFrame,
+    refreshModel: () => disposeView.refresh?.(),
+    fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
+  addEventListener('workbench-ask', (e) => { if (active()) ask(e.detail) })
   const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
   const buildSteps = [
     ['机身与摄像头', '对照前面板开孔，检查镜头位置、灯板与内部支撑。', [1,2,3,6,7,9,14]],
@@ -644,6 +657,7 @@ const rcLab = (() => {
         <div class="cadFloat cadRange" ${u.spreadOpen?'':'hidden'}>分解视图<input id="elSpread" type="range" aria-label="装配分解" min="0" max="100" value="${u.explode}"><output>${u.explode}%</output></div>
       </div>
       ${powerJob.overlay(u)}
+      ${u.power ? '' : generator.overlay(u)}
       ${cadPanel(u)}
       <div class="elMark cadFloat">${cadMarker(u)}</div>
       ${cadDock(u)}`
@@ -869,7 +883,14 @@ const rcLab = (() => {
     if (!cadActive() || activeRoom !== 'main') return false
     const u = ui(),
       r = u.region
-    if (!u.review && !u.waiting && !r && powerJob.ask(q)) return true
+    if (!u.review && !u.waiting && !r) {
+      if (u.gen?.wait) return generator.ask(q)
+      if (powerJob.ask(q)) {
+        if (u.power) generator.close(u, false)
+        return true
+      }
+      if (!/验证|注意事项|帮我检查|核对当前|测量/.test(q) && !/[上下左右前后]移|挪/.test(q)) return generator.ask(q)
+    }
     if (u.review || u.waiting) {
       promptBox.value = q
       composer()
@@ -903,6 +924,7 @@ const rcLab = (() => {
     if (!cadActive()) return
     const u = ui()
     powerJob.sync()
+    generator.sync()
     if (u.review && u.review.base !== JSON.stringify(S.cadEdits)) u.review = null
     if (u.waiting && !pendingTurns.has(u.waiting.m)) {
       const { m, patch } = u.waiting
@@ -925,7 +947,7 @@ const rcLab = (() => {
       if ($('.elCad') && disposeView.refresh) repaintCad()
     }
     if (activeRoom !== 'main') return
-    promptBox.placeholder = u.region ? '想怎么修改' + cadNames[u.part] + '？' : '检查零件与装配关系…'
+    promptBox.placeholder = u.region ? '想怎么修改' + cadNames[u.part] + '？' : u.gen ? '继续改这个界面，或说说别的…' : '说说你想看什么、改什么…'
     if (u.region && !u.waiting) {
       $('#bar .refs').innerHTML = cmd(
         'clear',
@@ -935,13 +957,14 @@ const rcLab = (() => {
       )
     }
     if (u.power) $('#prompts').innerHTML = powerJob.prompts(u)
+    else if (u.gen) $('#prompts').innerHTML = generator.prompts(u)
     else if (u.waiting || u.review) {
       $('#prompts').innerHTML = ''
     } else if (u.region) {
       $('#prompts').innerHTML = cadHints(u)
         .map((s, i) => cmd('qcad:' + i, s, 'ideaChip'))
         .join('')
-    }
+    } else $('#prompts').innerHTML = generator.examples()
   }
   function focusCad() {
     roleOverride = null
@@ -969,6 +992,7 @@ const rcLab = (() => {
   function bindCadTarget() {
     const u = ui()
     powerJob.bind(u)
+    generator.bind(u)
     const target = $('#elTarget')
     if (target) target.onchange = () => {
       assembly.locate(u, assembly.owner(u.region.hits.find(hit => hit.id === +target.value).occurrence))
@@ -1164,11 +1188,16 @@ const rcLab = (() => {
         u,
         (occurrence) => {
           if (u.cadMode || u.power || u.review || u.waiting || u.drawing || u.region) return
+          if (u.gen) {
+            assembly.locate(u, occurrence == null ? 0 : assembly.owner(occurrence), false)
+            disposeView.refresh?.()
+            return
+          }
           command('lab-part:' + (occurrence == null ? 0 : assembly.owner(occurrence)))
           revealSelected()
         },
         (region) => finishMark(u, region),
-        () => (u.review && !u.before ? u.review.edits : S.cadEdits || {}),
+        () => (u.review && !u.before ? u.review.edits : generator.edits(u, S.cadEdits || {})),
         () => S.power?.plan,
       )
     if (eng === 3) bindCadTarget()
@@ -1217,6 +1246,7 @@ const rcLab = (() => {
     if (!active()) return false
     if (cadActive()) {
       if (powerJob.command(k, arg)) return true
+      if (generator.command(k, arg)) return true
       const clear = () => {
         u.drawing = false
         u.region = null

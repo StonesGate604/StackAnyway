@@ -38,7 +38,7 @@ const demoDeck = (() => {
       'RoboCam · 演示目录',
       resume +
         group('白板', 'var(--ink)', chapters) +
-        group('工作台', '#ff824d', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改')) +
+        group('工作台', '#ff824d', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面')) +
         group('交付', '#41c985', link('ship', '交付清单')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
@@ -82,6 +82,11 @@ const demoDeck = (() => {
     if (key === 'battery') {
       command('deck:eng3')
       if (!S.power) ask(powerQuestion)
+      return true
+    }
+    if (key === 'generate') {
+      command('deck:eng3')
+      ask(genExamples[1])
       return true
     }
     if (!label(key)) return true
