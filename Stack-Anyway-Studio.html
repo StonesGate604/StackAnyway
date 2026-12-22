@@ -14191,10 +14191,19 @@ body[data-theme='dark'] header #phases button:not(.here)::before { background: l
 body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases { width: min(360px, 46vw) } header #phases button, header #phases button.here { margin: 0 -7px } header #phases .phaseLabel, header #phases .here .phaseLabel { width: min(92%, 100px) } }
 @media (prefers-reduced-motion: reduce) { header #phases button::before { transition: none } }
-</style><style>/* Where you are is the colour around you: the band, the frame and the conversation's
-   header all take the place's colour. The whole model is the neutral home. */
-.wbScreen { background: var(--place-hue, transparent) }
-body[data-theme='light'] .wbScreen { background: var(--place-hue, transparent) }
+</style><style>/* Three sheets, one on the other: the white page joined to its tab, the coloured place on
+   the page, the drawing and the conversation on the place. The whole model is the neutral home. */
+.wbScreen, body[data-theme='light'] .wbScreen { background: none }
+body[data-phase='engine']:not([data-place='home']) { --page: #fff; background: var(--page);
+  &::before { content: ''; position: fixed; inset: 100px 0 0; border-radius: 18px 18px 0 0; background: var(--place-hue) }
+  & #workspace.engine { background: none }
+  & .wbScreen > .wbNav { margin-top: 9px }
+  & #chatCard { box-shadow: none }
+  & #assistant { top: 112px }
+  & #assistant #agentBack { background: color-mix(in srgb, var(--place-hue) 45%, #fff); border-color: #0000001a; color: #15171c; box-shadow: none; opacity: 1 }
+  & #assistant .assistantHead:not(:has(.headerMark[data-agent='0'])) { background: var(--place-hue); box-shadow: none }
+}
+body[data-theme='dark'][data-phase='engine']:not([data-place='home']) { --page: #e9e9e7 }
 body[data-place='home'] .wbScreen { background: var(--phase-bg) } body[data-theme='light'][data-place='home'] .wbScreen { background: #fff }
 .wbScreen > .wbNav { height: 60px; padding: 0 14px; border: 0; gap: 10px; background: none; --on: #15171c; color: var(--on) }
 body[data-place='home'] .wbScreen > .wbNav { border-bottom: 1px solid var(--line); --on: var(--ink) }
@@ -14236,6 +14245,8 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 .elCad .stParts button { position: relative; display: flex; width: 100%; height: 40px; padding: 0 2px; border-top: 1px solid var(--rule); border-radius: 0; justify-content: space-between; font-size: 14px }
 .stParts i { position: absolute; left: 0; bottom: -1px; height: 3px; width: var(--w); background: color-mix(in srgb, var(--high) 30%, transparent) } .stParts .thin i { background: #ed3324 } .stParts b { font-weight: 600; font-variant-numeric: tabular-nums } .stParts .thin b { color: #d6402b } body[data-theme='dark'] .stParts .thin b { color: #ff8770 }
 @media (prefers-reduced-motion: reduce) { .wbSide.elRoot { transition: none } }
+/* The band stays light in the dark theme, so its icons stay dark. */
+body[data-theme='dark'][data-phase='engine']:not([data-place='home']) .wbNav > :not(.wbList) img, body[data-theme='dark'][data-phase='engine']:not([data-place='home']) .wbPlace img { filter: brightness(0) }
 </style></head>
 <body data-phase="canvas"><header>
 <script>// Apply the palette before the first paint, independent of the open project or stage.
