@@ -102,7 +102,6 @@ function updateAssistant(force = false, view = null) {
     key = JSON.stringify([
       pid,
       activeRoom,
-      designBoard.viewKey(),
       behind,
       isWorking(),
       S.title,
@@ -153,8 +152,8 @@ function updateAssistant(force = false, view = null) {
       .join('')
     const example = stage === 'canvas' && !isRobo() && !current && (S.example || pid === 'demo') && !freshChat && by('a') && by('c')
     const empty = !example && !messages.length
-    if (thread.dataset.space !== (designBoard.viewKey() || stage) || !empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
-      thread.dataset.space = designBoard.viewKey() || stage
+    if (thread.dataset.space !== (stage) || !empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
+      thread.dataset.space = stage
       thread.innerHTML = empty ? welcome() : (example ? seed() : '') + log
       mountRelays(thread)
     } else {
@@ -339,9 +338,10 @@ function focusObject(id) {
   autoFit = false
   const { pad, top, bottom } = boardMargins()
   const height = B.clientHeight - top - bottom
-  z = cap(Math.min((B.clientWidth - 2 * pad) / a.w, height / Math.max(60, el(id).offsetHeight)), 0.15, 1.16)
-  ox = B.clientWidth / 2 - (a.x + a.w / 2) * z
-  oy = top + height / 2 - (a.y + el(id).offsetHeight / 2) * z
+  const {w,h}=ext(a)
+  z = cap(Math.min((B.clientWidth - 2 * pad) / w, height / Math.max(60, h)), 0.06, 1.16)
+  ox = B.clientWidth / 2 - (a.x + w / 2) * z
+  oy = top + height / 2 - (a.y + h / 2) * z
   layout()
   refresh()
 }

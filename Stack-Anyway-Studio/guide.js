@@ -249,6 +249,7 @@ const guide = (() => {
    else frame(boardViews[t],animate&&t>1)
  }
  function showMap(key){
+   if(S.boardEdition>=2){frame(journeyBoard.targets(key));return}
    if((key!=='back'&&!Object.hasOwn(journeyBoard.names,key))||step()<3)return
    hideMenus()
    sel=[];selectedLink=-1
@@ -314,7 +315,7 @@ const guide = (() => {
    bar.hidden=false;bar.dataset.key=key
    const c=S.guideJump||chapter()
    bar.innerHTML='<button data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+chapters[c-1]+'</span>'+I('ChevronDown',14)+'</button><button data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button>'
-   if(t>=3){
+   if(t>=3 && !S.boardEdition){
      const map=S.journeyView
      bar.insertAdjacentHTML('beforeend','<button class="mapOpen" data-c="guideMap:'+(map?'back':'compare')+'">'+I(map?'ArrowLeft':'Layers',15)+(map?'返回构思':'展开旅程图')+'</button>'+(map?journeyBoard.nav():''))
      if(map)journeyBoard.select(map)
@@ -360,7 +361,8 @@ const guide = (() => {
    refIds=S.refs.slice()
    redraw()
    if(t===22)snapshot('构思 v1 · RoboCam')
-   focus(t,false)
+   if(i===13 && by('idea-start'))designBoard.restore(true)
+   else focus(t,false)
    if(t===16)trial()
    scrollLatest()
  }

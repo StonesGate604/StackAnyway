@@ -70,6 +70,7 @@ $('.tools').innerHTML = [
   ['ink', 'Pen', '画笔 (P)'],
   ['lasso', 'Lasso', '圈选参考区域 (A)'],
   ['pic', 'Image', '插入图片或 3D 模型'],
+  ['addShot', 'Play', '插入分镜'],
   ['modelEntry', 'Box', '导入 3D 模型'],
   null,
   ['list', 'Layers', '画布对象'],
@@ -506,7 +507,6 @@ function editor(id) {
   const n = by(id)
   if (!n) return
   editing = id
-  if (n.type === 'sheet') return designBoard.open(n)
   if (n.type === 'model') return openModel(n.id)
   if (n.type === 'light') return parameter('sec')
   pop(
@@ -530,6 +530,7 @@ function remove(ids) {
   const changed = ids.some(affectsDesign)
   if (changed) invalidate()
   S.refs = refIds = refIds.filter((k) => !ids.includes(k))
+  if (S.boardEdition>=2 && S.prd) S.prd.rows=S.prd.rows.filter(r=>!ids.some(id=>by(id)?.prdId===r.id))
   S.nodes = S.nodes.filter((n) => !ids.includes(n.id))
   cleanRegions()
   if (!hasIdea()) {
@@ -544,34 +545,29 @@ function remove(ids) {
   if (changed) reportEdit('已移除影响设计的素材')
 }
 function listing() {
-  pop(
-    '画布对象',
-    '<p>选择一项以在画布上定位</p>' +
-      S.nodes
-        .map((n) =>
-          btn(
-            'focus:' + n.id,
-            '<span><small>' +
-              {
-                memo: '需求笔记',
-                light: '预览模块',
-                sticky: '便签',
-                picture: '图片',
-                model: '3D 模型',
-                textnode: '文本',
-                shape: '图形',
-                stroke: '画笔',
-              }[n.type] +
-              '</small>' +
-              esc(n.title.slice(0, 15)) +
-              '</span>' +
-              I('Scan', 18),
-            'line',
-          ),
-        )
-        .join('') +
-      btn('add', '添加便签'),
-  )
+  pop('画布对象',
+    '<input type="search" id="findObject" placeholder="搜索标题或正文" aria-label="搜索画布对象">'+
+    '<div id="objectHits"></div>'+btn('add', '添加便签'))
+  const search=$('#findObject'), results=$('#objectHits')
+  function update() {
+    const q=search.value.trim().toLowerCase()
+    const found=S.nodes.filter(n=>
+      [titleType(n),n.title,n.text,n.prdId?'PRD':'',n.type==='shot'?'故事板':'']
+        .join(' ').toLowerCase().includes(q))
+    results.innerHTML=found.map(n=>btn('focus:'+n.id,
+      '<span><small>'+esc(titleType(n)||'素材')+'</small>'+esc((n.title||n.text||'').slice(0,18))+'</span>'+I('Scan',18),'line')
+    ).join('') || '<p>没有找到匹配的画布对象</p>'
+  }
+  search.oninput=update
+  search.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing) {
+      e.preventDefault()
+      e.stopPropagation()
+      results.querySelector('button')?.click()
+    }
+  }
+  update()
+  search.focus()
 }
 for (const input of [$('#pick'), $('#pickModel')])
   input.onchange = (e) => {

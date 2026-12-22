@@ -309,7 +309,7 @@ function redraw(reset = false) {
 let firstFit = true
 function go(next) {
   if (stage !== next) designBoard.rememberCamera()
-  if (next === 'design' && !isRobo()) next = 'engine'
+  if (next === 'design') next = 'canvas'
   if (next === 'engine') eng = 3
   const changed = stage !== next
   if (changed) {
@@ -730,6 +730,7 @@ function chooseProject(id) {
   if (narrow.matches && chatVisible()) toggleAI()
   go('canvas')
   fit()
+  designBoard.restore()
   guide.opened()
 }
 function createProject(template) {
@@ -784,8 +785,7 @@ function contextName() {
         ? [(isRobo()?['任务完成','表情时长','双眼灯板']:['单击', '计时器', '指示灯'])[signal], '硬件清单', 'feedback.ts', '外壳模型', 'desktop.ts'][eng]
         : '交付清单'
 }
-const qs = () => designBoard.viewKey()==='designs' && !sel.length ? ['查看 PRD','播放故事板','系统架构'] :
-  rcLab.active() ? rcLab.workbenchTools.map(tool => tool.label) : isRobo()?roboQs():
+const qs = () => rcLab.active() ? rcLab.workbenchTools.map(tool => tool.label) : isRobo()?roboQs():
   activeRoom === 'desktop' ? ['预览时长', '改成 1 秒', '验证方案'] :
   [
     ['整理需求', '改成 1 秒', '长按怎么处理？'],
@@ -1363,6 +1363,7 @@ function run(cmd,shift=false) {
       if (revised) invalidate()
       n.title = $('#title').value.trim() || '素材'
       if ($('#content')) n.text = $('#content').value
+      designBoard.changed(n)
       render()
       save()
       closePanel()
@@ -1381,7 +1382,7 @@ function run(cmd,shift=false) {
     case 'help':
       pop(
         '操作帮助',
-        '<p>双击空白处写便签。拖动框选，按住 Shift 多选。选中后用浮动工具栏添加标签、调整权重，拖动圆点连线或拖动四角缩放。</p><p>按 A 圈住素材的中心，松开后可为参考区域命名。点击区域名编辑，拖动它可一起移动素材。</p><p>左上角「AI 上下文」可检查或排除素材。旁边的半圆按钮可切换构思强调色。右上角的太阳和月亮按钮可切换整个软件的浅色与深色外观。</p><p>滚轮或双指捏合缩放，按住空格、中键或右键拖动平移。</p><p>V　选择　 H　平移　 F　适应画布<br>N　便签　 T　文字　 L　连线<br>R　矩形　 O　圆形　 P　画笔<br>Ctrl + D 复制　 Ctrl + G 编组<br>Ctrl + Z 撤销　 Delete 删除<br>Ctrl + Shift + Z 重做</p><p>这是本地交互原型。方案由示例规则生成，数据保存在本机浏览器。</p>',
+        '<p>双击空白处写便签。拖动框选，按住 Shift 多选。选中后用浮动工具栏添加标签、调整权重，拖动圆点连线或拖动四角缩放。</p><p>按 A 圈住素材的中心，松开后可为参考区域命名。点击区域名编辑，拖动它可一起移动素材。</p><p>左上角「AI 上下文」可检查或排除素材。旁边的半圆按钮可切换构思强调色。右上角的太阳和月亮按钮可切换整个软件的浅色与深色外观。</p><p>'+(S.boardEdition?'滚轮上下浏览，Shift + 滚轮横移，Ctrl + 滚轮缩放。Home 回到最初的想法。':'滚轮或双指捏合缩放。')+'按住空格、中键或右键拖动平移。</p><p>V　选择　 H　平移　 F　适应画布<br>N　便签　 T　文字　 L　连线<br>R　矩形　 O　圆形　 P　画笔<br>Ctrl + D 复制　 Ctrl + G 编组<br>Ctrl + Z 撤销　 Delete 删除<br>Ctrl + Shift + Z 重做</p><p>这是本地交互原型。方案由示例规则生成，数据保存在本机浏览器。</p>',
       )
       break
   }
