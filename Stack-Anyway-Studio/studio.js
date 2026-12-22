@@ -326,7 +326,10 @@ function go(next) {
   stage = next
   closePanel()
   redraw(changed && next === 'canvas')
-  if (changed && next === 'canvas') designBoard.restore()
+  if (changed && next === 'canvas') {
+    if(S.liveBoard)guide.opened()
+    else designBoard.restore()
+  }
   if (changed) {
     W.scrollTop = 0
     W.querySelector('.page')
@@ -1483,7 +1486,18 @@ library['robocam-v2'] ??= {
   data: { ...roboProject(), title: 'RoboCam', confirmed: true, handoff: 'engine' },
   reach: 2, snaps: [], messages: [],
 }
-loadProject('robocam-v2')
-stage = 'engine'
+// Keep edited boards and the fully populated reference project available in
+// the project list. The default demo has its own persistent playback head.
+const latestBoard=Object.entries(library)
+  .filter(([,p])=>p.data?.liveBoard)
+  .sort(([,a],[,b])=>(b.savedAt||0)-(a.savedAt||0))[0]
+// Resume an unfinished conversation. A finished run stays available under
+// Projects and in the demo menu, without pre-populating the next performance.
+const demoId=!latestBoard ? 'robocam-v2-dialogue' :
+  latestBoard[1].data.guideStep < boardDialogue.turns.length ? latestBoard[0] : 'robocam-v2-dialogue-'+Date.now()
+library[demoId] ??= {data:boardDialogue.project(),reach:0,snaps:[],messages:[]}
+loadProject(demoId)
+stage = 'canvas'
 redraw()
+guide.opened()
 resumePlans()

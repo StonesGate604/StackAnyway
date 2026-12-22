@@ -158,3 +158,9 @@ header .demoMenu:hover,#continueDemo:hover{background:color-mix(in srgb,var(--in
  header .menuLabel.demoMenu{padding:0 4px}
 }
 @media(max-width:390px){header .menuLabel.demoMenu svg{display:none}header .appBar .menuLabel{padding:0 4px}header .appBar .wordmark{width:78px}}
+
+.reply .cueLink {
+  display:inline-flex;align-items:center;gap:6px;width:fit-content;
+  margin:6px 0 0;padding:4px 0;color:var(--secondary);font-size:12px;
+}
+.reply .cueLink:hover,.reply .cueLink:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}

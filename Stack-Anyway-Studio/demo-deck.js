@@ -7,13 +7,13 @@ const demoDeck = (() => {
       .filter(([, p]) => p.data?.caseId === 'robocam-v1')
       .sort(([, a], [, b]) => (b.savedAt || 0) - (a.savedAt || 0))
   function last() {
-    const pair = recent()[0]
+    const pair = recent().find(([,p])=>!p.data.liveBoard || p.data.guideStep || p.data.nodes.length || p.lastDemoView!=='canvas')
     if (!pair) return null
     const [id, p] = pair
     const key = p.lastDemoView || ['canvas', 'canvas', 'eng3', 'ship'][savedReach(p)]
     const step = p.data.guideStep
-    const chapter = p.data.guideJump || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
-    const title = key === 'canvas' && step != null ? guide.chapters[chapter - 1] : label(key)
+    const chapter = p.data.guideJump || (p.data.liveBoard ? boardDialogue.turns[Math.max(0,(step||1)-1)]?.chapter : 0) || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
+    const title = key === 'canvas' && step != null ? (p.data.liveBoard?boardDialogue.chapters:guide.chapters)[chapter - 1] : label(key)
     return { id, key, title }
   }
   function sync() {
@@ -31,7 +31,7 @@ const demoDeck = (() => {
         : ''
     const group = (title, color, items) =>
       '<section style="--spot:' + color + '"><h3>' + title + '</h3><div>' + items + '</div></section>'
-    const chapters = guide.chapters
+    const chapters = boardDialogue.chapters
       .map((s, i) => link('scene' + (i + 1), '<small>' + String(i + 1).padStart(2, '0') + '</small>' + s))
       .join('')
     pop(
@@ -42,7 +42,7 @@ const demoDeck = (() => {
         group('交付', '#41c985', link('ship', '交付清单')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
-        link('compact', '精简示例') +
+        link('compact', '完整资料') + link('legacy','旧版构思演示') +
         '</div>',
       'demoDeck',
     )
@@ -64,6 +64,10 @@ const demoDeck = (() => {
         if (prev.id !== pid) chooseProject(prev.id)
         openView(prev.key)
       }
+      return true
+    }
+    if(key==='legacy') {
+      guide.jump(1,true)
       return true
     }
     if (key === 'compact') {
@@ -88,7 +92,7 @@ const demoDeck = (() => {
     if (cached) {
       chooseProject(cached[0])
     } else {
-      guide.jump(13)
+      guide.jump(13,true)
       S.demoSlot = slot
       S.handoff = 'engine'
       projectReach = rank

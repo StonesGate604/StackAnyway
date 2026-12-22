@@ -27,40 +27,7 @@ const designBoard = (() => {
     // Never arrange an existing project again. Leave its notes and connections in place.
     const x0 = Math.max(1250,...S.nodes.filter(n=>n.sheetGroup!=='flows').map(n=>n.x+n.w*factor(n)+210))
     const y0 = 3410
-    function add(id,x,y,w,title,props={}) {
-      S.nodes.push({id,x:x0+x,y:y0+y,w,title,text:title,type:'textnode',sheetGroup:'design',weight:2,...props})
-    }
-    const title = (id,x,y,w,label,form='flow-title') => add(id,x,y,w,label,{form,heading:true})
-    const copy = (id,x,y,w) => {
-      const row = S.prd.rows.find(r=>r.id===id)
-      if (row) add('prd-'+id,x,y,w,row.title,{form:'copyBlock',prdId:id,text:row.text})
-    }
-    title('folio-book',0,0,442,'RoboCam','productName')
-    title('prd-sub',2,92,442,'产品需求文档   /   AI 任务提醒','productSub')
-    copy('aim',2,171,442)
-    copy('use',2,311,442)
-    add('folio-overview',458,72,488,'RoboCam 外观草图',{type:'picture',form:'productSketch'})
-    copy('shell',962,4,392)
-    copy('lens',962,151,392)
-    copy('clip',962,298,392)
-    title('folio-interaction',0,502,700,'AI 任务提醒  /  交互故事板')
-    boardShots.forEach(([label,caption],i)=>{
-      const id='folio-shot'+i
-      add(id,i*280,582,246,label,{type:'shot',shot:i,form:'filmFrame',text:S.prd.story?.[i]?.caption || caption,duration:S.prd.story?.[i]?.duration || 4})
-      if(i) S.links.push(['folio-shot'+(i-1),id,1,3,'实现',''])
-    })
-    const rest = ['scenario','function','eyes','queue','quiet','boundary','test','verify','open',
-      ...S.prd.rows.filter(row=>row.id.startsWith('user')).map(row=>row.id)]
-    rest.forEach((id,i)=>copy(id,i%3*471,984+Math.floor(i/3)*202,407))
-    title('folio-software',0,1630+Math.max(0,Math.ceil(rest.length/3)-3)*202,534,'桌面软件  /  任务状态条')
-    const top = S.nodes.at(-1).y-y0
-    copy('strip',0,top+88,432)
-    copy('return',0,top+244,432)
-    ;[['整理设计参考','已完成'],['导出图纸','运行中']].forEach(([name,status],i)=>{
-      add('desktop-item'+i,540,top+84+132*i,326,name,{type:'shape',form:'rect taskBox',color:'#ffffff',h:84})
-      add('desktop-status'+i,960,top+84+132*i,208,status,{type:'shape',form:'rect taskBox',color:i?'#cee3ff':'#bdeccf',h:84})
-      S.links.push(['desktop-item'+i,'desktop-status'+i,1,3,'实现',''])
-    })
+    const {add,title,top}=compose(S,x0,y0)
     if (!previous) seedFlows(x0+1580,y0)
     else {
       // Move the untouched legacy diagram together. Hand-edited positions stay as saved.
@@ -105,13 +72,56 @@ const designBoard = (() => {
     traceIdea(x0,0)
     S.boardEdition=3
   }
+  function materials() {
+    const page={nodes:[],links:[],prd:prd.create()}
+    compose(page,0,3410)
+    traceIdea(0,0,page)
+    return page
+  }
+  function compose(page,x0,y0) {
+    function add(id,x,y,w,title,props={}) {
+      page.nodes.push({id,x:x0+x,y:y0+y,w,title,text:title,type:'textnode',sheetGroup:'design',weight:2,...props})
+    }
+    const title = (id,x,y,w,label,form='flow-title') => add(id,x,y,w,label,{form,heading:true})
+    const copy = (id,x,y,w) => {
+      const row = page.prd.rows.find(r=>r.id===id)
+      if (row) add('prd-'+id,x,y,w,row.title,{form:'copyBlock',prdId:id,text:row.text})
+    }
+    title('folio-book',0,0,442,'RoboCam','productName')
+    title('prd-sub',2,92,442,'产品需求文档   /   AI 任务提醒','productSub')
+    copy('aim',2,171,442)
+    copy('use',2,311,442)
+    add('folio-overview',458,72,488,'RoboCam 外观草图',{type:'picture',form:'productSketch'})
+    copy('shell',962,4,392)
+    copy('lens',962,151,392)
+    copy('clip',962,298,392)
+    title('folio-interaction',0,502,700,'AI 任务提醒  /  交互故事板')
+    boardShots.forEach(([label,caption],i)=>{
+      const id='folio-shot'+i
+      add(id,i*280,582,246,label,{type:'shot',shot:i,form:'filmFrame',text:page.prd.story?.[i]?.caption || caption,duration:page.prd.story?.[i]?.duration || 4})
+      if(i) page.links.push(['folio-shot'+(i-1),id,1,3,'实现',''])
+    })
+    const rest = ['scenario','function','eyes','queue','quiet','boundary','test','verify','open',
+      ...page.prd.rows.filter(row=>row.id.startsWith('user')).map(row=>row.id)]
+    rest.forEach((id,i)=>copy(id,i%3*471,984+Math.floor(i/3)*202,407))
+    title('folio-software',0,1630+Math.max(0,Math.ceil(rest.length/3)-3)*202,534,'桌面软件  /  任务状态条')
+    const top = page.nodes.at(-1).y-y0
+    copy('strip',0,top+88,432)
+    copy('return',0,top+244,432)
+    ;[['整理设计参考','已完成'],['导出图纸','运行中']].forEach(([name,status],i)=>{
+      add('desktop-item'+i,540,top+84+132*i,326,name,{type:'shape',form:'rect taskBox',color:'#ffffff',h:84})
+      add('desktop-status'+i,960,top+84+132*i,208,status,{type:'shape',form:'rect taskBox',color:i?'#cee3ff':'#bdeccf',h:84})
+      page.links.push(['desktop-item'+i,'desktop-status'+i,1,3,'实现',''])
+    })
+    return {add,title,top}
+  }
   // These are ordinary whiteboard objects. The example supplies their initial
   // positions once. Moving or reconnecting them never runs a layout pass.
-  function traceIdea(x,y) {
+  function traceIdea(x,y,page=S) {
     const put=(key,dx,dy,w,text,props={})=>{
       const n={id:'idea-'+key,type:'textnode',x:x+dx,y:y+dy,w,text,
         title:text.split('\n')[0],weight:2,sheetGroup:'design',...props}
-      S.nodes.push(n)
+      page.nodes.push(n)
       return n
     }
     const note=(id,x,y,w,title,text,color)=>put(id,x,y,w,text,
@@ -126,7 +136,7 @@ const designBoard = (() => {
       const n=put(key,x,y,w,'',{type:'picture',title,photo:key,src:'guide:'+key,gh:h,guide:true})
       if(key==='scene')n.src='robocam:scene'
     }
-    const connect=(a,b,from=2,to=0,relation='实现')=>S.links.push(['idea-'+a,'idea-'+b,from,to,relation,''])
+    const connect=(a,b,from=2,to=0,relation='实现')=>page.links.push(['idea-'+a,'idea-'+b,from,to,relation,''])
     const caption=(key,x,y,w,text,size=1)=>put(key,x,y,w,text,{size,heading:true})
     const yellow='#ffe182',rose='#ffb8a8',blue='#aed7ff',mint='#a9eac9',lilac='#d8c4ff'
 
@@ -164,10 +174,10 @@ const designBoard = (() => {
     // Two editable sketches made with the same rectangles, ellipses and
     // freehand strokes as the toolbar. Ungrouping exposes each eye and lens.
     const face=(key,dx,happy)=>{
-      const start=S.nodes.length
+      const start=page.nodes.length
       const dy=1590
       shape(key,dx,dy,293,156,'','rect','#2c2e32')
-      S.nodes.at(-1).title=happy?'完成表情':'待机表情'
+      page.nodes.at(-1).title=happy?'完成表情':'待机表情'
       shape(key+'-lens',dx+134,dy+16,80,80,'','round','#858a9f').size=.31
       shape(key+'-glass',dx+139,dy+21,80,80,'','round','#13151d').size=.186
       for(const [i,offset] of [78,215].entries()) {
@@ -176,7 +186,7 @@ const designBoard = (() => {
           ink(key+i,dx+offset-35,dy+70,arch,'#a9eac9')
         } else shape(key+i,dx+offset-10,dy+65,80,194,'','round','#aed7ff').size=.25
       }
-      for(const n of S.nodes.slice(start)) {
+      for(const n of page.nodes.slice(start)) {
         n.group='sketch-'+key
         n.heading=true
         delete n.omit
@@ -213,7 +223,7 @@ const designBoard = (() => {
     connect('silent','test3',1,1)
     shape('settled',446,3130,482,92,'第一版先做无声提醒，跟拍留待验证。','rect',lilac)
     for(const k of ['test','test2','test3'])connect(k,'settled')
-    if(by('folio-book')) S.links.push(['idea-settled','folio-book',2,0,'实现',''])
+    if(page.nodes.some(n=>n.id==='folio-book')) page.links.push(['idea-settled','folio-book',2,0,'实现',''])
   }
   function seedFlows(x0,y0) {
     const rows = [
@@ -427,6 +437,7 @@ const designBoard = (() => {
     if(stage==='canvas' && S.boardEdition>=2)cameras.set(pid,[ox,oy,z])
   }
   function restore(home=false){
+    if(S.liveBoard && !home && !cameras.has(pid))return
     if(!(S.boardEdition>=2))return
     const last=cameras.get(pid)
     const origin=by('idea-start')||by('folio-book')
@@ -441,5 +452,5 @@ const designBoard = (() => {
     autoFit=false
     layout()
   }
-  return {prepare,draw,changed,mount,restore,rememberCamera,command}
+  return {materials,prepare,draw,changed,mount,restore,rememberCamera,command}
 })()

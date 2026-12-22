@@ -135,7 +135,10 @@ function updateAssistant(force = false, view = null) {
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =
           i === messages.findLastIndex((t) => !t.assignment) && m.rev === S.rev && (!m.sec || m.sec === S.sec)
-        const action =
+        const locate = S.liveBoard && stage==='canvas' && m.canvasCue &&
+          boardDialogue.turns[m.canvasCue-1] && boardDialogue.focusIds(m.canvasCue).some(by)
+          ? btn('guideLocate:'+m.canvasCue, I('Crosshair',14)+boardDialogue.turns[m.canvasCue-1].label, 'cueLink') : ''
+        const action = locate +
           (plan ? planPanel(plan, plan.source === 'main') : '') + (latest && m.cmd && (!plan || !oldPlan(plan)) ? chatAction(m) : '')
         const speaker = m.speaker ?? Math.max(0, roles.indexOf(m.name))
         if (m.relay)

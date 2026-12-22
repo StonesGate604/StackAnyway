@@ -9100,6 +9100,12 @@ header .demoMenu:hover,#continueDemo:hover{background:color-mix(in srgb,var(--in
  header .menuLabel.demoMenu{padding:0 4px}
 }
 @media(max-width:390px){header .menuLabel.demoMenu svg{display:none}header .appBar .menuLabel{padding:0 4px}header .appBar .wordmark{width:78px}}
+
+.reply .cueLink {
+  display:inline-flex;align-items:center;gap:6px;width:fit-content;
+  margin:6px 0 0;padding:4px 0;color:var(--secondary);font-size:12px;
+}
+.reply .cueLink:hover,.reply .cueLink:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 </style><style>/* Open studio */
 #phases [data-c='pd-system'] {
   --tab-hue: #f04d5e;
@@ -23931,7 +23937,10 @@ function updateAssistant(force = false, view = null) {
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =
           i === messages.findLastIndex((t) => !t.assignment) && m.rev === S.rev && (!m.sec || m.sec === S.sec)
-        const action =
+        const locate = S.liveBoard && stage==='canvas' && m.canvasCue &&
+          boardDialogue.turns[m.canvasCue-1] && boardDialogue.focusIds(m.canvasCue).some(by)
+          ? btn('guideLocate:'+m.canvasCue, I('Crosshair',14)+boardDialogue.turns[m.canvasCue-1].label, 'cueLink') : ''
+        const action = locate +
           (plan ? planPanel(plan, plan.source === 'main') : '') + (latest && m.cmd && (!plan || !oldPlan(plan)) ? chatAction(m) : '')
         const speaker = m.speaker ?? Math.max(0, roles.indexOf(m.name))
         if (m.relay)
@@ -27280,8 +27289,8 @@ const ideaGroups = (() => {
   )
   function key(n) {
     if (n.journey) return 'journey'
-    if (n.sheetGroup) return 'sheets'
     if (n.ideaTopic && Object.hasOwn(topics, n.ideaTopic)) return n.ideaTopic
+    if (n.sheetGroup) return 'sheets'
     if (n.guide) {
       if (ids.has(n.id)) return ids.get(n.id)
       if (/^V\d+$/.test(n.id)) return 'look'
@@ -27479,12 +27488,12 @@ const ideaGroups = (() => {
     for (const n of S.nodes) {
       const e = el(n.id),
         prior = old.get(n.id)
-      if (!n.guide || !e) continue
+      if ((!n.guide && t!=='dialogue') || !e) continue
       const flag = document.querySelector('#flags [data-flag="' + n.id + '"]')
       if (!prior) {
         const i = seq++
         const delay =
-          t === 'sheet'
+          t === 'dialogue' ? 730+i*Math.min(590,2770/Math.max(1,S.nodes.length-old.size-1)) : t === 'sheet'
             ? Math.min(1200, 360 + Math.floor(i / 6) * 93)
             : t === 7 || t === 8
               ? n.heading
@@ -27499,6 +27508,13 @@ const ideaGroups = (() => {
                   : 620 + i * 325
         const duration = t === 'sheet' || t === 7 || t === 8 ? 465 : 505
         times.set(n.id, delay)
+        if(t==='dialogue' && n.type==='stroke'){
+          const line=e.querySelector('polyline')
+          const length=line.getTotalLength()+1
+          line.animate([{strokeDashoffset:length,strokeDasharray:length+'px'},
+            {strokeDashoffset:0,strokeDasharray:length+'px'}],{delay,duration:460,fill:'backwards',easing:ease})
+          continue
+        }
         e.animate(
           [
             { opacity: 0, translate: '0 24px', scale: '.94' },
@@ -27870,11 +27886,110 @@ const inspiration = (() => {
     present,
   }
 })()
+</script><script>// A cue adds ordinary objects to the current canvas. Its camera may also
+// include objects from earlier turns. The playback head never re-lays them out.
+const boardDialogue = (() => {
+  const chapters=['最初的困扰','比较提醒方式','屏幕上的伙伴','画出眼神','会议和离线','连续完成','划定首版范围','外观与功能','交互故事板','桌面状态条','核对需求','交给工程']
+  const ids = s=>s.split(' ').filter(Boolean).map(k=>/^(prd|desktop|folio)-/.test(k)?k:'idea-'+k)
+  const turns=[]
+  function cue(chapter,label,q,a,add,keep=''){
+    turns.push({chapter,label,q,a,add:ids(add),keep:ids(keep)})
+  }
+  cue(1,'记录困扰','我写东西的时候，Codex 在后台跑。我总忍不住切过去看，真忙起来，它做完了我又没发现。',
+    '我画下了你写作时的两个瞬间。去看进度，会打断思路。专心写，又会错过结果。你最想先解决哪一个？',
+    'start underline first switch miss')
+  cue(1,'明确需求','先解决任务完成时的提醒。我想继续写，别把我的窗口抢走。',
+    '那就把这两个要求放在一起。要看得见结果，也要留在当前窗口。','focus','start first switch miss')
+  cue(2,'比较两种通知','电脑弹个通知不就行了吗？',
+    '弹窗够显眼，但会盖住文字。换成一条常驻状态栏，能看清任务名，又可能注意不到变化。','toast bar','focus')
+  cue(2,'保留两种优点','不要弹窗。能不能有个小伙伴在旁边动一下？',
+    '把弹窗先划掉。小伙伴负责引起注意，状态条负责告诉你是哪件事。','x1 x2 skip eye both','focus toast bar')
+  cue(3,'看工位','我想到显示器上的摄像头。平时写字，余光就能看见它。',
+    '我把工位照片放回最初的场景旁边。摄像头就在视线上方，不需要你再转头看另一个屏幕。','scene','start first switch miss focus')
+  cue(3,'找安装参考','只参考安装位置，别挡住屏幕。提醒可以只靠眼神吗？',
+    '左边看显示器上沿的夹装方式，右边看眼神。外壳和颜色先不定。','why V13 V02 mount','both')
+  cue(4,'画待机表情','平时就留两只眼睛。镜头还要能正常拍视频。',
+    '我在面板上留了镜头，下面是两只睁开的眼睛。你可以拆开这张草图，单独挪动眼睛。','idle idle-lens idle-glass idle0 idle1 idle-label','V13 V02 mount')
+  cue(4,'画完成表情','它做完了就笑一下。像参考里那样，远远地也能看懂。',
+    '我把直眼改成了两道弧线，放在待机表情旁边。这样只动眼睛，机身不用转。','expression smile smile-lens smile-glass smile0 smile1 smile-label ray1 ray2 ray3','why V13 V02 mount idle idle-label')
+  cue(5,'画正常流程','任务做完，摄像头笑一下，电脑显示任务名。',
+    '从收到完成事件开始，我把设备的动作和屏幕的变化连在一起。有没有不该做动作的时候？','timing event active','idle smile')
+  cue(5,'补充例外','开会就别动了。万一摄像头掉线，任务结果也不能丢。',
+    '我从同一个判断点接了另一条线。会议中或设备离线时，只更新桌面状态，结果照常保留。','gate no yes silent','timing event active')
+  cue(6,'推演连续完成','两项任务只差一秒完成，第二项是不是得等它笑完？',
+    '状态条立即显示两项结果，眼睛按顺序播放两次表情。你可以先看到结果，不用等动作结束。','rapid','event gate silent active')
+  cue(6,'写验收条件','把刚才说的情况变成能实际检查的要求。',
+    '我把单项完成、连续完成和会议静默各写成一条验收条件。可以沿线往回看，每条都对应刚才的一个选择。','check test test2 test3','active rapid silent')
+  cue(7,'确定第一版','第一版就做无声提醒。跟拍以后再试，名字叫 RoboCam。',
+    '先保留无声提醒，把跟拍留到后面。我会沿着这些决定往下整理，前面的推演都留在原处。','settled','check test test2 test3')
+  cue(8,'写产品定义','帮我写清楚这个东西给谁用，解决什么问题。',
+    '产品定位和使用人群已经写在验收条件下面。你可以双击任意一段直接改。','folio-book prd-sub prd-aim prd-use','settled')
+  cue(8,'整理外观要求','让镜头、眼睛和夹座出现在同一张图上。遮挡的设计还没定。',
+    '我把外观草图放在需求旁，分别写下机身、镜头和夹座的要求。遮挡方案保留为待确认项。','folio-overview prd-shell prd-lens prd-clip','folio-book prd-sub prd-aim prd-use')
+  cue(9,'画前三个分镜','我想看看，从发起任务到被提醒，人在干什么？',
+    '先画三镜。你发起任务，回去写作，然后摄像头微笑。点任意一镜下方的播放键，可以沿连线看动作。','folio-interaction folio-shot0 folio-shot1 folio-shot2','prd-aim folio-overview prd-clip')
+  cue(9,'补全返回路径','提醒后不要直接跳转，我想看结果时再点。',
+    '接上点击状态条、回到会话和恢复待机。五个分镜可以分别改时间、视角和说明。','folio-shot3 folio-shot4','folio-interaction folio-shot0 folio-shot1 folio-shot2')
+  cue(10,'画桌面状态','电脑上同时跑两个任务，怎么分清是哪一个好了？',
+    '我把任务名和状态分别画出来。整理参考已完成，导出图纸还在运行。点哪一项，就回到它自己的会话。','folio-software desktop-item0 desktop-status0 desktop-item1 desktop-status1 prd-strip prd-return')
+  cue(11,'核对表情与场景','微笑是举例，最重要的是我坐远一点也知道做完了。',
+    '我把这个区别写进需求。验收看能否辨认完成状态，表情造型可以继续探索。','prd-scenario prd-function prd-eyes','folio-shot0 folio-shot2 folio-shot4')
+  cue(11,'核对边界','再看看连续完成、静默和暂时不做的功能。',
+    '这三条分别说明了动作排队、会议与掉线、首版范围。它们都能在这里直接编辑。','prd-queue prd-quiet prd-boundary','prd-scenario prd-function prd-eyes')
+  cue(12,'整理待验证项','开始做之前，哪些要验收，哪些还没定？',
+    '已经把连续完成测试和验收条件放在一起。动作间隔、镜头数量和遮挡仍待验证。','prd-test prd-verify prd-open','prd-scenario prd-function prd-eyes prd-queue prd-quiet prd-boundary')
+  cue(12,'保存构思版本','就按这版保存。进入工程前，我还想回头看看刚才一起画的内容。',
+    '已保存 RoboCam 的第一版。我把视角移回产品定义和故事板。往上能看到每次取舍，往下是详细需求和验收条件。','','folio-book prd-sub prd-aim prd-use folio-overview prd-shell prd-lens prd-clip folio-interaction folio-shot0 folio-shot4')
+
+  function project(){
+    return {...roboProject(),title:'RoboCam',example:false,liveBoard:true,boardEdition:3,
+      nodes:[],links:[],refs:[],regions:[],guideStep:0}
+  }
+  function append(t){
+    const cue=turns[t-1]
+    const {nodes,links,prd:doc}=designBoard.materials()
+    const added=new Set(cue.add)
+    const topic=['problem','directions','look','look','flow','flow','brief','requirements','flow','desktop','requirements','brief'][cue.chapter-1]
+    for(const id of cue.add){
+      const n=nodes.find(a=>a.id===id)
+      if(!n || by(id))continue
+      if (n.prdId || n.form==='productSketch' || n.type==='shot'){
+        S.prd ||= {...doc,rows:[],ready:true}
+        if(n.prdId)S.prd.rows.push(doc.rows.find(row=>row.id===n.prdId))
+      }
+      n.ideaTopic=topic
+      S.nodes.push(n)
+    }
+    // An exception discovered later splits the initial path at the same
+    // endpoints. Leave a manually rewired or deleted path alone.
+    let split=true
+    if(t===9&&by('idea-event')&&by('idea-active'))S.links.push(['idea-event','idea-active',2,3,'实现',''])
+    if(t===10){
+      const i=S.links.findIndex(([a,b,,,kind,note])=>a==='idea-event'&&b==='idea-active'&&kind==='实现'&&!note)
+      split=i>=0
+      if(split)S.links.splice(i,1)
+    }
+    for(const link of links){
+      if(!split && (link[0]==='idea-event'||link[1]==='idea-active'))continue
+      const [a,b]=link
+      if((added.has(a)||added.has(b)) && by(a)&&by(b))S.links.push(link)
+    }
+    S.guideStep=t
+    if(t===turns.length)S.refs=['prd-aim','prd-verify','prd-strip'].filter(id=>by(id)&&included(by(id)))
+  }
+  const focusIds=t=>t?[...turns[t-1].keep,...turns[t-1].add]:[]
+  const draft=()=>turns[S.guideStep]?.q||''
+  function turn(t){
+    const {chapter,label,q,a}=turns[t-1]
+    return {q,a,canvasCue:t,rev:S.rev,ctx:chapters[chapter-1],at:Date.now(),guideTurn:t,speaker:0,name:roles[0],searchLabel:'正在'+label}
+  }
+  return {chapters,turns,project,append,focusIds,draft,turn}
+})()
 </script><script>// Offline storyboard. Only lightweight node IDs are stored with the project.
 const guide = (() => {
  const chapters=['最初的困扰','找到关键时刻','三种可能','一起找参考','只借眼神','给想法命名','还要一个工作台吗？','让软硬件分工','两项任务同时完成','设备断开时','核对我的理解','交给设计师']
  const actions=['发送想法','明确需求','梳理使用场景','聚焦完成提醒','探索其他办法','贴入场景图','找安装参考','找眼神参考','圈选两张脸','纠正参考意图','对照外观草案','命名 RoboCam','放入工作台草案','保留轻量方案','区分两项任务','推演连续完成','分开状态和动作','保留排队规则','试试断开连接','整理当前构思','确认参考范围','保存第一版']
- const active=()=>stage==='canvas'&&S.guideStep!=null&&!projectReach
+ const active=()=>stage==='canvas'&&S.guideStep!=null&&(!projectReach||S.liveBoard)
  const onWelcome=()=>stage==='canvas'&&S.blankStart&&!library[pid]&&!S.nodes.length&&!messages.length&&!projectReach
  const bar=$('#guideBar')
  const player=$('#demoPlayer')
@@ -27917,8 +28032,8 @@ const guide = (() => {
  ]
  let playing=false, timer=0, chosenDraft='', camera=null, trialTimer=0
  const step=()=>S.guideStep||0
- const chapter=()=>guideTurns[Math.max(0,step()-1)]?.[0]||12
- const project=(mode)=> mode==='full'?roboProject():{...roboProject(),example:false,title:'未命名项目',nodes:[],links:[],refs:[],regions:[],guideStep:0}
+ const chapter=()=>S.liveBoard?(boardDialogue.turns[Math.max(0,step()-1)]?.chapter||1):guideTurns[Math.max(0,step()-1)]?.[0]||12
+ const project=(mode)=> mode==='full'?roboProject():mode!=='legacy'?boardDialogue.project():{...roboProject(),example:false,title:'未命名项目',nodes:[],links:[],refs:[],regions:[],guideStep:0}
  const tones=['#ffe181','#a5d3ff','#b9edc3','#f7b8aa','#d5baff','#f3f1ea']
  function addBeat(p,t){
    const find=id=>p.nodes.find(n=>n.id===id)
@@ -28105,7 +28220,7 @@ const guide = (() => {
    const prev=world.style.transform
    const box=bounds(list),{pad,top,bottom}=boardMargins()
    const gutter=S.journeyView?45:0
-   const h=B.clientHeight-top-bottom-35-gutter
+   const h=B.clientHeight-top-bottom-35-gutter-(S.liveBoard && !player.style.top?42:0)
    autoFit=false
    z=cap(Math.min((B.clientWidth-2*pad-42)/(box.w+40),h/(box.h+24)),.06,1.02)
    ox=B.clientWidth/2-(box.x+box.w/2)*z
@@ -28115,13 +28230,19 @@ const guide = (() => {
    if(animate&&!reducedMotion.matches&&prev)camera=world.animate([{transform:prev},{transform:world.style.transform}],{duration:610,easing:'cubic-bezier(.22,.72,.22,1)'})
  }
  function focus(t=step(),animate=true){
+   if(S.liveBoard) {
+     if(S.journeyView){journeyBoard.fold(S);redraw()}
+     const targets=boardDialogue.focusIds(t)
+     if(targets.length)frame(targets,animate && (t>1 || step()>1))
+     return
+   }
    if(S.journeyView){journeyBoard.fold(S);redraw()}
    if(t>=7&&t<=10&&S.inspiration)return frame(inspiration.focus(S),animate)
    if((t===3||t===4)&&by('moments')&&!by('awayCase'))frame(journeyBoard.targets('compare'),animate)
    else frame(boardViews[t],animate&&t>1)
  }
  function showMap(key){
-   if(S.boardEdition>=2){frame(journeyBoard.targets(key));return}
+   if(S.boardEdition>=2&&!S.liveBoard){frame(journeyBoard.targets(key));return}
    if((key!=='back'&&!Object.hasOwn(journeyBoard.names,key))||step()<3)return
    hideMenus()
    sel=[];selectedLink=-1
@@ -28169,9 +28290,15 @@ const guide = (() => {
    fitPlayer()
    syncPlay()
    const done=t>=guideTurns.length
-   const label=inspiration.pending(S)?'找转动参考':t===8&&S.inspiration&&inspiration.eyeIds(S).length!==2?'确认参考':actions[t]
+   const label=S.liveBoard?boardDialogue.turns[t]?.label:inspiration.pending(S)?'找转动参考':t===8&&S.inspiration&&inspiration.eyeIds(S).length!==2?'确认参考':actions[t]
    const next=$('#guideNext')
    next.disabled=done||wait
+   next.setAttribute('aria-label',done?'已播完':wait?'小栈正在整理':'演示下一步 · '+label)
+   if(S.liveBoard){
+     const display=$('#guidePlay span')
+     display.textContent=done?'重新演示':t?'继续演示':'播放演示'
+     player.classList.toggle('demoStart',!playing && (done||t===0))
+   }else $('#guidePlay span').textContent='播放演示'
    next.title=wait?'小栈正在整理…':done?'构思演示已结束，可点击「打开工作台」':'演示下一步 · '+label
  }
  function sync(){
@@ -28181,13 +28308,13 @@ const guide = (() => {
      else player.hidden=true
      return
    }
-   const t=step(),wait=isWorking(),draft=inspiration.draft(S)
+   const t=step(),wait=isWorking(),draft=S.liveBoard?boardDialogue.draft():inspiration.draft(S)
    const key=[pid,t,wait,S.journeyView,inspiration.current(S),S.inspiration?.seen.length,inspiration.pending(S)].join('-')
    if(bar.dataset.key===key&&!bar.hidden&&$('#guideTools'))return
    bar.hidden=false;bar.dataset.key=key
    const c=S.guideJump||chapter()
-   bar.innerHTML='<button data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+chapters[c-1]+'</span>'+I('ChevronDown',14)+'</button><button data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button>'
-   if(t>=3 && !S.boardEdition){
+   bar.innerHTML='<button data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+(S.liveBoard?boardDialogue.chapters:chapters)[c-1]+'</span>'+I('ChevronDown',14)+'</button><button data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button>'
+   if(t>=3 && (!S.boardEdition||S.liveBoard)){
      const map=S.journeyView
      bar.insertAdjacentHTML('beforeend','<button class="mapOpen" data-c="guideMap:'+(map?'back':'compare')+'">'+I(map?'ArrowLeft':'Layers',15)+(map?'返回构思':'展开旅程图')+'</button>'+(map?journeyBoard.nav():''))
      if(map)journeyBoard.select(map)
@@ -28200,6 +28327,14 @@ const guide = (() => {
    const isSample=!promptBox.value||promptBox.value===chosenDraft
    if(isSample)promptBox.value=wait?'':draft
    chosenDraft=draft
+   if(S.liveBoard) {
+     const done=t>=boardDialogue.turns.length
+     $('#prompts').innerHTML='<div id="guideTools"><span>示例对话</span>'+
+       (done?btn('guideFocus','回看设计','ideaChip'):btn('guideDraft','填回台词','ideaChip'))+'</div>'
+     $('#stepInfo').innerHTML=I('GitBranch',15)+'v1<span> · '+(done?'已保存':'构思中')+'</span>'
+     composer()
+     return
+   }
    const opt=t===8?['guideEyes','定位两张脸']:t===16||t===17?['guideTrial','重播推演']:t===20||t===21?['guideEyes','回看眼神参考']:t>=14&&t<=15?['guideOld','展开旧方案']:null
    $('#prompts').innerHTML='<div id="guideTools"><span>示例对话</span>'+(opt?btn(opt[0],opt[1],'ideaChip'):'')+btn(t<22?'guideDraft':'guideFocus',t<22?'填回台词':'定位交接单','ideaChip')+'</div>'
    if(t>=7&&t<=10&&S.inspiration&&!wait&&!S.journeyView){
@@ -28209,6 +28344,7 @@ const guide = (() => {
    composer()
  }
  function turn(t){
+   if(S.liveBoard)return boardDialogue.turn(t)
    let [num,q,a]=guideTurns[t-1]
    if(t===9&&S.inspiration){
      q=inspiration.draft({...S,guideStep:8})
@@ -28221,9 +28357,23 @@ const guide = (() => {
    }
    return {q,a,rev:S.rev,ctx:'构思演示 · '+num,at:Date.now(),guideTurn:t,speaker:0,name:roles[0]}
  }
- function jump(i){
+ function jump(i,legacy=false){
    closePanel()
-   createProject(true)
+   createProject(legacy?'legacy':true)
+   if(S.liveBoard){
+     const t=i===13?boardDialogue.turns.length:boardDialogue.turns.findIndex(row=>row.chapter===i)
+     for(let n=1;n<=t;n++){
+       boardDialogue.append(n)
+       messages.push(turn(n))
+     }
+     if(i<13)S.guideJump=i
+     refIds=S.refs.slice()
+     redraw()
+     if(i===13)snapshot('构思 v1 · RoboCam')
+     focus(t,false)
+     scrollLatest()
+     return
+   }
    const t=i===13?22:guideTurns.findIndex(row=>row[0]===i)
    for(let n=1;n<=t;n++){
      addBeat(S,n);messages.push(turn(n))
@@ -28250,28 +28400,29 @@ const guide = (() => {
    const t=step()+(intermediate?0:1)
    if(t>guideTurns.length)return pauseDemo()
    // A scripted turn must never submit a personal draft.
-   if(promptBox.value.trim()===inspiration.draft(S))promptBox.value=''
+   if(promptBox.value.trim()===(S.liveBoard?boardDialogue.draft():inspiration.draft(S)))promptBox.value=''
    chosenDraft=''
    if(D.open)closePanel()
    hideMenus();sel=[];selectedLink=-1;mode='select'
    const old=ideaGroups.positions()
    journeyBoard.fold(S)
    delete S.guideJump
-   if(!intermediate)addBeat(S,t)
+   if(S.liveBoard)boardDialogue.append(t)
+   else if(!intermediate)addBeat(S,t)
    hist=[];future=[]
    if(t===22)refIds=S.refs.slice()
    const m=intermediate?motionRound():turn(t)
    postTurn(m)
    redraw()
    focus(t)
-   ideaGroups.reveal(old,t)
-   if(t===16)trialTimer=setTimeout(()=>{if(active()&&step()===16)trial()},1350)
-   if(t===22){snapshot('构思 v1 · RoboCam');pauseDemo()}
-   if(playing)timer=setTimeout(auto,Math.min(16800,5600+(m.q.length+m.a.length)*100))
+   ideaGroups.reveal(old,S.liveBoard?'dialogue':t)
+   if(!S.liveBoard&&t===16)trialTimer=setTimeout(()=>{if(active()&&step()===16)trial()},1350)
+   if(t===22){snapshot('构思 v1 · RoboCam');pauseDemo();syncPlayer(t,isWorking())}
+   if(playing)timer=setTimeout(auto,S.liveBoard ? 6200+Math.min(3000,m.a.length*35) : Math.min(16800,5600+(m.q.length+m.a.length)*100))
  }
  function next(){pauseDemo();advance()}
  function auto(){
-   if(!active()||!playing||step()===22||document.hidden||D.open){pauseDemo();return}
+   if(!active()||!playing||step()===22||document.hidden||D.open||inlineEdit){pauseDemo();return}
    if(isWorking()){timer=setTimeout(auto,500);return}
    advance()
  }
@@ -28280,8 +28431,8 @@ const guide = (() => {
    if(!active()&&!blank)return false
    if(blank&&(/^(嗨|你好|hello|hi)[！!。.]?$/i.test(q)||/模型|零件|参考意图|待验证|按权重/.test(q)||/[?？]$/.test(q)))return false
    pauseDemo()
-   if(!blank&&q===inspiration.draft(S)){next();return true}
-   if(!blank&&!S.journeyView&&step()>=6&&step()<=10&&!/旅程|场景对照/.test(q)){
+   if(!blank&&q===(S.liveBoard?boardDialogue.draft():inspiration.draft(S))){next();return true}
+   if(!blank&&!S.liveBoard&&!S.journeyView&&step()>=6&&step()<=10&&!/旅程|场景对照/.test(q)){
      const old=ideaGroups.positions()
      const before=structuredClone(S)
      const reply=inspiration.request(S,q)
@@ -28336,11 +28487,20 @@ const guide = (() => {
      case 'guideNext':next();break
      case 'guidePlay':
        if(playing){pauseDemo();break}
-       if(step()===22){jump(1)}
+       if(step()===22){jump(1,!S.liveBoard)}
        playing=true;bar.dataset.key='';sync();auto();break
      case 'guideList':demoDeck.command('deck:menu');break
-     case 'guideJump':jump(+id);break
+     case 'guideJump':jump(+id,!S.liveBoard);break
      case 'guideFull':closePanel();createProject('full');break
+     case 'guideLocate':{
+       if(!S.liveBoard || !boardDialogue.turns[+id-1])break
+       hideMenus();sel=[];selectedLink=-1;refresh()
+       focus(+id)
+       if(!reducedMotion.matches)for(const key of boardDialogue.turns[+id-1].add){
+         el(key)?.animate([{opacity:.42},{opacity:1}],{delay:510,duration:660})
+       }
+       break
+     }
      case 'guideFocus':focus();break
      case 'guideDraft':promptBox.value=chosenDraft;composer();promptBox.focus();break
      case 'guideEyes':frame([...inspiration.eyeIds(S),'readEyes']);break
@@ -31257,13 +31417,13 @@ const demoDeck = (() => {
       .filter(([, p]) => p.data?.caseId === 'robocam-v1')
       .sort(([, a], [, b]) => (b.savedAt || 0) - (a.savedAt || 0))
   function last() {
-    const pair = recent()[0]
+    const pair = recent().find(([,p])=>!p.data.liveBoard || p.data.guideStep || p.data.nodes.length || p.lastDemoView!=='canvas')
     if (!pair) return null
     const [id, p] = pair
     const key = p.lastDemoView || ['canvas', 'canvas', 'eng3', 'ship'][savedReach(p)]
     const step = p.data.guideStep
-    const chapter = p.data.guideJump || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
-    const title = key === 'canvas' && step != null ? guide.chapters[chapter - 1] : label(key)
+    const chapter = p.data.guideJump || (p.data.liveBoard ? boardDialogue.turns[Math.max(0,(step||1)-1)]?.chapter : 0) || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
+    const title = key === 'canvas' && step != null ? (p.data.liveBoard?boardDialogue.chapters:guide.chapters)[chapter - 1] : label(key)
     return { id, key, title }
   }
   function sync() {
@@ -31281,7 +31441,7 @@ const demoDeck = (() => {
         : ''
     const group = (title, color, items) =>
       '<section style="--spot:' + color + '"><h3>' + title + '</h3><div>' + items + '</div></section>'
-    const chapters = guide.chapters
+    const chapters = boardDialogue.chapters
       .map((s, i) => link('scene' + (i + 1), '<small>' + String(i + 1).padStart(2, '0') + '</small>' + s))
       .join('')
     pop(
@@ -31292,7 +31452,7 @@ const demoDeck = (() => {
         group('交付', '#41c985', link('ship', '交付清单')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
-        link('compact', '精简示例') +
+        link('compact', '完整资料') + link('legacy','旧版构思演示') +
         '</div>',
       'demoDeck',
     )
@@ -31314,6 +31474,10 @@ const demoDeck = (() => {
         if (prev.id !== pid) chooseProject(prev.id)
         openView(prev.key)
       }
+      return true
+    }
+    if(key==='legacy') {
+      guide.jump(1,true)
       return true
     }
     if (key === 'compact') {
@@ -31338,7 +31502,7 @@ const demoDeck = (() => {
     if (cached) {
       chooseProject(cached[0])
     } else {
-      guide.jump(13)
+      guide.jump(13,true)
       S.demoSlot = slot
       S.handoff = 'engine'
       projectReach = rank
@@ -33284,40 +33448,7 @@ const designBoard = (() => {
     // Never arrange an existing project again. Leave its notes and connections in place.
     const x0 = Math.max(1250,...S.nodes.filter(n=>n.sheetGroup!=='flows').map(n=>n.x+n.w*factor(n)+210))
     const y0 = 3410
-    function add(id,x,y,w,title,props={}) {
-      S.nodes.push({id,x:x0+x,y:y0+y,w,title,text:title,type:'textnode',sheetGroup:'design',weight:2,...props})
-    }
-    const title = (id,x,y,w,label,form='flow-title') => add(id,x,y,w,label,{form,heading:true})
-    const copy = (id,x,y,w) => {
-      const row = S.prd.rows.find(r=>r.id===id)
-      if (row) add('prd-'+id,x,y,w,row.title,{form:'copyBlock',prdId:id,text:row.text})
-    }
-    title('folio-book',0,0,442,'RoboCam','productName')
-    title('prd-sub',2,92,442,'产品需求文档   /   AI 任务提醒','productSub')
-    copy('aim',2,171,442)
-    copy('use',2,311,442)
-    add('folio-overview',458,72,488,'RoboCam 外观草图',{type:'picture',form:'productSketch'})
-    copy('shell',962,4,392)
-    copy('lens',962,151,392)
-    copy('clip',962,298,392)
-    title('folio-interaction',0,502,700,'AI 任务提醒  /  交互故事板')
-    boardShots.forEach(([label,caption],i)=>{
-      const id='folio-shot'+i
-      add(id,i*280,582,246,label,{type:'shot',shot:i,form:'filmFrame',text:S.prd.story?.[i]?.caption || caption,duration:S.prd.story?.[i]?.duration || 4})
-      if(i) S.links.push(['folio-shot'+(i-1),id,1,3,'实现',''])
-    })
-    const rest = ['scenario','function','eyes','queue','quiet','boundary','test','verify','open',
-      ...S.prd.rows.filter(row=>row.id.startsWith('user')).map(row=>row.id)]
-    rest.forEach((id,i)=>copy(id,i%3*471,984+Math.floor(i/3)*202,407))
-    title('folio-software',0,1630+Math.max(0,Math.ceil(rest.length/3)-3)*202,534,'桌面软件  /  任务状态条')
-    const top = S.nodes.at(-1).y-y0
-    copy('strip',0,top+88,432)
-    copy('return',0,top+244,432)
-    ;[['整理设计参考','已完成'],['导出图纸','运行中']].forEach(([name,status],i)=>{
-      add('desktop-item'+i,540,top+84+132*i,326,name,{type:'shape',form:'rect taskBox',color:'#ffffff',h:84})
-      add('desktop-status'+i,960,top+84+132*i,208,status,{type:'shape',form:'rect taskBox',color:i?'#cee3ff':'#bdeccf',h:84})
-      S.links.push(['desktop-item'+i,'desktop-status'+i,1,3,'实现',''])
-    })
+    const {add,title,top}=compose(S,x0,y0)
     if (!previous) seedFlows(x0+1580,y0)
     else {
       // Move the untouched legacy diagram together. Hand-edited positions stay as saved.
@@ -33362,13 +33493,56 @@ const designBoard = (() => {
     traceIdea(x0,0)
     S.boardEdition=3
   }
+  function materials() {
+    const page={nodes:[],links:[],prd:prd.create()}
+    compose(page,0,3410)
+    traceIdea(0,0,page)
+    return page
+  }
+  function compose(page,x0,y0) {
+    function add(id,x,y,w,title,props={}) {
+      page.nodes.push({id,x:x0+x,y:y0+y,w,title,text:title,type:'textnode',sheetGroup:'design',weight:2,...props})
+    }
+    const title = (id,x,y,w,label,form='flow-title') => add(id,x,y,w,label,{form,heading:true})
+    const copy = (id,x,y,w) => {
+      const row = page.prd.rows.find(r=>r.id===id)
+      if (row) add('prd-'+id,x,y,w,row.title,{form:'copyBlock',prdId:id,text:row.text})
+    }
+    title('folio-book',0,0,442,'RoboCam','productName')
+    title('prd-sub',2,92,442,'产品需求文档   /   AI 任务提醒','productSub')
+    copy('aim',2,171,442)
+    copy('use',2,311,442)
+    add('folio-overview',458,72,488,'RoboCam 外观草图',{type:'picture',form:'productSketch'})
+    copy('shell',962,4,392)
+    copy('lens',962,151,392)
+    copy('clip',962,298,392)
+    title('folio-interaction',0,502,700,'AI 任务提醒  /  交互故事板')
+    boardShots.forEach(([label,caption],i)=>{
+      const id='folio-shot'+i
+      add(id,i*280,582,246,label,{type:'shot',shot:i,form:'filmFrame',text:page.prd.story?.[i]?.caption || caption,duration:page.prd.story?.[i]?.duration || 4})
+      if(i) page.links.push(['folio-shot'+(i-1),id,1,3,'实现',''])
+    })
+    const rest = ['scenario','function','eyes','queue','quiet','boundary','test','verify','open',
+      ...page.prd.rows.filter(row=>row.id.startsWith('user')).map(row=>row.id)]
+    rest.forEach((id,i)=>copy(id,i%3*471,984+Math.floor(i/3)*202,407))
+    title('folio-software',0,1630+Math.max(0,Math.ceil(rest.length/3)-3)*202,534,'桌面软件  /  任务状态条')
+    const top = page.nodes.at(-1).y-y0
+    copy('strip',0,top+88,432)
+    copy('return',0,top+244,432)
+    ;[['整理设计参考','已完成'],['导出图纸','运行中']].forEach(([name,status],i)=>{
+      add('desktop-item'+i,540,top+84+132*i,326,name,{type:'shape',form:'rect taskBox',color:'#ffffff',h:84})
+      add('desktop-status'+i,960,top+84+132*i,208,status,{type:'shape',form:'rect taskBox',color:i?'#cee3ff':'#bdeccf',h:84})
+      page.links.push(['desktop-item'+i,'desktop-status'+i,1,3,'实现',''])
+    })
+    return {add,title,top}
+  }
   // These are ordinary whiteboard objects. The example supplies their initial
   // positions once. Moving or reconnecting them never runs a layout pass.
-  function traceIdea(x,y) {
+  function traceIdea(x,y,page=S) {
     const put=(key,dx,dy,w,text,props={})=>{
       const n={id:'idea-'+key,type:'textnode',x:x+dx,y:y+dy,w,text,
         title:text.split('\n')[0],weight:2,sheetGroup:'design',...props}
-      S.nodes.push(n)
+      page.nodes.push(n)
       return n
     }
     const note=(id,x,y,w,title,text,color)=>put(id,x,y,w,text,
@@ -33383,7 +33557,7 @@ const designBoard = (() => {
       const n=put(key,x,y,w,'',{type:'picture',title,photo:key,src:'guide:'+key,gh:h,guide:true})
       if(key==='scene')n.src='robocam:scene'
     }
-    const connect=(a,b,from=2,to=0,relation='实现')=>S.links.push(['idea-'+a,'idea-'+b,from,to,relation,''])
+    const connect=(a,b,from=2,to=0,relation='实现')=>page.links.push(['idea-'+a,'idea-'+b,from,to,relation,''])
     const caption=(key,x,y,w,text,size=1)=>put(key,x,y,w,text,{size,heading:true})
     const yellow='#ffe182',rose='#ffb8a8',blue='#aed7ff',mint='#a9eac9',lilac='#d8c4ff'
 
@@ -33421,10 +33595,10 @@ const designBoard = (() => {
     // Two editable sketches made with the same rectangles, ellipses and
     // freehand strokes as the toolbar. Ungrouping exposes each eye and lens.
     const face=(key,dx,happy)=>{
-      const start=S.nodes.length
+      const start=page.nodes.length
       const dy=1590
       shape(key,dx,dy,293,156,'','rect','#2c2e32')
-      S.nodes.at(-1).title=happy?'完成表情':'待机表情'
+      page.nodes.at(-1).title=happy?'完成表情':'待机表情'
       shape(key+'-lens',dx+134,dy+16,80,80,'','round','#858a9f').size=.31
       shape(key+'-glass',dx+139,dy+21,80,80,'','round','#13151d').size=.186
       for(const [i,offset] of [78,215].entries()) {
@@ -33433,7 +33607,7 @@ const designBoard = (() => {
           ink(key+i,dx+offset-35,dy+70,arch,'#a9eac9')
         } else shape(key+i,dx+offset-10,dy+65,80,194,'','round','#aed7ff').size=.25
       }
-      for(const n of S.nodes.slice(start)) {
+      for(const n of page.nodes.slice(start)) {
         n.group='sketch-'+key
         n.heading=true
         delete n.omit
@@ -33470,7 +33644,7 @@ const designBoard = (() => {
     connect('silent','test3',1,1)
     shape('settled',446,3130,482,92,'第一版先做无声提醒，跟拍留待验证。','rect',lilac)
     for(const k of ['test','test2','test3'])connect(k,'settled')
-    if(by('folio-book')) S.links.push(['idea-settled','folio-book',2,0,'实现',''])
+    if(page.nodes.some(n=>n.id==='folio-book')) page.links.push(['idea-settled','folio-book',2,0,'实现',''])
   }
   function seedFlows(x0,y0) {
     const rows = [
@@ -33684,6 +33858,7 @@ const designBoard = (() => {
     if(stage==='canvas' && S.boardEdition>=2)cameras.set(pid,[ox,oy,z])
   }
   function restore(home=false){
+    if(S.liveBoard && !home && !cameras.has(pid))return
     if(!(S.boardEdition>=2))return
     const last=cameras.get(pid)
     const origin=by('idea-start')||by('folio-book')
@@ -33698,7 +33873,7 @@ const designBoard = (() => {
     autoFit=false
     layout()
   }
-  return {prepare,draw,changed,mount,restore,rememberCamera,command}
+  return {materials,prepare,draw,changed,mount,restore,rememberCamera,command}
 })()
 </script><script>// Project store. Revisions contain product decisions. The conversation belongs to the project.
 const W = $('#workspace'),
@@ -34028,7 +34203,10 @@ function go(next) {
   stage = next
   closePanel()
   redraw(changed && next === 'canvas')
-  if (changed && next === 'canvas') designBoard.restore()
+  if (changed && next === 'canvas') {
+    if(S.liveBoard)guide.opened()
+    else designBoard.restore()
+  }
   if (changed) {
     W.scrollTop = 0
     W.querySelector('.page')
@@ -35185,9 +35363,20 @@ library['robocam-v2'] ??= {
   data: { ...roboProject(), title: 'RoboCam', confirmed: true, handoff: 'engine' },
   reach: 2, snaps: [], messages: [],
 }
-loadProject('robocam-v2')
-stage = 'engine'
+// Keep edited boards and the fully populated reference project available in
+// the project list. The default demo has its own persistent playback head.
+const latestBoard=Object.entries(library)
+  .filter(([,p])=>p.data?.liveBoard)
+  .sort(([,a],[,b])=>(b.savedAt||0)-(a.savedAt||0))[0]
+// Resume an unfinished conversation. A finished run stays available under
+// Projects and in the demo menu, without pre-populating the next performance.
+const demoId=!latestBoard ? 'robocam-v2-dialogue' :
+  latestBoard[1].data.guideStep < boardDialogue.turns.length ? latestBoard[0] : 'robocam-v2-dialogue-'+Date.now()
+library[demoId] ??= {data:boardDialogue.project(),reach:0,snaps:[],messages:[]}
+loadProject(demoId)
+stage = 'canvas'
 redraw()
+guide.opened()
 resumePlans()
 </script><script>// This offline prototype has no account API. Keep demo usage separate from projects and undo.
 const tokenMeter = (() => {
