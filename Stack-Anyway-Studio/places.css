@@ -5,10 +5,7 @@ body[data-phase='engine']:not([data-place='home']) { --page: #fff; background: v
   &::before { content: ''; position: fixed; inset: 100px 0 0; border-radius: 18px 18px 0 0; background: var(--place-hue) }
   & #workspace.engine { background: none }
   & .wbScreen > .wbNav { margin-top: 9px }
-  & #chatCard { box-shadow: none }
-  & #assistant { top: 112px }
   & #assistant #agentBack { background: color-mix(in srgb, var(--place-hue) 45%, #fff); border-color: #0000001a; color: #15171c; box-shadow: none; opacity: 1 }
-  & #assistant .assistantHead:not(:has(.headerMark[data-agent='0'])) { background: var(--place-hue); box-shadow: none }
 }
 body[data-theme='dark'][data-phase='engine']:not([data-place='home']) { --page: #e9e9e7 }
 body[data-place='home'] .wbScreen { background: var(--phase-bg) } body[data-theme='light'][data-place='home'] .wbScreen { background: #fff }
