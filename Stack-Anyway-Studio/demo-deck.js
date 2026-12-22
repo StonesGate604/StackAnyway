@@ -1,20 +1,7 @@
 // Demo shortcuts never change the gates of the project the user is editing.
 const demoDeck = (() => {
-  const design = { book: '产品需求文档', overview: '工业设计', interaction: '交互设计', software: '软件设计' }
-  const names = {
-    ...design,
-    system: '系统架构',
-    ship: '交付',
-    canvas: '构思',
-    intro: '交接动画',
-    iterate: '交付后修改',
-  }
-  const label = (key) => (key.startsWith('eng') ? tabs[Number(key.slice(3)) || 1] : names[key])
-  function location() {
-    if (stage === 'engine') return 'eng' + eng
-    if (stage === 'design') return prd.currentSpace()
-    return stage
-  }
+  const label = key => ({canvas:'白板', eng3:'RoboCam 整机', ship:'交付'})[key]
+  const location = () => stage === 'engine' ? 'eng3' : stage
   const recent = () =>
     Object.entries(library)
       .filter(([, p]) => p.data?.caseId === 'robocam-v1')
@@ -23,7 +10,7 @@ const demoDeck = (() => {
     const pair = recent()[0]
     if (!pair) return null
     const [id, p] = pair
-    const key = p.lastDemoView || ['canvas', 'book', 'eng1', 'ship'][savedReach(p)]
+    const key = p.lastDemoView || ['canvas', 'canvas', 'eng3', 'ship'][savedReach(p)]
     const step = p.data.guideStep
     const chapter = p.data.guideJump || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
     const title = key === 'canvas' && step != null ? guide.chapters[chapter - 1] : label(key)
@@ -47,17 +34,12 @@ const demoDeck = (() => {
     const chapters = guide.chapters
       .map((s, i) => link('scene' + (i + 1), '<small>' + String(i + 1).padStart(2, '0') + '</small>' + s))
       .join('')
-    const later = Object.entries(design)
-      .map(([id, s]) => link(id, s))
-      .join('')
     pop(
       'RoboCam · 演示目录',
       resume +
-        group('构思', 'var(--ink)', chapters) +
-        group('设计', '#d457e0', link('intro', '交接动画') + later) +
-        group('系统架构', '#f64c5c', link('system', '模块与分工')) +
-        group('工程', '#ff824d', tabs.slice(1).map((s, i) => link('eng' + (i+1), s)).join('')) +
-        group('交付', '#41c985', link('ship', '交付清单') + link('iterate', '交付后修改')) +
+        group('白板', 'var(--ink)', chapters) +
+        group('工作台', '#ff824d', link('eng3', 'RoboCam 整机')) +
+        group('交付', '#41c985', link('ship', '交付清单')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
         link('compact', '精简示例') +
@@ -66,15 +48,8 @@ const demoDeck = (() => {
     )
   }
   function openView(key) {
-    if (key === 'canvas') return
-    if (key.startsWith('eng')) {
-      eng = Number(key.slice(3)) || 1
-      go('engine')
-    } else if (key === 'ship') go('ship')
-    else {
-      if (key !== 'intro') prd.openDirect(key === 'iterate' ? 'book' : key)
-      go('design')
-    }
+    if (key === 'eng3') go('engine')
+    if (key === 'ship') go('ship')
   }
   function command(cmd) {
     if (!cmd.startsWith('deck:')) return false
@@ -101,9 +76,8 @@ const demoDeck = (() => {
       return true
     }
     if (!label(key)) return true
-    const rank = key === 'iterate' || key === 'ship' ? 3 : key.startsWith('eng') ? 2 : 1
-    const slot =
-      rank === 3 ? 'delivery' : rank === 2 ? 'engineering' : key === 'system' ? 'architecture' : 'design'
+    const rank = key === 'ship' ? 3 : 2
+    const slot = rank === 3 ? 'delivery' : 'engineering'
     const cached = recent().find(
       ([, p]) =>
         p.data.demoSlot === slot &&
@@ -116,10 +90,9 @@ const demoDeck = (() => {
     } else {
       guide.jump(13)
       S.demoSlot = slot
-      S.handoff = rank >= 2 ? 'engine' : 'design'
-      S.archUnlocked = key === 'system' || rank >= 2
+      S.handoff = 'engine'
       projectReach = rank
-      if (rank >= 2) S.confirmed = true
+      S.confirmed = true
       if (rank === 3) {
         S.test = 'ok'
         S.note = 'RoboCam 演示 · 模拟验证通过'

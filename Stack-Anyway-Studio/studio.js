@@ -14,7 +14,7 @@ const fields = {
 let library = {},
   pid = 'p' + uid++,
   messages = [],
-  eng = 1,
+  eng = 3,
   signal = 1,
   brief = 0,
   shipDoc = 0,
@@ -50,7 +50,7 @@ function loadProject(id) {
   future = []
   sel = []
   refIds = S.refs.slice()
-  eng = 1
+  eng = 3
   brief = shipDoc = 0
   signal = 1
   roleOverride = null
@@ -58,8 +58,7 @@ function loadProject(id) {
   pair = ''
   $('#prompt').value = ''
 }
-// Always start on the empty idea board. Restoring the library is independent
-// of opening a specific project, including projects saved by older versions.
+// Restoring the library is independent of opening a specific project.
 const emptyDraft = JSON.stringify(S)
 try {
   const data = JSON.parse(localStorage.getItem(storage))
@@ -243,19 +242,16 @@ function syncChrome() {
   const ix = stages.indexOf(stage),
     r = getRole()
   document.body.dataset.phase = stage
-  if (rcLab.active()) agentRooms.desktop ??= emptyRoom()
-  syncNavigation(ix, eng)
-  prd.syncStage()
+  syncNavigation(ix)
   demoDeck.sync()
   renderNextAction()
   $('#quickChat').innerHTML = portrait(r, 'tiny') + roles[r]
   $('#prompt').placeholder = [
     sel.length ? '围绕选中内容提问…' : S.nodes.length ? '和 AI 讨论画布上的想法…' : '说说你想做的产品…',
     '调整方案，或检查验收条件…',
-    '改成 1 秒会影响哪些文件？',
+    '讨论模型和装配关系…',
     '检查交付包还缺什么…',
   ][ix]
-  if (eng === 4 && stage === 'engine') $('#prompt').placeholder = '讨论桌面端预览和交互…'
   if(rcLab.active()) $('#prompt').placeholder = ['询问信号路径或调整时长…','检查选中元件或网络…','讨论选中的代码行…','检查零件与装配关系…','讨论表情和桌面提醒…'][eng]
   updateAssistant()
   updateMenu()
@@ -277,13 +273,6 @@ function pop(title, html, kind = '') {
   panel.scrollTop = 0
 }
 function redraw(reset = false) {
-  // Undo, restore and edits can all put the current screen beyond this revision.
-  const limit = unlockedStage()
-  if (stages.indexOf(stage) > limit) {
-    stage = stages[limit]
-    roleOverride = null
-    reset = true
-  }
   dispose()
   dispose = () => {}
   pause()
@@ -317,31 +306,23 @@ function redraw(reset = false) {
 }
 let firstFit = true
 function go(next) {
-  const blocked = lockedReason(next)
-  if (blocked) return notify(blocked)
+  if (next === 'design') next = 'engine'
+  if (next === 'engine') eng = 3
   const changed = stage !== next
-  if (changed) { guide.resetUI(); stopApprovalCue() }
   if (changed) {
+    guide.resetUI()
+    stopApprovalCue()
     closeIdeas()
     if (mode === 'lasso') mode = 'select'
-  }
-  const pendingRefs =
-    next === 'design' && stage === 'canvas'
-      ? sel.filter((k) => by(k) && included(by(k)) && by(k).type !== 'light' && !refIds.includes(k))
-      : []
-  if (changed) {
     roleOverride = null
     if (narrow.matches && chatVisible()) toggleAI()
     selectedLink = -1
-  }
-  if (changed) {
     $('.hint').textContent = ''
     clearTimeout(hideTimer)
   }
   stage = next
   closePanel()
   redraw(changed && next === 'canvas')
-  if (pendingRefs.length) openRefs(pendingRefs)
   if (changed) {
     W.scrollTop = 0
     W.querySelector('.page')
@@ -350,53 +331,7 @@ function go(next) {
   }
 }
 function nav(next) {
-  if (next === stage) return
-  if (stages.indexOf(stage) > stages.indexOf(next)) {
-    action = () => go(next)
-    pop(
-      '回到' + phases[stages.indexOf(next)] + '前保存版本？',
-      `<div class="snapshot">${status()}<b>${esc(label())} · ${S.sec} 秒</b></div>
- <p>保存后可以随时对比或恢复。返回查看不会改变当前参数，修改已确认的方案后需要重新验证。</p>` +
-        btn('keep', '保存版本并返回') +
-        btn('continue', '直接返回', 'wide') +
-        btn('close', '取消', 'quiet'),
-    )
-  } else go(next)
-}
-function startDesign() {
-  if (stage !== 'canvas' || !hasIdea()) return
-  if (guide.active()) {
-    guide.pauseDemo()
-    return playApprovalCue(() => {
-      if (!guide.active()) return
-      journeyBoard.fold(S)
-      sel = []; hist = []; future = []
-      enterDesign()
-    })
-  }
-  enterDesign()
-}
-function enterDesign() {
-  if (!unlockedStage()) S.handoff = 'design'
-  projectReach = Math.max(1, projectReach)
-  go('design')
-}
-function approve() {
-  if(prd.action())return
-  if (stage !== 'design' || !hasIdea()) return
-  if (unlockedStage() < 2) return playApprovalCue(enterEngineering)
-  enterEngineering()
-}
-function enterEngineering() {
-  if (!S.confirmed) {
-    remember()
-    projectReach = Math.max(2, projectReach)
-    S.handoff = 'engine'
-    S.refs = refIds.filter(by)
-    S.confirmed = true
-    snapshot('设计确认')
-  }
-  go('engine')
+  if (next !== stage) go(next)
 }
 function scaleReview() {
   const e = $('.stageScreen')
@@ -404,12 +339,7 @@ function scaleReview() {
 }
 function designPage() {
   if(prd.active())return prd.page()
-  const engineeringLink = (command, label) => {
-    const hint = lockedReason('engine')
-    return hint
-      ? `<button class="flat" type="button" disabled title="${hint}">${label}</button>`
-      : btn(command, label + I('ArrowUpRight', 13), 'flat')
-  }
+  const engineeringLink = (command, label) => btn(command, label + I('ArrowUpRight', 13), 'flat')
   const card = (i, h, t, body) => `<section class="dfile d${i} ${i === brief ? 'open' : ''}">
  ${btn('brief:' + i, `<span>${I(['FileText', 'Activity', 'CircleCheck'][i], 16)}${h}</span><strong>${t}</strong>` + I('ChevronDown', 17), 'folderTitle')}
  ${brief === i ? `<div class="filebody">${body}</div>` : ''}</section>`
@@ -502,27 +432,7 @@ function parts() {
 }
 function engineering() {
   if(rcLab.active())return rcLab.render()
-  let big = eng === 3
-  const preview = `<div class="viewer"><div id="model" aria-label="可旋转的设备三维预览"></div><div class="modeltop"><span>${I('Box', 15)} ${isRobo()?'RoboCam · 结构示意':'3D 预览'}</span>${bt(big ? 'tab:1' : 'tab:3', big ? 'PanelsTopLeft' : 'Maximize2', big ? '返回硬件' : '打开结构编辑器')}</div><div class="modelbtm">${bt('spin', 'RotateCcw', '重置视角', 'icon', 16)}<small>拖动旋转</small>${bt('play', 'Play', isRobo()?'模拟任务完成':'模拟单击', 'play', 16)}</div></div>`
-  const p = [
-          ['', ''],
-          isRobo()?['双眼灯板','72 颗 RGB 灯','rcPart:1']:['输出引脚', 'GPIO ' + S.pin, 'pin'],
-          ['DURATION_MS', ms() + ' ms', 'duration'],
-          ['外壳壁厚', S.wall.toFixed(1) + ' mm', 'wall'],
-          ['桌面预览时长', S.sec.toFixed(1) + ' 秒', 'duration'],
-        ][eng]
-  return `<div class="page bench">
- <aside class="files"><h3>项目文件</h3>
- ${item('design', 'Layers', '交互方案', '', false, '')}${item('firmware', 'FileText', 'feedback.ts', '', eng === 2, '')}${item('check', 'CircleCheck', '验证记录', '', false, '')}
- <div class="bottomNav">${item('history', 'GitBranch', '项目版本', 'v' + S.rev)}</div></aside>
- <section class="editor"><div class="edTitle"><div><div class="editorName"><h1>${[esc(label()), '硬件清单', 'feedback.ts', '外壳与装配', 'desktop.ts'][eng]}</h1>${status()}</div><p>${['选择节点，查看参数和关联文件。', '5 个组件 · 选择组件查看接口与约束。', isRobo()?'表情控制示意代码，供模拟评审。':'由交互方案生成，可调整时长与输出参数。', '拖动模型旋转视角，检查设备外观。', isRobo()?'状态条即时更新，完成表情排队播放。':'在电脑端模拟单击反馈，时长与固件保持一致。'][eng]}</p></div>
- ${eng === 4 ? bt('play', 'Play', isRobo()?'模拟任务完成':'模拟单击') : eng === 2 ? bt('copy', 'Copy', '复制代码') : ''}</div>
- ${['', parts(), codeView(), big ? preview : '', eng === 4 ? codeView(desktopCode()) : ''][eng]}${rcLab.monitor()}</section>
- <aside class="props">${big ? '' : preview}<div class="propInfo"><h5>${p[0]}</h5>
- <div class="row param"><b>${p[1]}</b>${isRobo()&&['tab:1','rcPart:1'].includes(p[2])?btn(p[2],'查看灯板','pill'): btn(p[2], I('SlidersHorizontal', 16) + '调整', 'pill')}</div>
- <h5>引用与依赖</h5>${item('design', 'Layers', '交互方案', esc(label()))}${item(eng === 2 ? 'graph' : 'firmware', eng === 2 ? 'Workflow' : 'CodeXml', eng === 2 ? '反馈逻辑' : 'feedback.ts', ms() + ' ms · GPIO ' + S.pin)}
- ${item('check', 'CircleCheck', '验收条件', state())}
- ${btn('check', arrow('验证方案', 'Play'), 'main')}</div></aside></div>`
+  return `<div class="wbEmpty">${I('Box',36)}<h2>工作台</h2><p>这个项目还没有装配模型。</p>${btn('deck:eng3','打开 RoboCam 示例')}</div>`
 }
 function delivery() {
   const docs = [
@@ -540,12 +450,12 @@ function delivery() {
  <div class="lock">${I('LockKeyhole', 16)} 仅导出到本机，排除聊天和未引用的素材</div></section>
  <section class="shipRight"><div class="bigstamp ${good ? 'passed' : needsFix ? 'failed' : ''}"><div class="row"><span>${I(good ? 'CircleCheck' : needsFix ? 'X' : 'Timer', 19)} ${state()}</span>${btn('check', arrow(good ? '查看验证' : '前往验证', 'ArrowUpRight'), 'flat')}</div>
  <div class="row"><b>v${S.rev}</b><div class="bundle">${I('Package', 66)}</div></div></div>
- <div class="inspect"><div class="row"><h3>${contents[shipDoc]}</h3>${btn(['design', 'graph', 'firmware', 'history'][shipDoc], I('ArrowUpRight', 16), 'icon')}</div>
+ <div class="inspect"><div class="row"><h3>${contents[shipDoc]}</h3>${shipDoc === 3 ? btn('history', I('ArrowUpRight', 16), 'icon') : ''}</div>
  ${shipDoc === 0 ? `<p>${esc(source())}</p>${pairLine('触发', isRobo()?'任务完成':'单击')}${pairLine('持续时间', S.sec + ' 秒')}` : shipDoc === 1 ? `<p>${isRobo()?'任务完成 → 微笑 → 双眼恢复待机':'按钮单击 → 计时器 → 指示灯'}</p>${pairLine('计时器', ms() + ' ms')}${pairLine('输出', 'GPIO ' + S.pin)}` : shipDoc === 2 ? codeView() : `<p>${esc(S.reason || '首次整理交互方案')}</p>${pairLine('当前版本', version())}${pairLine('验证记录', esc(S.note || '暂无'))}`}
  </div></section></div></div>`
 }
 function validate() {
-  if (stage !== 'engine' && stage !== 'ship') return notify('请先进入工程，再验证方案')
+  if (stage !== 'engine' && stage !== 'ship') return notify('请先进入工作台，再验证方案')
   if (!hasIdea()) return notify('请先回到构思画布补充内容')
   let good = S.test === 'ok'
   pop(
@@ -555,7 +465,7 @@ function validate() {
  <button data-c="simulate" class="sim">${isRobo()?roboEyes():'<i></i>'}<span>${isRobo()?'模拟任务完成':'模拟单击'}</span>${I('Play', 17)}</button>
  <div class="checks">${isRobo()?pairLine('任务状态','已完成')+pairLine('眼神反馈','微笑 '+S.sec+' 秒')+pairLine('结束后','恢复待机'):pairLine('单击触发', '立即亮起') + pairLine('计时复位', ms() + ' ms') + pairLine('重复触发', '重新计时')}</div>
  <label ${S.confirmed ? '' : 'hidden'}>验证备注<textarea id="verifyNote" placeholder="记录观察到的现象…" maxlength="300">${esc(S.note || '')}</textarea></label>
- ${S.confirmed ? btn('pass', good ? '更新验证记录' : '记录通过并查看交付') + btn('fail', '反馈与预期不符', 'wide') : btn('approveCheck', '确认当前方案并继续验证') + btn('design', '返回设计检查', 'wide')}`,
+ ${S.confirmed ? btn('pass', good ? '更新验证记录' : '记录通过并查看交付') + btn('fail', '反馈与预期不符', 'wide') : btn('approveCheck', '确认当前方案并继续验证') + btn('design', '返回工作台检查', 'wide')}`,
   )
 }
 let simHandle, simRAF
@@ -592,9 +502,9 @@ function record(ok) {
     go('engine')
     pop(
       '已记录问题',
-      `<p>${esc(S.note)}</p><p>可以先调整反馈时长，或回到设计阶段重新检查交互行为。</p>` +
+      `<p>${esc(S.note)}</p><p>可以先调整反馈时长，或回到工作台检查当前方案。</p>` +
         btn('duration', '修改时长') +
-        btn('design', '返回设计', 'wide'),
+        btn('design', '返回工作台', 'wide'),
     )
   }
 }
@@ -870,7 +780,7 @@ function contextName() {
         ? [(isRobo()?['任务完成','表情时长','双眼灯板']:['单击', '计时器', '指示灯'])[signal], '硬件清单', 'feedback.ts', '外壳模型', 'desktop.ts'][eng]
         : '交付清单'
 }
-const qs = () => rcLab.active() && activeRoom!=="main" ? rcLab.suggestions() : isRobo()?roboQs():
+const qs = () => rcLab.active() ? rcLab.workbenchTools.map(tool => tool.label) : isRobo()?roboQs():
   activeRoom === 'desktop' ? ['预览时长', '改成 1 秒', '验证方案'] :
   [
     ['整理需求', '改成 1 秒', '长按怎么处理？'],
@@ -900,7 +810,8 @@ function chat() {
 function ask(q) {
   if (!q) return chat()
   if (isWorking()) return notify(roles[getRole()] + '正在回复，请稍候')
-  if(rcLab.askCad(q))return
+  if (rcLab.askCad(q)) return
+  if (rcLab.active()) return postTurn(rcLab.workbenchReply(q))
   if(prd.ask(q))return
   if (guide.prompt(q)) return
   if (desktopRequest(q)) return
@@ -1138,7 +1049,7 @@ function archive(files) {
   )
 }
 function deliver() {
-  if (stage !== 'ship' || lockedReason('ship')) return
+  if (stage !== 'ship') return
   if (!exportReady()) return notify('当前版本需要重新验证，通过后才能导出')
   const files = [
     [
@@ -1175,6 +1086,11 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd,shift=false) {
+  if (['canvas','engine','ship'].includes(cmd)) return nav(cmd)
+  if (['startDesign','design','approve','pd-system','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')
+  if (cmd.startsWith('lab-') && stage !== 'engine' && isRobo()) nav('engine')
+  if (rcLab.active() && /^q:[012]$/.test(cmd)) cmd = rcLab.workbenchTools[Number(cmd.slice(2))].cmd
+
   if(rcLab.command(cmd,shift))return
   if(demoDeck.command(cmd))return
   if(prd.command(cmd))return
@@ -1182,7 +1098,6 @@ function run(cmd,shift=false) {
   const [c, id] = cmd.split(':'),
     i = +id
   if (ideasAction(c, id)) return
-  if (stages.includes(c)) return nav(c)
   switch (c) {
     case 'close':
       closePanel()
@@ -1194,12 +1109,6 @@ function run(cmd,shift=false) {
       todo?.()
       break
     }
-    case 'startDesign':
-      startDesign()
-      break
-    case 'approve':
-      approve()
-      break
     case 'localProposal': {
       const message = localProposal()
       if (!message) return
@@ -1300,37 +1209,8 @@ function run(cmd,shift=false) {
       if (changed) reportEdit('更新了设计引用，当前使用 '+next.length+' 项素材。')
       break
     }
-    case 'graph':
-    case 'firmware':
-    case 'tab':
-    case 'signal': {
-      if (lockedReason('engine')) return notify(unlockHint[2])
-      const monitor = c === 'graph' || c === 'signal' || (c === 'tab' && i === 0)
-      const dest = c === 'firmware' ? 2 : monitor ? (stage === 'engine' ? eng : 1) : i
-      if (!tabs[dest]) return
-      if (dest === 4 && !agentRooms.desktop) return
-      if (dest === 4) desktopSpace.finish()
-      if (c === 'signal') signal = i
-      if (stage === 'ship') {
-        action = () => {
-          if (monitor) rcLab.showMonitor()
-          eng = dest
-          go('engine')
-        }
-        pop(
-          '返回工程前保存版本？',
-          '<p>可以随时恢复到当前交付清单。</p>' +
-            btn('keep', '保存并返回') +
-            btn('continue', '直接返回', 'wide'),
-        )
-        break
-      }
-      if (monitor) rcLab.showMonitor()
-      if (dest !== eng) roleOverride = null
-      eng = dest
-      go('engine')
-      break
-    }
+    case 'signal':
+      return nav('engine')
     case 'rcPart': {
       const [,name,kind,detail,info]=roboParts()[i]
       pop(name,pairLine(kind,detail)+'<p>'+info+'</p>'+btn('tab:3','查看结构示意'))
@@ -1591,5 +1471,12 @@ window.onblur = () => {
 window.onresize = () => {
   resizeWorkspace()
 }
+// The V2 preview opens directly on a persistent, isolated RoboCam sample.
+library['robocam-v2'] ??= {
+  data: { ...roboProject(), title: 'RoboCam', confirmed: true, handoff: 'engine' },
+  reach: 2, snaps: [], messages: [],
+}
+loadProject('robocam-v2')
+stage = 'engine'
 redraw()
 resumePlans()

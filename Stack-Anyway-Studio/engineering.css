@@ -923,9 +923,6 @@ body[data-theme='light'] .elRoot {
 }
 
 /* Fusion assembly browser, scoped to the structure workspace. */
-.elRoot:has(.elAssembly):not(.narrow) {
-  grid-template-columns: clamp(222px, 18vw, 283px) minmax(0, 1fr);
-}
 .elAssembly {
   padding: 9px 0 12px;
   border-bottom: 1px solid var(--rule);
@@ -1051,125 +1048,151 @@ body[data-theme='light'] .elRoot {
   }
 }
 
-/* Structure review only. */
-.elCad {
-  background: var(--rail);
+/* Fusion viewport. The chat, stage navigation and scope keep their normal layout. */
+.elRoot.cadWorkspace {
+  display: flex;
+  min-height: 0;
 }
-.elCad .elViewport,
-.elCad .elInk {
-  position: absolute;
-  inset: 0 0 52px;
-  width: 100%;
-  height: calc(100% - 52px);
+.cadWorkspace > .elMain { flex: 1 }
+.cadWorkspace .elCad {
+  --em:#9ac9ff;
+  --warm:#304661;
+  --ground:#1e2024;
+  --shade:0 2px 5px #0002,0 6px 20px #0001;
+  --panel:clamp(264px,32cqw,312px);
+  background:var(--ground);
+  container-type:size;
 }
-.elCad canvas {
-  display: block;
+body[data-theme='light'] .cadWorkspace .elCad {
+  --em:#2365b2;
+  --warm:#e6f1ff;
+  --ground:#fafaf9;
+  --rail:#fafaf9;
+  --rule:#dededb;
+  --high:#292a28;
+  --low:#686966;
+  --shade:0 2px 5px #3836310c,0 4px 14px #38363109;
 }
-.elCad .elInk {
-  overflow: hidden;
-  touch-action: none;
-  pointer-events: none;
-  visibility: hidden;
+.elCad [hidden], .elCad .elMark:empty {display:none!important}
+.elCad .elViewport,.elCad .elInk,.elCad .cadMeasure {
+  position:absolute;
+  inset:42px 0 0;
+  width:100%;
+  height:calc(100% - 42px);
 }
-.elCad .elInk.draw,
-.elCad .elInk.marked {
-  visibility: visible;
-  pointer-events: auto;
+.elCad:has(.cadPanel:not([hidden])) .elViewport {
+  width:calc(100% - var(--panel));
 }
-.elCad .elInk.draw {
-  cursor: crosshair;
+.elCad canvas,.elCad .cadFloor {display:block;position:absolute;inset:0;width:100%;height:100%}
+.elCad .cadFloor {
+  pointer-events:none;
+  color:color-mix(in srgb, var(--high) 16%,transparent);
+  mask-image:linear-gradient(transparent 40%,#000a 77%,#0006);
 }
-.elInk path {
-  fill: #ff702124;
-  stroke: #fa6522;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 1.5px #fff9);
+.elCad .elInk,.elCad .cadMeasure {pointer-events:none;overflow:hidden;touch-action:none}
+.elCad .elInk.draw,.elCad .elInk.marked {pointer-events:auto}
+.elCad .elInk.draw,.elCad:has([data-c="lab-measure"].chosen) canvas {cursor:crosshair}
+.elCad .elInk path {fill:#509eff26;stroke:#6eafff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #17396044)}
+.elCad .cadFloat,.elCad .cadTip {
+  background:var(--paper);
+  border:1px solid var(--rule);
+  border-radius:12px;
+  box-shadow:var(--shade);
 }
+.cadTabs,.cadBar,.cadRange,.cadBottom,.cadViews,.cadPanel :is(.cadHead,footer,label),.elMark :is(.cadHead,footer) {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.elCad .cadTabs {
+  position:absolute;inset:0 0 auto;height:42px;
+  background:var(--ground);border-bottom:1px solid var(--rule);
+  padding:0 7px;gap:4px;
+}
+.elCad .cadTabs button {padding:5px 12px;font-weight:500}
+.elCad .cadTabs button.chosen {background:var(--paper);color:var(--high);box-shadow:0 0 0 1px var(--rule),var(--shade)}
+.elCad .cadTabs button:last-child {color:var(--low)}
+.cadTop {position:absolute;right:12px;top:53px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:3}
+.cadBar,.cadViews,.cadRange,.cadBottom {padding:5px;gap:3px}
+.cadBar button,.cadBottom button,.cadViews button {height:32px;font-weight:500}
+.cadBar i,.cadBottom i {width:1px;height:18px;background:var(--rule);margin:0 5px}
+.cadRange {gap:10px;padding:10px 15px;font-variant-numeric:tabular-nums}
+.cadRange input {width:140px;margin:0;accent-color:var(--em)}
+.cadRange output {min-width:36px}
+.cadRange small,.cadBuild p {color:var(--low)}
+.elCad .cadBottom {
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 18px);width:max-content;z-index:2;
+}
+.elCad .cadBottom button {height:36px;padding:7px 11px;border-radius:8px}
+.cadBottom [data-c="lab-orbit"] svg {fill:currentColor}
+.elCad .cadTip {
+  position:absolute;top:58px;left:50%;transform:translateX(-50%);
+  padding:7px 13px;font-size:12px;white-space:nowrap;pointer-events:none;
+}
+.elCad .cadReview strong {padding-inline:9px;font-size:13px}
+.cadReview {flex-wrap:wrap;justify-content:center}
+.elCad .cadBuild {padding:10px 12px 10px 17px;gap:12px}
+.cadBuild p {margin:3px 0 0;font-size:12px}
+.elCad .cadPrimary {background:var(--high);color:var(--paper);font-weight:600;border:none}
+.elCad .cadPrimary:hover {background:color-mix(in srgb,var(--high) 84%,var(--paper))}
+.elCad .cadPanel {
+  position:absolute;right:12px;top:105px;
+  display:flex;flex-direction:column;
+  width:var(--panel);max-height:calc(100% - 120px);overflow:hidden;
+  border-radius:14px;z-index:2;
+}
+.cadPanel > .cadHead {padding:7px 10px 7px 17px;border-bottom:1px solid var(--rule)}
+.cadPanel strong {font-size:14px}
+.elCad .cadPanel .cadSource {font-size:11px;color:var(--low)}
+.cadPanel .elList {flex:1 1 auto;min-height:66px;overscroll-behavior:contain}
+.cadPanel .elAssembly {padding:7px 0;border:0}
+.cadPanel .elAssembly .elRow {height:30px}
+.cadPanel .elAssembly .elRow .elName > svg:first-child {color:inherit;fill:none}
+.cadProps {border-top:1px solid var(--rule);padding:8px 15px;overflow:auto;flex-shrink:0;max-height:calc(100% - 115px)}
+.cadProps label {justify-content:space-between;margin:9px 0;color:var(--low);font-size:12px;white-space:nowrap}
+.cadProps p {font-size:12px;color:var(--low);margin:7px 0 10px}
+.cadProps output {color:var(--high);font-variant-numeric:tabular-nums}
+.cadProps label span,.cadProps select {
+  display:flex;align-items:center;
+  border:1px solid var(--rule);border-radius:7px;padding:5px 9px;
+  background:var(--paper);color:var(--high);font-size:13px;
+}
+.cadProps input {border:none;color:inherit;background:none;width:76px}
+.cadProps .cadHead .folded :is(svg,img) {transform:rotate(180deg)}
+.cadProps footer {border-top:1px solid var(--rule);padding:12px 0 5px;gap:10px}
+.cadProps footer button {flex:1;min-height:34px;border:1px solid var(--rule);border-radius:8px}
 .elCad .elMark {
-  display: flex;
-  align-items: center;
-  position: absolute;
-  transform: translateX(-50%);
-  padding: 4px 4px 4px 11px;
-  background: var(--paper);
-  color: var(--high);
-  border: 1px solid var(--rule);
-  box-shadow: 0 4px 14px #15171b16;
-  border-radius: 11px;
-  gap: 6px;
-  font-size: 13px;
-  white-space: nowrap;
+  position:absolute;margin-top:42px;transform:translateX(-50%);
+  width:min(396px,calc(100% - 20px));padding:8px 12px 11px;
+  border-radius:15px;box-shadow:0 5px 20px #12191f26;z-index:3;
 }
-.elCad .elMark:empty {
-  display: none;
+.elMark .cadHead {color:var(--em);font-weight:600;padding-left:4px}
+.elMark .cadHead select {color:inherit;background:var(--paper);border:0}
+.elMark textarea {width:100%;padding:7px 4px;border:0;display:block;font:inherit;font-size:14px;resize:none;color:var(--high);background:transparent;outline:none}
+.elMark:focus-within {border-color:var(--em)}
+.elMark footer button:first-child {font-size:12px;color:var(--low);padding-left:4px}
+.elMark footer .cadPrimary {padding:0;width:32px;height:32px;border-radius:50%}
+.cadBusy {padding:6px;text-align:center}
+@container (max-height: 500px) {
+  .elCad .cadPanel {top:100px;max-height:calc(100% - 106px)}
+  .cadPanel .cadProps {padding:3px 10px;max-height:calc(100cqh - 222px)}
+  .cadPanel .cadProps footer {padding:6px 0}
+  .cadPanel .cadProps label {margin:4px 0}
+  .elCad .cadBottom {bottom:7px}
+  .elMark textarea {height:37px}
 }
-.elMark select {
-  color: inherit;
-  background: var(--paper);
-  border: 0;
-  max-width: 134px;
+@container (max-width: 840px) {
+  .elCad:has(.cadPanel:not([hidden])) .cadBottom {left:calc((100% - var(--panel))/2)}
+  .cadReview strong {max-width:195px}
 }
-.elCad .elMark button {
-  min-height: 24px;
-  padding: 4px;
+@container (max-width: 570px) {
+  .elCad:has(.cadPanel:not([hidden])) .cadBottom {display:none}
+  .elCad:has(.cadPanel:not([hidden])) .elViewport {width:100%}
 }
-.elCad .elMark:before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 100%;
-  background: #ff763a;
-}
-.elCad .elSlider {
-  gap: 12px;
-  padding: 6px 13px 6px 6px;
-  border-radius: 14px;
-  bottom: 14px;
-  font-size: 12px;
-  box-shadow: 0 4px 15px #0000000a;
-}
-.elCad .elSlider input {
-  width: clamp(92px, 18cqw, 180px);
-  margin: 0;
-  accent-color: #ff7943;
-}
-.elCad .elSlider output {
-  min-width: 2.5em;
-}
-.elCad .elModes {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.elCad .elModes:after {
-  content: '';
-  width: 1px;
-  height: 20px;
-  background: var(--rule);
-  margin-left: 6px;
-}
-.elCad .elModes button {
-  padding: 7px 10px;
-  border-radius: 9px;
-  font-weight: 500;
-  font-size: 13px;
-  gap: 6px;
-}
-.elCad .elModes button.chosen {
-  background: var(--high);
-  color: var(--paper);
-}
-.elCad .elModes button.chosen.elPick,
-.elRoot .elInfo button.elConfirm {
-  background: #ff804b;
-  color: #251409;
-  border-color: transparent;
-  font-weight: 600;
-}
-.elRoot .elInfo button.elConfirm:hover {
-  background: #ff9366;
+@media (prefers-reduced-motion:no-preference) {
+  .elCad .cadPanel,.elCad .cadViews,.elCad .cadRange {animation:cadAppear .16s ease-out}
+  @keyframes cadAppear {from{opacity:0;translate:0 -4px}}
 }
 #assistant #bar .refs button.elCadRef {
   display: flex;
@@ -1183,24 +1206,6 @@ body[data-theme='light'] .elRoot {
   height: 36px;
   border-radius: 6px;
 }
-@container (max-width:540px) {
-  .elCad .elSlider {
-    gap: 6px;
-  }
-  .elCad .elModes button {
-    padding: 6px 7px;
-  }
-  .elCad .elSlider > span {
-    display: none;
-  }
-}
-.elCad .elMark {
-  z-index: 1;
-}
-.elCad .elSlider {
-  z-index: 2;
-}
-
 /* Shared across workspaces. When open the plot takes the console's place. */
 .elMain:has(.elScopeToggle[aria-expanded=true]) > .elConsole { display:none }
 .elScope { flex:none; background:var(--rail); padding:0 14px }

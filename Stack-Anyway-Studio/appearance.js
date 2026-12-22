@@ -1,7 +1,7 @@
 // Apply the palette before the first paint, independent of the open project or stage.
 ;(() => {
   const body = document.body
-  const preference = 'stack-anyway:appearance'
+  const preference = 'stack-anyway-v2:appearance'
   let theme = 'light'
   try {
     if (!body.hasAttribute('data-start-light') && localStorage.getItem(preference) === 'dark')

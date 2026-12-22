@@ -1,7 +1,7 @@
 // One project, one shared assistant, and an independent discussion per specialist workspace.
 const roomNames = ['main', 'design', 'hardware', 'firmware', 'structure', 'delivery', 'desktop']
 const roleOf = (key) => key==='arch'?1:(key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
-const workspaceRole = () => [0, 1, [2, 2, 3, 4, 6][eng], 5][stages.indexOf(stage)]
+const workspaceRole = () => 0
 const roomFor = (r) => r===1&&prd.inSystem()?'arch':roomNames[r]
 const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
 const subTab = { signal: 1, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
@@ -88,6 +88,9 @@ const jobText = {
   delivery: '正在检查交付清单',
 }
 function welcomeCopy() {
+  if (stage === 'engine') return isRobo() ? '圈出模型上想改的地方，告诉我你的想法。' : '打开示例，探索整机和零件。'
+  if (stage === 'ship') return '一起检查交付清单和验证结果。'
+
   if(guide.active()) return '可以先讲讲最近哪件事让你觉得麻烦。'
   if(isRobo())return ({main:'想先讨论什么情况下需要提醒你？',design:'完成任务时，RoboCam 应该怎么回应？',signal:'从桌面消息到双眼反馈，一起检查信号路径。',hardware:'想看看双眼灯板和镜头的位置吗？',firmware:'一起检查点阵映射和表情时长。',structure:'先看显示器夹具，还是镜头开口？',desktop:'任务连续完成时，状态条怎么更新？',delivery:'一起核对演示包和待实测项目。'})[activeRoom]
   return {
@@ -103,7 +106,7 @@ function welcomeCopy() {
 }
 function welcome() {
   const r = getRole()
-  const title = r ? '嗨，我是' + roles[r] : '你想创造什么？'
+  const title = !r && stage === 'engine' ? '想从哪里开始？' : !r && stage === 'ship' ? '准备交付了吗？' : r ? '嗨，我是' + roles[r] : '你想创造什么？'
   return `<div class="agentWelcome">${portrait(r, 'hello')}<h3>${title}</h3><p>${welcomeCopy()}</p></div>`
 }
 // Only pace offline ideation and design. The stored reply stays complete across reloads.
@@ -190,7 +193,7 @@ function updateStack() {
   const title = $('#chatStage')
   const label =
     r===1&&prd.inSystem()?'架构':r === 0
-      ? '构思'
+      ? '小栈'
       : activeRoom === 'signal'
         ? '信号监视器'
         : roleStage[r] === 'engine'
@@ -208,8 +211,7 @@ function updateStack() {
     mark.dataset.working=String(working)
   }
   const header = $('.assistantHead h2')
-  header.textContent =
-    r===1&&stage==='design'&&isRobo()?(prd.inSystem()?'系统架构师':'设计师'):layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
+  header.textContent = r ? senderName(r) : '项目助理'
   header.title = messages[0]?.q || header.textContent
   const chatRole=r===1&&isRobo()?senderName(r):roles[r]
   shell.setAttribute('aria-label', chatRole + '对话')
@@ -217,7 +219,7 @@ function updateStack() {
   promptBox.setAttribute('aria-label', '向' + chatRole + '提问')
   if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
   shell.classList.toggle('hasStack', layered)
-  shell.style.setProperty('--sheet-color', !layered && r === 0 ? 'var(--accent)' : agentColors[r])
+  shell.style.setProperty('--sheet-color', agentColors[r])
   back.hidden = !layered
   if (layered) {
     const br = roleOf(behind),
@@ -298,7 +300,7 @@ function postTurn(m) {
   m.name = roles[r]
   m.speaker = r
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
-  const jobStage = stages.indexOf(roleStage[r]) <= unlockedStage() ? roleStage[r] : stage
+  const jobStage = r ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
   pendingTurns.set(m, job)
   if (shouldCoordinate(key, m)) planTurn(m, key)

@@ -20,29 +20,10 @@ function reportEdit(reason) {
   })
 }
 function nextAction() {
-  const productAction=prd.action()
-  if(productAction)return productAction
-  if (guide.active()) return ['startDesign','进入设计']
-  const reach = unlockedStage()
-  const review = currentReview()
-  if (review && review.phase !== 'done') return ['',teamStatus(review)]
-  if (review && !review.applied) return ['taskImpact','查看影响 · '+review.tasks.length+' 项']
-  if (!hasIdea()) return stage === 'canvas' ? ['startDesign','进入设计'] : ['canvas','补充构思']
-  if (localProposal()) return ['localProposal','查看修改方案']
-  if (stage === 'ship') {
-    if (!exportReady()) return ['taskCheck','前往验证']
-    return S.files.some(Boolean) ? ['export','导出交付包','Download'] : ['','请先选择文件']
-  }
-  if (inIteration()) {
-    if (!exportReady()) return ['taskCheck',S.test === 'fail' ? '重新验证' : '前往验证']
-    return null
-  }
-  if (stage === 'canvas') return ['startDesign',reach ? '返回设计' : '进入设计']
-  if (stage === 'design' && reach < 2) return ['approve','确认并进入工程']
-  if (stage === 'design' && !S.confirmed) return ['approve','确认修改']
-  if (stage === 'design' && S.test === 'fail') return ['taskCheck','重新验证']
-  if (stage === 'engine') return ['check',S.test === 'fail' ? '重新验证' : '验证方案']
-  return null
+  if (stage === 'canvas' && isRobo()) return ['engine','打开工作台']
+  if (stage !== 'ship' || !hasIdea()) return null
+  if (!exportReady()) return ['check', S.test === 'fail' ? '重新验证' : '验证方案']
+  return S.files.some(Boolean) ? ['export','导出交付包','Download'] : ['','请先选择文件']
 }
 function renderNextAction() {
   const step = nextAction()

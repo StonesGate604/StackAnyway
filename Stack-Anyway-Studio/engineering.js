@@ -15,7 +15,12 @@ const rcLab = (() => {
         end: 40,
         part: 0,
         explode: 0,
-        ...assembly.init(),
+        ...cadInitial(),
+        cadMode: 0,
+        tilt: 0,
+        depth: 50,
+        parts: false,
+        points: [],
         view: 0,
         mode: 0,
         face: 0,
@@ -62,6 +67,12 @@ const rcLab = (() => {
     'Waveshare OV5693 B · 由原始实体截面生成，安装方向待复核。',
   ]
   const assembly = createAssemblyBrowser(rcFusionArchive, cadNames)
+  function cadInitial() {
+    const initial = assembly.init()
+    // The coupler belongs in the assembled silhouette.
+    assembly.nodes.get(11).members.forEach(id => initial.muted.delete(id))
+    return initial
+  }
   const files = ['RoboCam.ino', 'Config.h', 'Controller.h', 'Eyes.h', 'ServoBus.h', 'Timeline.h']
   const labels = ['任务完成', '表情转换', '双眼显示']
   const presets = ['微笑', '眨眼', '注视']
@@ -530,79 +541,234 @@ const rcLab = (() => {
     const first = includesBore(u) ? '镜头孔加大 0.6 mm' : u.part === 5 ? '背夹后移 3 mm' : '向上移 2 mm'
     return [first, u.part === 1 ? '向前移 2 mm' : '向右移 2 mm', '检查装配间隙']
   }
-  function cadDock(u) {
-    const r = u.region,
-      rev = u.review
-    const canPick = r?.hits.length > 1
-    const name = cadNames[u.part]
-    const marker = u.waiting
-      ? '已发送'
-      : r
-        ? (canPick
-            ? '<select aria-label="选择圈内零件" id="elTarget">' +
-              r.hits
-                .map(
-                  ({ id }) =>
-                    '<option value="' +
-                    id +
-                    '" ' +
-                    (id === u.part ? 'selected' : '') +
-                    '>' +
-                    cadNames[id] +
-                    '</option>',
-                )
-                .join('') +
-              '</select>'
-            : esc(name)) + icon('clear', 'X', '清除圈选')
-        : ''
-    const hint = u.waiting
-      ? '结构工程师正在检查选区…'
-      : u.drawing
-        ? '拖动圈出要修改的部位　Esc 退出'
-        : r
-          ? '圈选已引用到对话'
-          : rev
-            ? '结构修改预览 · 未写入源文件'
-            : '拖动旋转　滚轮缩放　单击选件'
-    const tools = rev
-      ? cmd('before', '修改前', u.before ? 'chosen' : '') +
-        cmd('after', '修改预览', !u.before ? 'chosen' : '')
-      : cmd('orbit', I('Hand', 16) + '旋转', !u.drawing && !r ? 'chosen' : '', '旋转模型') +
-        cmd(
-          'lasso',
-          I('Lasso', 16) + (r ? '重新圈选' : u.drawing ? '退出圈选' : '圈选修改'),
-          u.drawing || r ? 'chosen elPick' : 'elPick',
-        )
-    return ['<small class="elCadHint">' + hint + '</small>', marker, tools]
+  // Only the structural editor owns these controls. Keep its view state separate
+  // from the resource rail, desktop client and shared signal monitor.
+  const cadGlyph = (path) =>
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + path + '"/></svg>'
+  const cadIcons = {
+    measure: cadGlyph('M2 15 15 2 22 9 9 22Z M6 11 9 14 M9 8l2 2 M12 5l3 3'),
+    cut: cadGlyph('M4 8 19 3V16L4 21Z M12 1V23 M1 13 23 10'),
+    draw: cadGlyph('M6 19H3l1-5a9 9 0 1 1 6 6 M15 15v7 M11.5 18.5h7'),
+    make: cadGlyph('M8 8 13 3Q18 3 21 9L18 8 15 11Z M12 10 5 20Q2 22 2 18L10 9'),
+    edge: cadGlyph('M12 2 21 7V17L12 22 3 17V7Z'),
   }
-  function cadDetails(u) {
-    const button = (key, label) => cmd(key, label, 'elConfirm')
-    const r = u.region,
-      p = u.review
-    const info = (title, note, actions) =>
-      '<div class="elInfo"><div><strong>' +
-      esc(title) +
-      '</strong><p>' +
-      esc(note) +
-      '</p></div>' +
-      actions +
-      '</div>'
-    if (p) return info(p.title, p.note, cmd('discard', '放弃') + button('apply', '应用到草稿'))
-    if (u.waiting) return info(cadNames[u.part] + ' · 已发送', '正在核对选区与装配关系…', '')
-    if (r)
-      return info(
-        '圈选 · ' + markedPart(u),
-        r.hits.length > 1 ? '可在圈选框上方切换目标零件。' : '在右侧告诉结构工程师想改什么。',
-        cmd('clear', '取消') + button('focus', I('Sparkles', 14) + '让工程师修改'),
-      )
-    const count = assembly.nodes.get(u.branch).members.length
-    const note =
-      !u.branch && S.cadEdits?.last
-        ? '当前草稿 · ' + S.cadEdits.last
-        : u.branch && !u.part
-          ? count + ' 个实体 · 可整体显示、隐藏或隔离。'
-          : cadInfo[u.part]
-    return inspect(assembly.name(u), note, cmd('origin', '模型来源'))
+  const cadButton = (k, glyph, title, on, label = '') =>
+    cmd(k, (cadIcons[glyph] || I(glyph, 17)) + label, on ? 'chosen' : '', title)
+  const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
+  const buildSteps = [
+    ['机身与摄像头', '对照前面板开孔，检查镜头位置、灯板与内部支撑。', [1,2,3,6,7,9,14]],
+    ['俯仰总成', '核对舵机支架、转轴与上夹座的位置关系。', [2,4,6,11]],
+    ['背夹与主控板', '检查背夹内的主控板、舵机和线缆预留空间。', [4,5,8,10]],
+    ['整机装配', '合拢组件，复核前面板孔位与背夹安装方向。', [1,2,3,4,5,6,7,8,9,10,11,14]],
+  ]
+  function cadPanel(u) {
+    const close = cmd('parts', I('X', 16), '', '收起零件面板')
+    const node = assembly.nodes.get(u.branch)
+    const title = assembly.name(u)
+    const editable = u.part && ![12,13].includes(u.part)
+    const number = (label, key, value, min, max) =>
+      `<label>${label}<span><input type="number" required data-dim="${key}" value="${value}" step="0.01" min="${min}" max="${max}" aria-label="${label}">mm</span></label>`
+    const control = u.part === 1
+      ? number('镜头孔直径', 'bore', boreSize(S.cadEdits), 5.8, 7.4)
+      : editable ? `<label>移动方向<select id="cadAxis" aria-label="移动方向">${['向上','向下','向左','向右','向前','向后'].map(s=>'<option>'+s+'</option>').join('')}</select></label>` +
+        number('整组移动', 'shift', 2, 0.01, 15) : ''
+    return `<div class="cadPanel cadFloat" ${u.parts ? '' : 'hidden'}>
+      <div class="cadHead"><strong>装配树</strong><span class="elGrow"></span>${cmd('origin','Fusion v20','cadSource','模型来源')}${close}</div>
+      <div class="elList">${assembly.render(u)}</div>
+      <div class="cadProps">
+        <div class="cadHead"><strong>${esc(title)}</strong><span class="elGrow"></span>${cmd('props',I('ChevronDown',15),u.propsHidden?'folded':'',u.propsHidden?'展开属性':'收起属性')}</div>
+        <div ${u.propsHidden?'hidden':''}>
+          <label>外形尺寸<output id="cadDims"></output></label>
+          ${control || '<p>'+esc(!u.branch && S.cadEdits?.last || (u.part ? cadInfo[u.part] : node.members.length+' 个实体 · 选择零件查看属性'))+'</p>'}
+          <footer>${cmd('isolate', u.isolated?'退出隔离':u.branch?'单独查看':assembly.inside(u)?'原始视图':'显示内部')}
+          ${editable ? cmd('dimension','预览修改','cadPrimary') : cmd('ask',I('Sparkles',14)+'询问小栈','cadPrimary')}</footer>
+        </div>
+      </div>
+    </div>`
+  }
+  function cadDock(u) {
+    const rev = u.review
+    const r = u.region
+    if (rev) return `<div class="cadBottom cadFloat cadReview">
+      <strong title="${esc(rev.note)}">${esc(rev.title)}</strong><i></i>
+      ${cmd('before','原始',u.before?'chosen':'')}${cmd('after','修改后',!u.before?'chosen':'')}
+      <i></i>${cmd('discard','放弃')}${cmd('apply',cadGlyph('M4 12l5 5L20 6')+'应用修改','cadPrimary','应用到本地草稿')}
+    </div>`
+    if (u.cadMode === 1)
+      return `<div class="cadBottom cadFloat cadRange">${I('RotateCcw',16)} 俯仰角
+        <input type="range" id="cadTilt" aria-label="俯仰角" min="-20" max="20" value="${u.tilt}"><output>${u.tilt}°</output>
+        <i></i>${cmd('level','回正')}<small>运动示意</small></div>`
+    if (u.cadMode === 2) {
+      const [title,desc] = buildSteps[u.buildStep]
+      return `<div class="cadBottom cadFloat cadBuild"><div><b>${u.buildStep+1} / 4　${title}</b><p>${desc}</p></div>
+        ${u.buildStep ? icon('step:-1','ArrowLeft','上一步') : ''}
+        ${u.buildStep<3 ? cmd('step:1','下一步'+I('ArrowRight',15),'cadPrimary') : cmd('cadmode:0','返回编辑器','cadPrimary')}</div>`
+    }
+    const tip = u.drawing ? '单击或拖动圈选要修改的地方　Esc 取消'
+      : u.measure ? '依次点击两个表面测量直线距离　Esc 退出' : ''
+    return (tip ? '<div class="cadTip">'+tip+'</div>' : '') +
+      `<div class="cadBottom cadFloat">
+        ${cadButton('orbit','MousePointer2','选择零件 · 拖动旋转',!u.measure&&!u.drawing&&!r)}
+        ${cadButton('measure','measure','测量两点距离',u.measure)}
+        <i></i>${cadButton('manual','PenLine','手动编辑尺寸',u.parts&&u.branch)}
+        ${cadButton('lasso','draw',r?'重新圈选':'圈选修改',u.drawing||r,r?'重选':'圈选修改')}
+      </div>`
+  }
+  function cadMarker(u) {
+    if (!u.region) return ''
+    if (u.waiting) return '<div class="cadBusy" role="status">小栈正在检查选区…</div>'
+    const target = u.region.hits.length > 1
+      ? '<select aria-label="选择圈内零件" id="elTarget">'+u.region.hits.map(({id}) =>
+        '<option value="'+id+'" '+(id===u.part?'selected':'')+'>'+(id===u.part?markedPart(u):cadNames[id])+'</option>').join('')+'</select>'
+      : esc(markedPart(u))
+    return `<div class="cadHead">${cadIcons.draw}${target}<span class="elGrow"></span>${icon('clear','X','取消圈选')}</div>
+      <textarea maxlength="600" rows="2" id="cadPrompt" aria-label="局部修改要求" placeholder="例如，${cadHints(u)[0]}">${esc(u.cadText||'')}</textarea>
+      <footer>${cmd('cadchat','发给小栈 '+I('ArrowUpRight',13),'','在右侧继续对话')}<span class="elGrow"></span>
+      ${cmd('cadsend',cadGlyph('M12 20V4M5 11l7-7 7 7'),'cadPrimary','发送修改要求')}</footer>`
+  }
+  function cadOverlay(u) {
+    const busy = u.review || u.waiting || u.region || u.drawing
+    const cut = u.section ? `<div class="cadFloat cadRange">剖切深度<input id="cadSlice" type="range" min="1" max="99" value="${u.depth}" aria-label="剖切深度"><output>${u.depth}%</output></div>` : ''
+    const views = u.viewMenu ? `<div class="cadFloat cadViews">${['等轴测','正视','右视','俯视'].map((name,i)=>cmd('view:'+i,name,i===u.view?'chosen':'')).join('')}</div>` : ''
+    return `<div class="wbModel">${cmd('origin', I('Box',17) + 'RoboCam <span>/</span> 整机装配', '', '模型来源与说明')}</div>
+      <div class="cadTop" ${busy?'hidden':''}>
+        <div class="cadFloat cadBar">${cmd('home','重置','','复位装配与相机')}<i></i>
+        ${cadButton('views','Box','标准视图',u.viewMenu)}
+        ${u.cadMode===0 ? cadButton('explode','Layers','分解视图',u.spreadOpen||u.explode) + cadButton('slice','cut','剖切视图',u.section) : ''}
+        ${cadButton('edges','edge','切换轮廓线',u.noEdges)}
+        ${u.cadMode===0 ? '<i></i>'+cmd('parts',I('Layers',15)+'装配树',u.parts?'chosen':'','装配树与属性') : ''}</div>
+        ${views}${cut}
+        <div class="cadFloat cadRange" ${u.spreadOpen?'':'hidden'}>分解视图<input id="elSpread" type="range" aria-label="装配分解" min="0" max="100" value="${u.explode}"><output>${u.explode}%</output></div>
+      </div>
+      ${cadPanel(u)}
+      <div class="elMark cadFloat">${cadMarker(u)}</div>
+      ${cadDock(u)}`
+  }
+  function closeCadPanels(u) {
+    u.parts = u.viewMenu = u.spreadOpen = false
+  }
+  function cadCommand(u, k, n, clear) {
+    switch (k) {
+      case 'cadchat':
+        roleOverride = null
+        chat()
+        if (!promptBox.value && u.cadText) {
+          promptBox.value = u.cadText
+          promptBox.dispatchEvent(new Event('input', {bubbles:true}))
+        }
+        return true
+      case 'cadsend': {
+        const q = u.cadText?.trim()
+        if (!q) { $('#cadPrompt')?.focus(); return true }
+        roleOverride = null
+        updateAssistant(true)
+        ask(q)
+        return true
+      }
+      case 'dimension': {
+        const field = $('.elCad [data-dim]')
+        if (!field || !field.reportValidity() || !field.value) return true
+        const hole = field.dataset.dim === 'bore'
+        if (hole && +field.value === +boreSize(S.cadEdits)) {
+          notify('请先输入新的孔径，范围为 5.80 至 7.40 mm')
+          field.select()
+          return true
+        }
+        const patch = cadChange((hole ? '孔径改为' : $('#cadAxis').value+'移') + field.value+' mm', u.part)
+        if (!patch.edits) { notify(patch.a); return true }
+        patch.focus = disposeView.partFocus(u.part)
+        patch.base = JSON.stringify(S.cadEdits)
+        u.review = patch
+        u.before = false
+        closeCadPanels(u)
+        repaint()
+        return true
+      }
+      case 'props':
+        u.propsHidden = !u.propsHidden
+        break
+      case 'parts':
+      case 'manual': {
+        const show = k === 'manual' || !u.parts
+        clear()
+        closeCadPanels(u)
+        u.parts = show
+        if (k === 'manual') u.propsHidden = false
+        repaint()
+        if (show) revealSelected()
+        if (k === 'manual') {
+          const field = $('.elCad [data-dim]')
+          if (field) { field.focus(); field.select() }
+          else notify('选择要编辑的零件')
+        }
+        return true
+      }
+      case 'measure': {
+        const enable = !u.measure
+        clear()
+        closeCadPanels(u)
+        u.measure = enable
+        break
+      }
+      case 'views':
+        u.viewMenu = !u.viewMenu
+        u.parts = u.spreadOpen = false
+        break
+      case 'edges':
+        u.noEdges = !u.noEdges
+        break
+      case 'slice':
+        clear()
+        closeCadPanels(u)
+        u.section = !u.section
+        u.depth = 50
+        if (u.section && !u.isolated) {
+          u.explode = 0
+          if (!assembly.inside(u)) {
+            assembly.locate(u, 0)
+            assembly.isolate(u)
+            u.explode = 0
+          }
+        }
+        break
+      case 'explode': {
+        const enable = !u.spreadOpen
+        clear()
+        closeCadPanels(u)
+        u.section = false
+        if (u.isolated) assembly.isolate(u)
+        if (enable && !assembly.inside(u)) {
+          assembly.locate(u,0)
+          assembly.isolate(u)
+        }
+        u.spreadOpen = enable
+        u.explode = enable ? (u.explode || 45) : 0
+        break
+      }
+      case 'level':
+        u.tilt = 0
+        break
+      case 'home':
+      case 'cadmode':
+      case 'step': {
+        if (k === 'cadmode' && n === u.cadMode) return true
+        clear()
+        closeCadPanels(u)
+        if (k === 'cadmode') u.cadMode = n
+        u.buildStep = k === 'step' ? u.buildStep + n : 0
+        Object.assign(u, cadInitial(), { isolated:null, camera:null, noEdges:false,
+          view:0, part:0, explode:0, tilt:0, section:false })
+        if (u.cadMode === 2) {
+          const ids = buildSteps[u.buildStep][2]
+          u.muted = new Set(assembly.nodes.get(0).members.filter(i => !ids.includes(assembly.nodes.get(assembly.owner(i)).part)))
+          u.explode = u.buildStep === 3 ? 0 : 36
+        }
+        break
+      }
+      default: return false
+    }
+    repaint()
+    return true
   }
   function cadChange(q, id) {
     const name = cadNames[id],
@@ -617,17 +783,16 @@ const rcLab = (() => {
     if (review)
       return { a: '已定位到' + name + '。' + cadInfo[id] + ' 当前预览不能验证实际间隙，请在 Fusion 中核对。' }
     const hole = /孔|孔径|开口/.test(q)
-    if (hole && id === 1 && !includesBore(ui()))
+    if (hole && id === 1 && !includesBore(ui()) && ui().region)
       return { a: '选区没有覆盖镜头孔。请重新圈住孔边，再告诉我想调整多少。' }
     if (
-      includesBore(ui()) &&
+      (includesBore(ui()) || (id === 1 && !ui().region && hole)) &&
       !/厚度|外壳|壁厚|尺寸|圆角/.test(q) &&
-      /放大|加大|变大|大一点|大点|增大|扩大|拓宽|扩孔|加宽|增加|调大|小一点|小点|缩小|减小|变小|调小|收窄|减少|改大|改小/.test(
-        q,
-      ) &&
-      !/改为|改成|调到|扩大到|缩小到/.test(q)
+      /放大|加大|变大|大一点|大点|增大|扩大|拓宽|扩孔|加宽|增加|调大|小一点|小点|缩小|减小|变小|调小|收窄|减少|改大|改小|改为|改成|调到|扩大到|缩小到|设为/.test(q)
     ) {
-      const delta = round(
+      const absolute = /改为|改成|调到|扩大到|缩小到|设为/.test(q)
+      if (absolute && amount == null) return { a: '请指定镜头孔的目标直径，单位为 mm。' }
+      const delta = absolute ? round(amount - Number(boreSize(edits))) : round(
         (amount ?? 0.6) * (/缩小|调小|改小|减小|变小|小点|小一点|收窄|减少/.test(q) ? -1 : 1),
       )
       const total = round((edits.bore || 0) + delta)
@@ -669,8 +834,31 @@ const rcLab = (() => {
         '」。',
     }
   }
+  // Local tool choices for the first V2 workspace. A selected region takes priority.
+  const workbenchTools = [
+    { cmd:'lab-parts', label:'查看零件' },
+    { cmd:'lab-explode', label:'分解视图' },
+    { cmd:'lab-lasso', label:'圈选修改' },
+  ]
+  function workbenchReply(q) {
+    const request = { q, ctx:context(), at:Date.now(), rev:S.rev, workspaceEvent:true }
+    const info = answer(q)
+    if (info) return { ...request, a:info[0], cmd:info[1], cta:info[2] }
+    const tool = /分解|爆炸/.test(q) ? workbenchTools[1] :
+      /剖切|截面/.test(q) ? {cmd:'lab-slice', label:'剖切视图'} :
+      /测量|距离/.test(q) ? {cmd:'lab-measure', label:'测量两点'} :
+      /改|调|移|扩大|缩小/.test(q) ? workbenchTools[2] : workbenchTools[0]
+    const a = {
+      'lab-explode':'拖动分解滑块，可以看清外壳、灯板与支撑件之间的位置关系。',
+      'lab-slice':'拖动剖切深度滑块查看内部装配，点击重置可恢复整机。',
+      'lab-measure':'在模型上依次点击两个表面，查看两点间的直线距离。',
+      'lab-lasso':'先在模型上圈出要改的部位，再告诉我调整方向和距离。我会先给你看预览。',
+      'lab-parts':'可以在装配树中选中零件，单独查看它的属性，也可以隐藏外壳检查内部组件。',
+    }[tool.cmd]
+    return { ...request, a, cmd:tool.cmd, cta:tool.label }
+  }
   function askCad(q) {
-    if (!cadActive() || activeRoom !== 'structure') return false
+    if (!cadActive() || activeRoom !== 'main') return false
     const u = ui(),
       r = u.region
     if (u.review || u.waiting) {
@@ -696,6 +884,8 @@ const rcLab = (() => {
       a: patch.a || '已生成局部预览。' + patch.title + '。可以切换修改前后对比，确认后再应用到草稿。',
     }
     u.waiting = { m, patch }
+    u.cadText = ''
+    repaintCad()
     postTurn(m)
     return true
   }
@@ -710,7 +900,7 @@ const rcLab = (() => {
       if (
         patch.edits &&
         patch.base === JSON.stringify(S.cadEdits) &&
-        agentRooms.structure?.messages.includes(m)
+        agentRooms.main?.messages.includes(m)
       ) {
         const { span, hits, tw, th, ox, oy } = u.region
         patch.overview = { tw, th, ox, oy }
@@ -722,7 +912,7 @@ const rcLab = (() => {
       }
       if ($('.elCad') && disposeView.refresh) repaintCad()
     }
-    if (activeRoom !== 'structure') return
+    if (activeRoom !== 'main') return
     promptBox.placeholder = u.region ? '想怎么修改' + cadNames[u.part] + '？' : '检查零件与装配关系…'
     if (u.region && !u.waiting) {
       $('#bar .refs').innerHTML = cmd(
@@ -747,81 +937,64 @@ const rcLab = (() => {
   function finishMark(u, region) {
     u.drawing = false
     u.region = region
-    assembly.locate(u, assembly.owner(region.hits[0].occurrence))
-    repaintCad()
-    focusCad()
+    const lens = region.hits.find(h => h.id === 1 && h.bore)
+    assembly.locate(u, assembly.owner((lens || region.hits[0]).occurrence))
+    roleOverride = null
+    repaint()
+    $('#cadPrompt')?.focus({preventScroll:true})
   }
   function repaintCad() {
-    const next = document.createElement('div')
-    next.innerHTML = cad()
-    const rail = $('.elList'),
-      y = rail.scrollTop
-    for (const selector of ['.elList', '.elInfo', '.elTools', '.elMark', '.elCadHint', '.elModes'])
-      $(selector).innerHTML = next.querySelector(selector).innerHTML
-    rail.scrollTop = y
+    const u = ui()
+    const rail = $('.elCad .elList')
+    if (!rail) return
+    const y = rail.scrollTop
+    $('.cadOverlay').innerHTML = cadOverlay(u)
+    $('.elCad .elList').scrollTop = y
     bindCadTarget()
     disposeView.refresh?.()
   }
   function bindCadTarget() {
+    const u = ui()
     const target = $('#elTarget')
-    if (target)
-      target.onchange = () => {
-        assembly.locate(
-          ui(),
-          assembly.owner(ui().region.hits.find((hit) => hit.id === +target.value).occurrence),
-        )
-        repaint()
+    if (target) target.onchange = () => {
+      assembly.locate(u, assembly.owner(u.region.hits.find(hit => hit.id === +target.value).occurrence))
+      repaint()
+      $('#cadPrompt')?.focus()
+    }
+    const box = $('#cadPrompt')
+    if (box) {
+      box.oninput = () => { u.cadText = box.value }
+      box.onkeydown = e => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault()
+          command('lab-cadsend')
+        }
       }
+    }
+    const size = $('.elCad [data-dim]')
+    if (size) size.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); command('lab-dimension') }
+    }
+    for (const [id,key,suffix] of [['elSpread','explode','%'],['cadSlice','depth','%'],['cadTilt','tilt','°']]) {
+      const range = $('#'+id)
+      if (!range) continue
+      range.oninput = () => {
+        u[key] = +range.value
+        range.nextElementSibling.textContent = range.value + suffix
+        disposeView.refresh?.()
+      }
+    }
   }
   function revealSelected() {
     const row = $('.elRow.chosen')
     if (row) row.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   function cad() {
-    const u = ui()
-    const [hint, marker, tools] = cadDock(u)
-    const tree =
-      assembly.render(u) +
-      group(
-        '标准视图',
-        ['等轴测', '正视', '右视', '俯视'].map((s, i) => item('view:' + i, 'Box', s, i === u.view)).join(''),
-      ) +
-      group('关联工作区', link(1))
-    return frame(
-      '装配浏览器',
-      tree,
-      toolbar(
-        'Box',
-        'RoboCam · Fusion v20',
-        cmd('viewmenu', '视图 ' + I('ChevronDown', 13)) +
-          cmd(
-            'isolate',
-            u.isolated
-              ? '退出隔离'
-              : u.branch
-                ? assembly.nodes.get(u.branch).kids.length
-                  ? '隔离组件'
-                  : '隔离零件'
-                : assembly.inside(u)
-                  ? '原始视图'
-                  : '显示内部',
-          ) +
-          icon('home', 'RotateCcw', '复位装配与相机'),
-      ) +
-        '<div class="elCad"><div class="elViewport"></div><svg class="elInk" xmlns="http://www.w3.org/2000/svg"><path /></svg>' +
-        hint +
-        '<div class="elMark">' +
-        marker +
-        '</div><div class="elSlider"><div class="elModes">' +
-        tools +
-        '</div><span>分解视图</span> <input id="elSpread" aria-label="装配分解" type="range" min="0" max="100" value="' +
-        u.explode +
-        '"><output>' +
-        u.explode +
-        '%</output></div></div>' +
-        cadDetails(u),
-      'Fusion 360 · 总装 v20 · 只读',
-    )
+    return `<section class="elRoot cadWorkspace"><div class="elMain">
+      <div class="elCad"><div class="elViewport"><svg class="cadFloor" aria-hidden="true"></svg></div>
+      <svg class="elInk" xmlns="http://www.w3.org/2000/svg"><path /></svg>
+      <svg class="cadMeasure" aria-hidden="true"></svg>
+      <div class="cadOverlay">${cadOverlay(ui())}</div></div></div></section>`
   }
   function desktop() {
     const u = ui()
@@ -976,7 +1149,8 @@ const rcLab = (() => {
         $('.elViewport'),
         u,
         (occurrence) => {
-          command('lab-part:' + assembly.owner(occurrence))
+          if (u.cadMode || u.review || u.waiting || u.drawing || u.region) return
+          command('lab-part:' + (occurrence == null ? 0 : assembly.owner(occurrence)))
           revealSelected()
         },
         (region) => finishMark(u, region),
@@ -1030,6 +1204,9 @@ const rcLab = (() => {
       const clear = () => {
         u.drawing = false
         u.region = null
+        u.measure = false
+        u.points = []
+        u.cadText = ''
       }
       if (k === 'fold') {
         if (u.expanded.has(n)) u.expanded.delete(n)
@@ -1043,33 +1220,40 @@ const rcLab = (() => {
         if (keyboard) document.querySelector('[data-c="lab-fold:' + n + '"]')?.focus({ preventScroll: true })
         return true
       }
-      if (u.waiting && !['tree', 'origin', 'tab'].includes(k)) {
-        notify('结构工程师正在查看选区')
+      if (u.waiting && !pendingTurns.has(u.waiting.m)) syncCad()
+      if (u.waiting && k !== 'origin') {
+        notify('小栈正在查看选区')
         return true
       }
-      if (u.review && ['part', 'hide', 'home', 'lasso', 'isolate'].includes(k)) {
+      if (u.review && !['before','after','apply','discard','origin'].includes(k)) {
         notify('请先应用或放弃当前预览')
         return true
       }
-      if (['part', 'hide', 'home', 'isolate', 'view'].includes(k)) clear()
+      if (cadCommand(u, k, n, clear)) return true
+      if (['part', 'hide', 'isolate', 'view'].includes(k)) clear()
+      if (k === 'view') u.viewMenu = false
+      if (k === 'part') {
+        u.parts = !!n || u.parts
+        u.propsHidden = false
+        u.viewMenu = u.spreadOpen = false
+      }
       switch (k) {
         case 'qcad':
           ask(cadHints(u)[n])
-          return true
-        case 'focus':
-          if (activeRoom === 'structure' && promptBox.value.trim()) $('#bar').requestSubmit()
-          else focusCad()
           return true
         case 'orbit':
         case 'clear':
           clear()
           repaint()
           return true
-        case 'lasso':
-          u.region = null
-          u.drawing = !u.drawing
+        case 'lasso': {
+          const drawing = !u.drawing
+          clear()
+          closeCadPanels(u)
+          u.drawing = drawing
           repaint()
           return true
+        }
         case 'before':
         case 'after':
           u.before = k === 'before'
@@ -1095,7 +1279,6 @@ const rcLab = (() => {
           repaint()
           save()
           notify('已应用到本地草稿 · 可撤销')
-          if (inIteration()) reportEdit(S.reason)
           return true
         }
       }
@@ -1213,14 +1396,8 @@ const rcLab = (() => {
       case 'origin':
         pop(
           'RoboCam · Fusion 装配',
-          '<p>原始文件　robocam（真）.f3z　/　v20</p><p>机身、夹座、舵机及电路板使用归档中的显示网格与实例位置。摄像头由源文件的实体截面生成，安装方向待复核。颜色、分组名称和分解方向为浏览器预览设置。</p><p>电路板按功能归组。每块板和板上元件已分别进行网格布尔合并。默认隐藏外部参照和辅助实体。选中左侧条目可查看或隔离部件，复位恢复初始视图。</p><p>本页仅供装配审阅，尺寸、公差和装配约束请在 Fusion 中核对。</p>' +
+          '<p>原始文件　robocam（真）.f3z　/　v20</p><p>机身、夹座、舵机及电路板使用归档中的显示网格与实例位置。摄像头由源文件的实体截面生成，安装方向待复核。颜色、分组名称和分解方向为浏览器预览设置。</p><p>电路板按功能归组。每块板和板上元件已分别进行网格布尔合并。默认隐藏外部参照和辅助实体。选中零件面板中的条目可查看或隔离部件，复位恢复初始视图。</p><p>本页仅供装配审阅，尺寸、公差和装配约束请在 Fusion 中核对。</p>' +
             btn('close', '知道了'),
-        )
-        return true
-      case 'viewmenu':
-        pop(
-          '标准视图',
-          ['等轴测', '正视', '右视', '俯视'].map((s, i) => btn('lab-view:' + i, s, 'wide')).join(''),
         )
         return true
       case 'part':
@@ -1236,12 +1413,6 @@ const rcLab = (() => {
         u.view = n
         if (u.review) u.review.camera = {}
         else u.camera = null
-        break
-      case 'home':
-        Object.assign(u, assembly.init())
-        u.isolated = null
-        u.explode = u.part = u.view = 0
-        u.camera = null
         break
       case 'isolate':
         assembly.isolate(u)
@@ -1276,7 +1447,7 @@ const rcLab = (() => {
   }
   function answer(q) {
     const u = ui()
-    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || activeRoom === 'main') return null
+    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || (activeRoom === 'main' && !cadActive())) return null
     const chip = board().chips.find((c) => c[0] === u.chip)
     const notes = [
       [
@@ -1324,15 +1495,23 @@ const rcLab = (() => {
   document.addEventListener(
     'keydown',
     (e) => {
-      if (e.key !== 'Escape' || !cadActive() || D.open || ui().waiting || !(ui().region || ui().drawing))
-        return
+      if (e.key !== 'Escape' || !cadActive() || D.open) return
+      const u = ui()
+      if (u.waiting || u.review) return
+      if (u.region || u.drawing || u.measure) command('lab-clear')
+      else if (u.parts || u.viewMenu || u.spreadOpen || u.section) {
+        closeCadPanels(u)
+        u.section = false
+        repaintCad()
+      } else return
       e.stopImmediatePropagation()
-      command('lab-clear')
     },
     true,
   )
   return {
     askCad,
+    workbenchTools,
+    workbenchReply,
     syncCad,
     active,
     render: renderLab,

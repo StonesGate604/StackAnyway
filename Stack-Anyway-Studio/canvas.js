@@ -76,7 +76,7 @@ $('.tools').innerHTML = [
 ]
   .map((v) => (v ? bt(...v, 'icon', 20) : '<hr>'))
   .join('')
-const storage = 'stack-anyway-studio-1',
+const storage = 'stack-anyway-studio-v2',
   sample = {
     title: '桌面机器人',
     sec: 2,

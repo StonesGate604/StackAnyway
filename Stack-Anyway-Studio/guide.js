@@ -299,7 +299,7 @@ const guide = (() => {
    const label=inspiration.pending(S)?'找转动参考':t===8&&S.inspiration&&inspiration.eyeIds(S).length!==2?'确认参考':actions[t]
    const next=$('#guideNext')
    next.disabled=done||wait
-   next.title=wait?'小栈正在整理…':done?'构思演示已结束，可点击「进入设计」':'演示下一步 · '+label
+   next.title=wait?'小栈正在整理…':done?'构思演示已结束，可点击「打开工作台」':'演示下一步 · '+label
  }
  function sync(){
    if(!active()){

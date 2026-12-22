@@ -85,17 +85,8 @@ function chatAction(message) {
   const command = message.cmd.split(':')[0]
   if (message.planId && plans[message.planId]?.iteration) return ''
   if (command === 'proposal' && inIteration()) return ''
-  if (command === 'design' && stage === 'canvas' && !unlockedStage()) {
-    return hasIdea() ? btn('startDesign', arrow('进入设计'), 'chatAct') : ''
-  }
-  if (command === 'check' && stage === 'design') {
-    return btn('brief:2', arrow('查看验收条件'), 'chatAct')
-  }
-  const engineering = ['graph', 'firmware', 'tab', 'signal', 'check'].includes(command)
-  const target = engineering ? 'engine' : command
-  const reason = lockedReason(target)
-  if (reason) return `<small class="quote">${I('LockKeyhole', 14)}${reason}</small>`
-  if (command === 'check' && stage === 'canvas') return btn('engine', arrow('进入工程验证'), 'chatAct')
+  if (['design','graph','firmware','tab','signal'].includes(command)) return btn('engine', arrow('打开工作台'), 'chatAct')
+  if (command === 'check' && stage === 'canvas') return btn('ship', arrow('查看交付'), 'chatAct')
   return (
     (command === 'proposal' && !message.planId ? trace(message.cmd) : '') +
     btn(message.cmd, arrow(esc(message.cta)), 'chatAct')
@@ -159,9 +150,10 @@ function updateAssistant(force = false, view = null) {
         )
       })
       .join('')
-    const example = !current && (S.example || pid === 'demo') && !freshChat && by('a') && by('c')
+    const example = stage === 'canvas' && !isRobo() && !current && (S.example || pid === 'demo') && !freshChat && by('a') && by('c')
     const empty = !example && !messages.length
-    if (!empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
+    if (thread.dataset.space !== stage || !empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
+      thread.dataset.space = stage
       thread.innerHTML = empty ? welcome() : (example ? seed() : '') + log
       mountRelays(thread)
     } else {

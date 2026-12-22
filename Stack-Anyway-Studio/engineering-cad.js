@@ -5,8 +5,8 @@ import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 // Archive coordinates are in cm with Z up. Keep occurrence transforms intact.
 // The browser only changes the viewing transform and temporary exploded offsets.
 const palette = {
-  green: 0x8bdf61,
-  black: 0x262831,
+  green: 0xa5c58c,
+  black: 0x393c41,
   inside: 0x464a55,
   servo: 0x635e5b,
   monitor: 0x505660,
@@ -42,7 +42,7 @@ function faceTones(geo, pose) {
   const tones = new Float32Array(normal.count * 3)
   for (let i = 0; i < normal.count; i++) {
     v.fromBufferAttribute(normal, i).transformDirection(pose)
-    const tone = v.z > 0.68 ? 1 : v.z < -0.68 ? 0.53 : Math.abs(v.x) > 0.72 ? 0.66 : 0.87
+    const tone = 0.65 + 0.34 * Math.max(-0.62, 0.78 * v.z - 0.42 * v.x - 0.46 * v.y)
     tones.fill(tone, 3 * i, 3 * i + 3)
   }
   geo.setAttribute('color', new T.BufferAttribute(tones, 3))
@@ -111,6 +111,13 @@ function cadLasso(host, u, canvas, hit, draw, done) {
     pointer = null
     const w = svg.clientWidth,
       h = svg.clientHeight
+    if (stroke.length < 4 || stroke.every(([x,y])=>Math.hypot(x-stroke[0][0],y-stroke[0][1])<6)) {
+      const [cx,cy] = stroke[0]
+      stroke = Array.from({length:40}, (_,i) => {
+        const a = i * Math.PI / 20
+        return [cx + 26 * Math.cos(a), cy + 26 * Math.sin(a)]
+      })
+    }
     const xs = stroke.map((p) => p[0]),
       ys = stroke.map((p) => p[1])
     const x = Math.min(...xs),
@@ -159,13 +166,13 @@ function cadLasso(host, u, canvas, hit, draw, done) {
     draw()
     ctx.drawImage(canvas, 0, 0, w, h)
     const outline = new Path2D(path.getAttribute('d'))
-    ctx.fillStyle = '#ff743521'
+    ctx.fillStyle = '#549aff25'
     ctx.fill(outline)
     ctx.lineJoin = 'round'
     ctx.strokeStyle = '#fff'
     ctx.lineWidth = 5 / scale
     ctx.stroke(outline)
-    ctx.strokeStyle = '#fa5c19'
+    ctx.strokeStyle = '#398aea'
     ctx.lineWidth = 3 / scale
     ctx.stroke(outline)
     const region = {
@@ -182,25 +189,22 @@ function cadLasso(host, u, canvas, hit, draw, done) {
     stroke = []
     done(region)
   }
-  return () => {
+  return (project) => {
     const r = u.region
     svg.classList.toggle('draw', !!u.drawing)
     svg.classList.toggle('marked', !!r)
-    if (!r) {
-      clear()
-      return
-    }
-    // Keep registration through side panel resizes and changes in window aspect.
-    const w = svg.clientWidth,
-      h = svg.clientHeight
-    const s = Math.min(w / r.tw, h / r.th) / Math.min(r.w / r.tw, r.h / r.th)
-    const map = ([x, y]) => [(x - r.w / 2) * s + w / 2, (y - r.h / 2) * s + h / 2]
-    path.setAttribute('d', 'M' + r.stroke.map(map).join('L') + 'Z')
+    if (!r) { clear(); return }
+    const w = svg.clientWidth, h = svg.clientHeight
+    const points = r.world.map(project)
+    path.setAttribute('d', 'M' + points.join('L') + 'Z')
     const tag = host.querySelector('.elMark')
-    const [cx, cy] = map([r.x, r.y]),
-      bottom = map([0, r.y2])[1]
-    tag.style.left = Math.max(94, Math.min(w - 94, cx)) + 'px'
-    tag.style.top = Math.max(5, Math.min(h - 56, cy >= 50 ? cy - 46 : bottom + 10)) + 'px'
+    const bottom = Math.max(...points.map(p=>p[1]))
+    const top = Math.min(...points.map(p=>p[1]))
+    const x = project(r.center)[0], half = tag.offsetWidth/2 + 8
+    tag.style.left = Math.max(half, Math.min(w-half, x))+'px'
+    const height = tag.offsetHeight
+    const y = bottom + 19 + height < h-68 || top < height+25 ? bottom+19 : top-height-19
+    tag.style.top = Math.max(8, Math.min(h-height-68, y))+'px'
   }
 }
 function loadAssembly(data) {
@@ -279,7 +283,7 @@ function loadAssembly(data) {
     place(14, geo, data.cameraPose, key)
   }
   const selected = new T.MeshBasicMaterial({
-    color: 0xff905b,
+    color: 0x86b5ef,
     vertexColors: true,
     side: T.DoubleSide,
     polygonOffset: true,
@@ -294,14 +298,14 @@ function loadAssembly(data) {
       void main(){
         vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
         vec2 n=(normalMatrix*normal).xy;
-        p.xy+=n*1.8/screen;
+        p.xy+=n*1.28/screen;
         p.z+=0.000055;
         gl_Position=p;
       }`,
-    fragmentShader: `void main(){gl_FragColor=vec4(.11,.13,.16,1.);}`,
+    fragmentShader: `void main(){gl_FragColor=vec4(.27,.30,.31,1.);}`,
   })
   const silverLine = new T.LineBasicMaterial({ color: 0x8f939d, transparent: true, opacity: 0.68 })
-  const edges = new T.LineBasicMaterial({ color: 0x181c24, transparent: true, opacity: 0.78 })
+  const edges = new T.LineBasicMaterial({ color: 0x181c24, transparent: true, opacity: 0.49 })
   for (const group of groups.slice(1, 7))
     for (const m of group.children) {
       m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 25), group === groups[1] ? silverLine : edges))
@@ -342,10 +346,58 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
   controls.enablePan = false
   controls.minZoom = 0.45
   controls.maxZoom = 10
-  const slider = document.getElementById('elSpread')
+  const layer = host.parentElement
+  const floor = host.querySelector('.cadFloor')
+  const overlay = layer.querySelector('.cadMeasure')
+  const slice = new T.Plane(new T.Vector3(0,0,-1), 0)
+  const project = point => {
+    const v = point.clone().project(camera)
+    return [(1+v.x)*host.clientWidth/2, (1-v.y)*host.clientHeight/2]
+  }
+  // Orthographic floor follows the model's coordinate system, including orbit and zoom.
+  function drawFloor() {
+    if (u.region || review || u.isolated) { floor.innerHTML = ''; return }
+    const pt = (x,z) => project(new T.Vector3(x,-9.95,z))
+    const [x,y] = pt(0,0), a = pt(.6,0), b = pt(0,.6)
+    const matrix = [a[0]-x,a[1]-y,b[0]-x,b[1]-y,x,y]
+    if (Math.abs(matrix[0]*matrix[3]-matrix[1]*matrix[2]) < 22) { floor.innerHTML=''; return }
+    if (floor.firstChild) {
+      floor.firstChild.setAttribute('transform', 'matrix('+matrix.join(' ')+')')
+      return
+    }
+    let lines = ''
+    for (let j=-125;j<=125;j++)
+      lines += 'M'+j+' -125V125M-125 '+j+'H125'
+    floor.innerHTML = `<g transform="matrix(${matrix.join(' ')})" fill="none" vector-effect="non-scaling-stroke">
+      <path d="${lines}" stroke="currentColor" stroke-width=".7" vector-effect="non-scaling-stroke"/>
+      <path d="M-125 0H125M0 -125V125" stroke="#cb9176" stroke-width=".95" vector-effect="non-scaling-stroke"/></g>`
+  }
+  const point = p => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#388ae8" stroke="white" stroke-width="1.6"/>'
+  function annotate() {
+    let svg = ''
+    const pts = u.points.map(project)
+    if (pts.length===2 || review?.aperture) {
+      const lens = review?.aperture
+      const pos = lens ? project(groups[1].localToWorld(new T.Vector3(.62,-.013,2.666))) : pts[0]
+      const [x,y] = pos
+      const label = lens ? 'Ø '+(6.6+(edits().bore||0)).toFixed(2)+' mm' :
+        (u.points[0].distanceTo(u.points[1])*10).toFixed(2)+' mm'
+      const tx = T.MathUtils.clamp(lens ? x+154 : (x+pts[1][0])/2,60,host.clientWidth-60)
+      const ty = T.MathUtils.clamp(lens ? y-66 : (y+pts[1][1])/2-27,22,host.clientHeight-25)
+      svg = `<path d="M${pos} L${lens ? [tx-68,ty]+'H'+tx : pts[1]}" fill="none" stroke="#66afff" stroke-width="1.8"/>
+        <rect x="${tx-53}" y="${ty-17}" width="106" height="34" rx="8" fill="var(--paper)" stroke="var(--rule)"/>
+        <text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--high)">${label}</text>`
+      if (lens) svg += point(pos)
+    }
+    overlay.innerHTML = svg + pts.map(point).join('')
+  }
   function draw() {
+    camera.updateMatrixWorld()
     outline.uniforms.screen.value.set(host.clientWidth, host.clientHeight)
     renderer.render(scene, camera)
+    drawFloor()
+    annotate()
+    if (u.region) drawMark(project)
   }
   // The CAD camera is orthographic. Move its orbit pivot as well as zoom,
   // keeping the original edit and the proposal in exactly the same frame.
@@ -368,7 +420,6 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     const start = performance.now(),
       duration = review ? 720 : 490
     controls.enabled = false
-    slider.disabled = true
     function moveCamera(now) {
       const t = T.MathUtils.clamp((now - start) / duration, 0, 1)
       const f = t * t * (3 - 2 * t)
@@ -395,8 +446,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
       camera.updateProjectionMatrix()
       if (t === 1) {
         flight = 0
-        controls.enabled = true
-        slider.disabled = !!u.isolated
+        controls.enabled = !(u.drawing || u.region)
         controls.update()
       } else flight = requestAnimationFrame(moveCamera)
       draw()
@@ -405,7 +455,12 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
   }
   function placeParts(change) {
     groups.forEach((g, i) => {
+      g.rotation.x = [1,2,3,6,7,9,11,14].includes(i) ? T.MathUtils.degToRad(u.tilt) : 0
       g.position.fromArray(move[i]).multiplyScalar(u.isolated ? 0 : u.explode * 0.01)
+      if (g.rotation.x) {
+        const hinge = new T.Vector3(.24,2.45,-1.25)
+        g.position.add(hinge.clone().sub(hinge.applyQuaternion(g.quaternion)))
+      }
       if (change[i]) g.position.addScaledVector(new T.Vector3(...change[i]), 0.1)
     })
     root.updateMatrixWorld(true)
@@ -417,7 +472,6 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
       cancelAnimationFrame(flight)
       flight = 0
       controls.enabled = !(u.drawing || u.region)
-      slider.disabled = !!u.isolated || !controls.enabled
     }
     const view = review?.camera || u.camera
     const w = Math.max(1, host.clientWidth),
@@ -428,17 +482,10 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     for (const g of groups)
       if (g.visible) for (const m of g.children) if (m.visible) bounds.union(new T.Box3().setFromObject(m))
     if (bounds.isEmpty()) return
+    slice.constant = T.MathUtils.lerp(bounds.max.z,bounds.min.z,u.depth/100)
     const center = bounds.getCenter(new T.Vector3())
     const direction = new T.Vector3()
-      .fromArray(
-        view?.p ||
-          [
-            [0.84, 0.76, 1],
-            [0, 0, 1],
-            [1, 0, 0],
-            [0, 1, 0.00001],
-          ][u.view],
-      )
+      .fromArray(view?.p || [[.58,.35,1], [0,0,1], [1,0,0], [0,1,.00001]][u.view])
       .normalize()
     camera.position.copy(center).addScaledVector(direction, 160)
     camera.zoom = view?.z || 1
@@ -459,12 +506,20 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     const saved = u.region || footprint
     const tw = saved?.tw ?? size.x,
       th = saved?.th ?? size.y
-    const r = Math.max(th, (tw * h) / w) * 0.594
+    const r = Math.max(th, (tw * h) / w) * (h < 470 ? 0.78 : 0.68)
     if (saved) {
       offset.x = saved.ox
       offset.y = saved.oy
     }
     footprint = { tw, th, ox: offset.x, oy: offset.y }
+    if (u.region) {
+      const region = u.region
+      controls.target.copy(region.center)
+      camera.position.copy(region.center).addScaledVector(direction,160)
+      camera.zoom = Math.min(controls.maxZoom,Math.max(u.camera?.z||1, 2*r*Math.min(.265, w/h*.55)/region.span))
+      offset.x = 0
+      offset.y = -r * (h < 440 ? .4 : .21) / camera.zoom
+    }
     if (review) {
       const { id, xyz, span, base } = review.focus
       // The lens opening itself has no surface for a ray to hit. Use the
@@ -474,7 +529,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
         : new T.Vector3(...xyz).multiplyScalar(0.1)
       const before = new T.Vector3(...base),
         after = new T.Vector3(...(review.edits[id] || base))
-      const extent = review.aperture ? 3.5 : Math.max(3, span * 1.65 + before.distanceTo(after) * 0.1)
+      const extent = review.aperture ? 5.8 : Math.max(3, span * 1.65 + before.distanceTo(after) * 0.1)
       pivot.addScaledVector(before.lerp(after, 0.5), 0.1)
       groups[id].localToWorld(pivot)
       controls.target.copy(pivot)
@@ -510,11 +565,16 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
         .flatMap((g) => g.children)
         .filter((m) => m.visible),
       false,
-    )[0]
+    ).find(h=>!u.section || slice.distanceToPoint(h.point)>=0)
   }
-  const drawMark = cadLasso(host.parentElement, u, canvas, hit, draw, (r) =>
-    mark({ ...r, ...footprint, span: (r.diameter * (camera.top - camera.bottom)) / camera.zoom / r.h }),
-  )
+  const drawMark = cadLasso(layer, u, canvas, hit, draw, (r) => {
+    // Keep the freehand stroke on a camera-aligned plane through the orbit target.
+    const depth = controls.target.clone().project(camera).z
+    const toWorld = ([x,y]) => new T.Vector3(2*x/r.w-1,1-2*y/r.h,depth).unproject(camera)
+    mark({ ...r, ...footprint, world:r.stroke.map(toWorld), center:toWorld([r.x,(r.y+r.y2)/2]),
+      span: (r.diameter * (camera.top - camera.bottom)) / camera.zoom / r.h })
+  })
+  let region = u.region
   let bore = 0,
     before = u.before
   function refresh() {
@@ -530,7 +590,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
       draw()
       return
     }
-    const animate = mounted && !!u.review !== !!review
+    const animate = mounted && (!!u.review !== !!review || region !== u.region)
+    region = u.region
     const returning = review && !u.review ? review.overview : null
     review = u.review
     before = u.before
@@ -538,35 +599,43 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     controls.enabled = !(u.drawing || u.region)
     if (!u.region && !u.drawing) footprint = returning
 
-    slider.disabled = !!u.isolated || !controls.enabled
-    slider.value = String(u.isolated ? 0 : u.explode)
-    slider.nextElementSibling.textContent = slider.value + '%'
+    renderer.clippingPlanes = u.section ? [slice] : []
+    const range = layer.querySelector('#elSpread')
+    range.disabled = !!u.isolated || !controls.enabled
     for (const g of groups) {
       for (const m of g.children) {
         const { occurrence, base } = m.userData
         m.visible = !u.muted.has(occurrence)
+        // The silhouette shell has no clipping shader. Hide it in a section
+        // so the back of the cutaway cannot obscure the interior.
+        for (const edge of m.children) edge.visible = !u.noEdges && !(u.section && edge.isMesh)
         m.material =
           controls.enabled && !u.isolated && !u.review && u.selected.has(occurrence) ? selected : base
       }
       g.visible = g.children.some((m) => m.visible)
     }
     fit(animate)
-    drawMark()
+    const dims = layer.querySelector('#cadDims')
+    if (dims && !dims.textContent) {
+      const box = new T.Box3()
+      for (const g of groups) for (const m of g.children)
+        if (u.branch ? u.selected.has(m.userData.occurrence) : m.visible)
+          box.expandByObject(m, true)
+      dims.textContent = box.getSize(new T.Vector3()).toArray().map(n=>(n*10).toFixed(2)).join(' × ')+' mm'
+    }
+    if (!u.region) drawMark(project)
   }
   const resize = new ResizeObserver(() => {
+    if (!host.clientWidth || !host.clientHeight) return
     renderer.setSize(host.clientWidth, host.clientHeight)
     if (!u.region) footprint = null
     fit()
-    drawMark()
   })
   resize.observe(host)
-  slider.oninput = () => {
-    u.explode = +slider.value
-    refresh()
-  }
   renderer.setSize(host.clientWidth, host.clientHeight)
   refresh()
   controls.addEventListener('change', () => {
+    if (flight || u.region) { draw(); return }
     const current = { p: orientation().toArray(), z: camera.zoom }
     if (review) review.camera = current
     else u.camera = current
@@ -577,7 +646,12 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
   canvas.onpointerup = (e) => {
     if (flight || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4) return
     const picked = hit(e.offsetX, e.offsetY)
-    select(picked?.object.userData.occurrence)
+    if (u.measure) {
+      if (!picked) return notify('请点击可见零件的表面')
+      if (u.points.length === 2) u.points = []
+      u.points.push(picked.point.clone())
+      draw()
+    } else select(picked?.object.userData.occurrence)
   }
   const dispose = () => {
     cancelAnimationFrame(flight)
@@ -585,6 +659,11 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     controls.dispose()
     destroy()
     renderer.dispose()
+  }
+  dispose.partFocus = (id) => {
+    const box = new T.Box3().setFromObject(groups[id],true)
+    const local = groups[id].worldToLocal(box.getCenter(new T.Vector3()))
+    return { id, span:box.getSize(new T.Vector3()).length()*.52, xyz:local.multiplyScalar(10).toArray(), base:edits()[id]||[0,0,0] }
   }
   dispose.refresh = refresh
   return dispose
