@@ -18125,23 +18125,23 @@ function advanceHandoff(f) {
 // Replay projects an existing result onto the navigation. It never writes a chat,
 // switches workspaces, consumes quota, or marks another conversation as read.
 function mountRelays(root) {
-  // Group an agent's replies across user follow-ups. A report or assignment
-  // from a different agent starts a new group, even in the same chat.
-  let lastAgent = null
-  for (const item of root.children) {
+  // Keep the portrait on the newest reply in each run, including a pending
+  // turn. User follow-ups continue the run, agent handoffs start a new one.
+  let nextAgent = null
+  for (const item of Array.from(root.children).reverse()) {
     if (item.matches('.outgoing')) {
-      if (item.dataset.from !== 'me') lastAgent = item.dataset.from
+      if (item.dataset.from !== 'me') nextAgent = null
       continue
     }
     const avatar = item.querySelector(':scope > .speaker > .portraitBox[data-person]')
     if (!avatar) continue
     const current = avatar.dataset.person
-    if (current === lastAgent) {
+    if (current === nextAgent) {
       item.setAttribute('role', 'group')
       item.setAttribute('aria-label', avatar.getAttribute('aria-label'))
       avatar.closest('.speaker').remove()
     }
-    lastAgent = current
+    nextAgent = current
   }
   syncAvatars()
   if (handoff?.replay && !root.contains(handoff.card)) stopHandoff()
