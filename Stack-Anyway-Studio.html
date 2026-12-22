@@ -8144,10 +8144,6 @@ body[data-theme='light'] #assistant .assistantHead {
   background: currentColor;
   margin-inline: 2px 6px;
 }
-#phases button.agentRunning .phaseLabel,
-#engineeringNav .agentRunning .workMark {
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tab-hue) 65%, transparent));
-}
 @container helloPanel (max-height:285px) {
   .agentWelcome {
     padding: 9px 0 8px;
@@ -8195,9 +8191,16 @@ body[data-theme='light'] #assistant .assistantHead {
   .justDone .response {
     animation: answerIn 0.23s ease-out;
   }
-  #phases button.agentRunning .phaseLabel,
-  #engineeringNav .agentRunning .workMark {
-    animation: tabBreath 0.82s ease-in-out infinite;
+  /* Keep the active tab connected to the page. Only the icon breathes. */
+  #phases .phaseMark > g,
+  #engineeringNav .workMark > g {
+    animation: tabBreath 2.6s ease-in-out infinite paused;
+    transition: --tab-ink 320ms ease-out;
+  }
+  #phases button:is(.agentRunning, .replayWorking) .phaseMark > g,
+  #engineeringNav button.agentRunning .workMark > g {
+    --tab-ink: .64;
+    animation-play-state: running;
   }
   .hasJob #chatStage::after,
   #agentBack .unread,
@@ -8227,14 +8230,15 @@ body[data-theme='light'] #assistant .assistantHead {
     transform: none;
   }
 }
+/* Ease back to full contrast even when a job ends mid-cycle. */
+@property --tab-ink {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 @keyframes tabBreath {
-  0%,
-  100% {
-    filter: brightness(1.07) drop-shadow(0 0 7px color-mix(in srgb, var(--tab-hue) 62%, transparent));
-  }
-  50% {
-    filter: brightness(0.79) drop-shadow(0 0 1px transparent);
-  }
+  0%, 100% { opacity: 1 }
+  50% { opacity: var(--tab-ink, 1) }
 }
 @keyframes dotBreath {
   0%,
@@ -8664,14 +8668,6 @@ body[data-theme="light"] #phases button:disabled:is(.agentRunning,.replayWorking
   fill:color-mix(in srgb,var(--tab-hue) 77%,#303138);
 }
 body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark{fill:#141519}
-@keyframes taskPulse {
-  0%,100% {filter:brightness(1.17) drop-shadow(0 0 8px color-mix(in srgb,var(--tab-hue) 71%, transparent))}
-  50% {filter:brightness(.68) drop-shadow(0 0 1px transparent)}
-}
-@media (prefers-reduced-motion:no-preference) {
-  #phases button:is(.agentRunning,.replayWorking) .phaseLabel,
-  #engineeringNav button.agentRunning .workMark { animation:taskPulse .94s ease-in-out infinite }
-}
 @media (prefers-reduced-motion:reduce) {
   #agentBack:not([hidden]) {transition:none}
 }
@@ -8904,8 +8900,7 @@ body[data-theme='light'] .letterRoute .letter {
   .relayFlight {
     display: none;
   }
-}
-</style><style>/* The split belongs to the navigation, never the canvas. */
+}</style><style>/* The split belongs to the navigation, never the canvas. */
 .splitLayer { position:fixed; inset:0 0 auto; pointer-events:none; z-index:110; overflow:hidden; }
 body[data-phase="engine"] #phases [data-c="canvas"] .phaseMark rect { fill:#fff !important; }
 #phases [data-c="canvas"]:has(.splitting) .phaseLabel {transform:none; transition:none}
