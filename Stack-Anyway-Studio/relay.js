@@ -35,10 +35,10 @@ function relayLabel(f) {
   }[f.phase]
 }
 const relayTitles = {
-  desktop: '桌面软件',
+  desktop: '软件',
   design: '设计',
   signal: '信号监视器',
-  hardware: '硬件',
+  hardware: '电路',
   firmware: '固件',
   structure: '结构',
   delivery: '交付',
@@ -126,7 +126,7 @@ function centerOf(el) {
   const b = el.getBoundingClientRect()
   return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
 }
-const stageMark = key => key.startsWith('lab:') ? document.querySelector('.wbTab[data-room="' + key.slice(4) + '"] .wbMark') : document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
+const stageMark = key => key.startsWith('lab:') ? document.querySelector('.wbTab[data-room="' + key.slice(4) + '"] > :first-child') || document.querySelector('.wbPlace .wbMark') : document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
 let sheetMotion
 function finishExchange() {
   if (!sheetMotion) return
@@ -599,7 +599,7 @@ function sendLetter(run, from, to, hue, config = {}) {
     delay + duration - 125,
   )
   if (report) bounce(run, to, delay + duration - 100)
-  else {
+  else if (to.querySelector('rect')) {
     // Crossfade a copy of the stage artwork. The real tab keeps its locked
     // colour, hit target and focus, even mid-flight.
     const bounds = to.getBoundingClientRect()

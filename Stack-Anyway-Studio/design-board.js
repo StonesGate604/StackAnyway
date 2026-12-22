@@ -5,6 +5,7 @@ const designBoard = (() => {
   const shotStyle = () => ({...(S.prd||prd.create()).style, formScale:[[1.19,.8,.77],[1,1,1],[.76,1.08,1.08]][S.prd?.form ?? 1]})
 
   function prepare() {
+    if (stage === 'canvas') boardDialogue.widen()
     if (stage !== 'canvas' || !available() || S.boardEdition >= 3) return
     if (S.boardEdition === 2) {
       // Existing free boards keep all their coordinates, edits and deletions.
@@ -289,6 +290,30 @@ const designBoard = (() => {
       loadArt(e.target)
     }
   })
+  // Far out, the questions stay readable and lead back into each part.
+  const parts = [['start','为什么要提醒'],['journey-q','什么时候打断'],['remind','怎么提醒'],['why-new','放在哪里'],['eyes-q','眼神怎么读'],['forms','长什么样'],
+    ['hub-q','桌面怎么配合'],['timing','出错怎么办'],['check','第一版做什么'],['folio-book','产品和故事板'],['folio-software','拿去试一试']]
+  function overview() {
+    let map = $('#boardMap')
+    if (!map) { map=document.createElement('div'); map.id='boardMap'; B.append(map) }
+    const on = S.wide && stage==='canvas' && z<.24
+    map.hidden = !on
+    if (!on) return
+    map.innerHTML = parts.map(([id,name],i)=>{
+      const n=by(id.startsWith('folio')?id:'idea-'+id)
+      return n ? `<button type="button" data-c="boardPart:${n.id}" style="transform:translate(${ox+n.x*z}px,${oy+n.y*z-32}px)"><b>${i+1}</b>${name}</button>` : ''
+    }).join('')
+  }
+  function openPart(id) {
+    const n=by(id)
+    if(!n)return
+    const {pad,top}=boardMargins()
+    autoFit=false
+    z=cap((B.clientWidth-2*pad)/1400,.3,1)
+    ox=pad+20-n.x*z
+    oy=top+30-n.y*z
+    layout()
+  }
   let cache, thumbKey
   function thumbnails() {
     const frames = $$('#nodes canvas[data-frame]')
@@ -405,7 +430,8 @@ const designBoard = (() => {
     }
     if(stage!=='canvas')return false
     const [c,id]=cmd.split(':')
-    if(c==='playShot') {
+    if(c==='boardPart') openPart(id)
+    else if(c==='playShot') {
       if(playing?.n.id===id)stop()
       else play(by(id))
     } else if(c==='viewShot'){
@@ -452,5 +478,10 @@ const designBoard = (() => {
     autoFit=false
     layout()
   }
-  return {materials,prepare,draw,changed,mount,restore,rememberCamera,command}
+  return {materials,prepare,overview,step(dir){
+    const all=parts.map(([id])=>by(id.startsWith('folio')?id:'idea-'+id)).filter(Boolean)
+    const x=(B.clientWidth/2-ox)/z,y=(B.clientHeight/2-oy)/z
+    const at=all.reduce((best,n,i)=>{const d=Math.hypot(n.x+700-x,(n.y+500-y)*2);return d<best[0]?[d,i]:best},[1/0,0])[1]
+    openPart(all[cap(at+dir,0,all.length-1)]?.id)
+  },draw,changed,mount,restore,rememberCamera,command}
 })()

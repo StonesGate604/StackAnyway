@@ -536,10 +536,10 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
   }
   function placeParts(change) {
     groups.forEach((g, i) => {
-      g.rotation.x = [1,2,3,6,7,9,11,14].includes(i) ? T.MathUtils.degToRad(u.tilt + (u.act?.tilt || 0)) : 0
+      g.rotation.x = [1,2,3,7,9,14].includes(i) ? T.MathUtils.degToRad(u.tilt + (u.act?.tilt || 0) + (u.nod || 0)) : 0
       g.position.fromArray(move[i]).multiplyScalar(u.isolated ? 0 : u.explode * 0.01)
       if (g.rotation.x) {
-        const hinge = new T.Vector3(.24,2.45,-1.25)
+        const hinge = new T.Vector3(.24, 2.4261, 1.6628) // the pitch servo's shaft
         g.position.add(hinge.clone().sub(hinge.applyQuaternion(g.quaternion)))
       }
       if (change[i]) g.position.addScaledVector(new T.Vector3(...change[i]), 0.1)
@@ -555,6 +555,29 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     placePower()
     glow()
     root.updateMatrixWorld(true)
+  }
+  // Results painted on the model. Tone comes from the shape, hue from the value.
+  const heatMat = new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
+  const stops = [[.78, .82, .8], [.98, .85, .42], [1, .55, .2], [.93, .2, .14]].map(c => new T.Color(...c))
+  let heated = ''
+  function heat() {
+    const h = u.heat
+    if (heated === (h?.key || '')) return
+    heated = h?.key || ''
+    const c = new T.Color()
+    for (const g of groups) for (const m of g.children) {
+      const geo = m.geometry
+      if (geo.userData.tones) geo.setAttribute('color', geo.userData.tones)
+      const values = h?.paint?.[m.userData.occurrence], flat = h?.flat?.[m.userData.occurrence]
+      m.userData.hot = !!values || flat != null
+      if (!m.userData.hot) continue
+      const tones = geo.userData.tones ||= geo.attributes.color, out = new Float32Array(tones.count * 3)
+      for (let i = 0; i < tones.count; i++) {
+        const v = flat ?? h.ramp(values[i]), at = Math.min(2.999, v * 3), k = Math.floor(at)
+        c.lerpColors(stops[k], stops[k + 1], at - k).multiplyScalar(Math.min(1, tones.getX(i) * 1.1)).toArray(out, i * 3)
+      }
+      geo.setAttribute('color', new T.BufferAttribute(out, 3))
+    }
   }
   let footprint
   function fit(animate = false) {
@@ -692,6 +715,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     controls.enabled = !(u.drawing || u.region)
     if (!u.region && !u.drawing) footprint = returning
 
+    heat()
+    ghost.opacity = !u.power && u.heat?.fade || .2
     renderer.clippingPlanes = u.section ? [slice] : []
     const range = layer.querySelector('#elSpread')
     if (range) range.disabled = !!u.isolated || !controls.enabled
@@ -700,12 +725,13 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
         const { occurrence, base } = m.userData
         // A battery review looks through the shell at every fitted component.
         const body = m.userData.id
-        m.visible = u.power ? ![12, 13].includes(body)  : !u.muted.has(occurrence)
-        const seen = u.power && body < 6
+        const h = !u.power && u.heat, dim = h && h.ghost.includes(occurrence)
+        m.visible = u.power ? ![12, 13].includes(body) : h ? dim || h.show.includes(occurrence) : !u.muted.has(occurrence)
+        const seen = u.power && body < 6 || dim
         // The silhouette shell has no clipping shader. Hide it in a section
         // so the back of the cutaway cannot obscure the interior.
-        for (const edge of m.children) edge.visible = !u.noEdges && !((u.section || seen) && edge.isMesh)
-        m.material = seen ? ghost :
+        for (const edge of m.children) edge.visible = !u.noEdges && !((u.section || seen) && edge.isMesh) && !(dim && u.heat.fade)
+        m.material = seen ? ghost : h && m.userData.hot ? heatMat :
           controls.enabled && !u.isolated && !u.review && u.selected.has(occurrence) ? selected : base
       }
       g.visible = g.children.some((m) => m.visible)
@@ -755,6 +781,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     resize.disconnect()
     controls.dispose()
     ghost.dispose()
+    heatMat.dispose()
     lampGeo.dispose()
     for (const lamp of lamps.children) lamp.material.dispose()
     for (const pack of Object.values(packs)) pack.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })

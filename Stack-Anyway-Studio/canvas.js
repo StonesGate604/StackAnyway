@@ -417,6 +417,7 @@ function layout() {
   $('#ratio').textContent = Math.round(100 * z) + '%'
   world.style.setProperty('--iz', 1 / z)
   layoutIdeas()
+  designBoard.overview()
   guide.density()
   updateMenu()
 }

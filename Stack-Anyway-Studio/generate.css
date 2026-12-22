@@ -1,16 +1,14 @@
 /* Generated panels. One surface, sized by what the request needs. */
-.elCad { --gen: clamp(300px, 36cqw, 372px) }
-.elCad:has(.gnPanel) .elViewport { width: calc(100% - var(--gen) - 10px) }
-.elCad:has(.gnPanel) .cadBottom { left: calc((100% - var(--gen))/2) }
-.elCad:has(.gnPanel) .cadTop { right: calc(var(--gen) + 28px) }
-.elCad .gnPanel { position: absolute; top: 14px; right: 16px; width: var(--gen); max-height: calc(100% - 30px); display: flex; flex-direction: column; border-radius: 16px; z-index: 2; overflow: hidden }
+.wbScreen { --gen: clamp(300px, 34cqw, 372px) }
+/* A function's panel slides out beside the conversation, full height. */
+.wbSide .gnPanel { width: var(--gen); height: 100%; display: flex; flex-direction: column }
 .gnHead { display: flex; align-items: center; gap: 2px; padding: 9px 9px 5px 18px }
 .gnPanel h3 { margin: 0; font-size: 16px; white-space: nowrap; font-weight: 650; color: var(--high) }
 .elCad .gnHead button { font-size: 13px; color: var(--low) }
 .elCad .gnHead .gnOwner { margin-right: auto; gap: 6px; font-size: 12px; padding: 0 8px }
 .gnOwner i { width: 9px; height: 9px; border-radius: 3px }
 .elCad .gnHead button.chosen { color: var(--em) }
-.gnBody { overflow: auto; padding: 4px 18px 14px; overscroll-behavior: contain }
+.gnBody { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 14px; overscroll-behavior: contain }
 .gnBlock { position: relative; padding: 11px 0 }
 .gnPanel h5 { margin: 0 0 7px; font-size: 13px; font-weight: 600; color: var(--high); display: flex; justify-content: space-between }
 .gnPanel small { font-size: 12px; font-weight: 400; color: var(--low) }

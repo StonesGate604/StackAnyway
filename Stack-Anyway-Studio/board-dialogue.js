@@ -57,13 +57,13 @@ const boardDialogue = (() => {
   const original={chapters,turns,materials:()=>designBoard.materials()}
   const script=(p=S)=>p.dialogueVersion===2?study:original
   function project(){
-    return {...roboProject(),title:'RoboCam',example:false,liveBoard:true,boardEdition:3,dialogueVersion:2,
+    return {...roboProject(),title:'RoboCam',example:false,liveBoard:true,boardEdition:3,dialogueVersion:2,wide:true,
       nodes:[],links:[],refs:[],regions:[],guideStep:0}
   }
   function append(t){
     const {turns,materials}=script()
     const cue=turns[t-1]
-    const {nodes,links,prd:doc}=materials()
+    const {nodes,links,prd:doc}=materials(!S.wide)
     const added=new Set(cue.add)
     const topic=cue.topic || ['problem','directions','look','look','flow','flow','brief','requirements','flow','desktop','requirements','brief'][cue.chapter-1]
     for(const id of cue.add){
@@ -84,7 +84,7 @@ const boardDialogue = (() => {
         n.omit=true
       }
     }
-    if(cue.region){
+    if(cue.region && !S.wide){
       const [name,keys,note]=cue.region
       const members=ids(keys).filter(by)
       if(members.length)S.regions.push({id:'study-'+t,ids:members,name,note,color:0})
@@ -106,6 +106,22 @@ const boardDialogue = (() => {
     S.guideStep=t
     if(t===turns.length)S.refs=['prd-aim','prd-verify','prd-strip'].filter(id=>by(id)&&included(by(id)))
   }
+  // Boards saved in the tall layout move over only while nobody has arranged them.
+  function widen(){
+    if(!S.liveBoard||S.wide||S.dialogueVersion!==2)return
+    const from=new Map(study.materials(true).nodes.map(n=>[n.id,n]))
+    if(S.nodes.some(n=>{const a=from.get(n.id);return !a||a.x!==n.x||a.y!==n.y}))return
+    const next=study.materials()
+    const to=new Map(next.nodes.map(n=>[n.id,n]))
+    for(const n of S.nodes)Object.assign(n,{x:to.get(n.id).x,y:to.get(n.id).y})
+    study.materials(true).links.forEach(([a,b],i)=>{
+      const l=S.links.find(l=>l[0]===a&&l[1]===b)
+      if(l)l.splice(1,3,...next.links[i].slice(1,4))
+    })
+    S.regions=S.regions.filter(r=>!/^study-/.test(r.id))
+    S.wide=true
+    if(S.guideStep>=study.turns.length)S.nodes.push(...next.nodes.filter(n=>/^idea-(remind|try-)/.test(n.id)&&!by(n.id)))
+  }
   function focusIds(t){
     const cue=script().turns[t-1]
     return cue?[...cue.keep,...cue.add]:[]
@@ -117,5 +133,5 @@ const boardDialogue = (() => {
     return {q,a,canvasCue:t,rev:S.rev,ctx:chapters[chapter-1],at:Date.now(),guideTurn:t,speaker:0,name:roles[0],searchLabel:'正在'+label}
   }
   return {get chapters(){return script().chapters},get turns(){return script().turns},
-    script,study,project,append,focusIds,draft,turn}
+    script,study,project,append,widen,focusIds,draft,turn}
 })()

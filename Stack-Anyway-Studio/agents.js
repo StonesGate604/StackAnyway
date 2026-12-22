@@ -308,6 +308,7 @@ function postTurn(m) {
     project = pid
   m.name = roles[r]
   m.speaker = r
+  if (rcLab.carried()) m.brief = rcLab.carried()
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
   const jobStage = prd.active() ? 'canvas' : r ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }

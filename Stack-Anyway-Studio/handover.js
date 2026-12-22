@@ -1,21 +1,25 @@
-// Delivery answers three questions: how to use it, how to produce it, how to put it
-// together. Each folder is written from the design as it was when last updated, so a
-// later change shows up as "out of date" instead of silently rewriting the text.
+// Delivery turns the finished design into something to hand over: a deck, a video, or
+// instructions. The deck and the video are drawn from the current design. The written
+// folders keep the design they were written for, so a later change shows up as "out of
+// date" instead of silently rewriting the text.
 const handover = (() => {
   const folders = {
-    use: { name: '怎么使用', hue: '#71b5ff', needs: ['power', 'sec'] },
-    make: { name: '怎么生产', hue: '#ff7949', needs: ['power', 'cad', 'light'] },
-    build: { name: '怎么装配', hue: '#40d586', needs: ['power', 'cad'] },
+    ppt: { name: '演示 PPT', hue: '#ff9c86', icon: 'Presentation' },
+    video: { name: '演示视频', hue: '#b3a6ff', icon: 'Play' },
+    build: { name: '装配说明', hue: '#45d98b', needs: ['power', 'cad'], icon: 'Wrench' },
+    use: { name: '使用说明', hue: '#7dbcff', needs: ['power', 'sec'], icon: 'BookOpen' },
+    make: { name: '生产资料', hue: '#ffbb7a', needs: ['power', 'cad', 'light'], icon: 'Package' },
   }
+  const written = Object.keys(folders).filter(k => folders[k].needs)
   const views = new Map()
-  const view = () => views.get(pid) || views.set(pid, { open: 'use', step: { use: 0, build: 0 }, qty: 1 }).get(pid)
+  const view = () => views.get(pid) || views.set(pid, { open: 'ppt', step: { use: 0, build: 0 }, qty: 1, slide: 0, skip: new Set() }).get(pid)
   const facts = () => ({ power: S.power?.plan || '', cad: S.cadEdits || {}, sec: S.sec, light: S.tune?.light ?? 14 })
   const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]))
   function book() {
-    if (!S.book) { S.book = Object.fromEntries(Object.keys(folders).map(k => [k, facts()])); save() }
+    if (!S.book) { S.book = Object.fromEntries(written.map(k => [k, facts()])); save() }
     return S.book
   }
-  const stale = k => !same(book()[k], facts(), folders[k].needs)
+  const stale = k => !!folders[k].needs && !same(book()[k], facts(), folders[k].needs)
   function changes(k) {
     const a = book()[k], b = facts(), out = []
     for (const key of folders[k].needs) if (!same(a, b, [key]))
@@ -82,30 +86,83 @@ const handover = (() => {
       <section class="hoSide"><div class="hoFirst"><h3>${done < total ? '先做 1 台样机' : '可以准备小批量'}</h3><p>${done < total ? `${total} 项结论里只有 ${done} 项实测过。先做一台测完，再决定要不要做 ${q > 1 ? q : 50} 台。` : `${total} 项结论都实测过了。`}</p>${cmd('check', '看哪些还没测' + I('ArrowRight', 14), 'hoDark')}</div>
         <h3>生产文件</h3><ul class="hoFiles">${files.map(([a, b, ok]) => `<li class="${ok ? '' : 'miss'}">${I(ok ? 'Check' : 'Minus', 16)}<div><b>${a}</b><small>${b}</small></div>${ok ? '' : '<em>缺</em>'}</li>`).join('')}</ul></section></div>`
   }
-  const brief = k => k === 'make' ? `${bom(book().make).length} 项用料` : steps(k).length + ' 步'
+  const known = f => { const rows = bom(f); return { rows, known: rows.reduce((n, r) => n + (r[2] || 0), 0), open: rows.filter(r => r[2] == null).length } }
+  const now = () => ({ ...facts(), cost: known(facts()) })
+  const lines = {
+    ppt: () => '文字和图片都能在 PowerPoint 或 WPS 里继续改',
+    video: () => '约 ' + Math.round((10 + rehearseAlert({ oneByOne: oneByOne(), hold: S.sec * 1000, limit: 99, lamps: 0 }).end / 1000 - .3)) + ' 秒，仿真画面，不是实拍',
+    build: () => `${steps('build').length} 步，每步配一张模型图，A4 可打印`,
+    use: () => `${steps('use').length} 步，每步配一张模型图，A4 可打印`,
+    make: () => `固件、用料清单和验证记录，${bom(book().make).length} 项用料`,
+  }
+  const action = { ppt: '导出 PPT', video: '导出视频', build: '导出 PDF', use: '导出 PDF', make: '导出压缩包' }
+  function deck() {
+    return `<div class="hoDeck"><div class="hoSlide"><canvas id="hoSlide" width="1920" height="1080" aria-label="当前页"></canvas><p class="hoWait" role="status">正在排版</p></div><ol class="hoThumbs" aria-label="全部页面"></ol></div>`
+  }
+  const cinema = () => `<div class="hoFilm"><canvas id="hoFilm" width="1280" height="720" aria-label="演示视频"></canvas><button type="button" class="hoPlay" data-c="ho:play" aria-label="播放">${I('Play', 26)}</button><div class="hoReel"><i></i></div></div>`
+  // The sentence behind each change, with the way back to where it was said.
+  function trail() {
+    const list = (S.trail || []).slice(-3).reverse()
+    return list.length ? `<ul class="hoTrail">${list.map((t, i) => `<li>${t.from.id ? btn('showNote:' + t.from.id, I('StickyNote', 15) + `<q>${esc(t.from.text)}</q>`, '') : `<span>${I('MessageCircle', 15)}<q>${esc(t.from.text)}</q></span>`}<p>${esc(t.what)}</p></li>`).join('')}</ul>` : ''
+  }
   function page() {
-    const n = proofCount(), v = view()
-    return `<div class="hoPage"><div class="hoHead"><h1>${esc(S.title)}</h1><div class="hoTrust">${['measured', 'simulated', 'estimate', 'none'].filter(k => n[k]).map(k => cmd('check', `${proofMark(k)}${proofLevels[k]} <b>${n[k]}</b>`)).join('')}${cmd('pack', I('Download', 15) + '导出交付包', 'hoMain')}</div></div>
-      <div class="hoStack">${Object.entries(folders).map(([k, f], i) => `<section class="hoFolder ${k === v.open ? 'open' : ''}" style="--hue:${f.hue};--i:${i}"><h2>${cmd('open:' + k, `<span>${f.name}</span><small>${brief(k)}</small>${stale(k) ? '<b>要更新</b>' : ''}`, 'hoTab', `aria-expanded="${k === v.open}"`)}</h2>
-        <div class="hoEdge" data-c="ho:open:${k}"></div>
-        ${k === v.open ? `<div class="hoSheet">${stale(k) ? `<div class="hoStale" role="status"><p>${changes(k)}。这一份还是改之前的内容。</p>${cmd('update:' + k, '更新', 'hoMain')}</div>` : ''}${k === 'make' ? make() : walk(k)}</div>` : ''}</section>`).join('')}</div></div>`
+    const n = proofCount(), v = view(), k = v.open
+    return `<div class="hoPage"><div class="hoHead"><h1>${esc(S.title)}</h1><div class="hoTrust">${['measured', 'simulated', 'estimate', 'none'].filter(x => n[x]).map(x => cmd('check', `${proofMark(x)}${proofLevels[x]} <b>${n[x]}</b>`)).join('')}</div></div>${trail()}
+      <div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" style="--hue:${f.hue}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div>
+      <section class="hoSheet" style="--hue:${folders[k].hue}"><div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
+        ${stale(k) ? `<div class="hoStale" role="status"><p>${changes(k)}。这一份还是改之前的内容。</p>${cmd('update:' + k, '更新', 'hoMain')}</div>` : ''}${{ ppt: deck, video: cinema, make }[k]?.() || walk(k)}</section></div>`
+  }
+
+  // ── Deck and film previews ──
+  let pages = [], drawn = '', reel = null
+  async function layDeck() {
+    const key = pid + JSON.stringify([now(), S.trail, S.title, S.rev, S.rehearsal, S.measured, S.prd?.version, S.prd?.story])
+    if (key !== drawn) { pages = await outputs.slides(now()); drawn = key }
+    if ($('#hoSlide')) showDeck()
+  }
+  function showDeck() {
+    const v = view(), list = $('.hoThumbs')
+    v.slide = Math.min(v.slide, pages.length - 1)
+    outputs.paint($('#hoSlide'), pages[v.slide])
+    $('.hoWait')?.remove()
+    list.innerHTML = pages.map((p, i) => `<li class="${i === v.slide ? 'on' : ''} ${v.skip.has(p.name) ? 'skip' : ''}">${cmd('slide:' + i, '<canvas width="384" height="216"></canvas><span></span>', '', i === v.slide ? 'aria-current="true"' : '')}${cmd('skip:' + i, I(v.skip.has(p.name) ? 'EyeOff' : 'Eye', 15), 'hoEye', `title="${v.skip.has(p.name) ? '放回 PPT' : '不放进 PPT'}" aria-pressed="${v.skip.has(p.name)}"`)}</li>`).join('')
+    list.querySelectorAll('li').forEach((li, i) => { outputs.paint(li.querySelector('canvas'), pages[i]); li.querySelector('span').textContent = `${i + 1}  ${pages[i].name}` })
+  }
+  const bar = t => { const i = $('.hoReel i'); if (i) i.style.transform = `scaleX(${t})` }
+  async function playFilm() {
+    const r = reel
+    if (!r || busy) return
+    $('.hoPlay').hidden = true
+    await r.play(bar)
+    if (reel === r && $('.hoPlay')) $('.hoPlay').hidden = false
   }
 
   // ── Model beside the steps ──
   let stop = () => {}, u = null, viewer = null, timer = 0
-  function dress(k) {
-    const list = steps(k), at = Math.min(view().step[k], list.length - 1), s = list[at], f = book()[k]
+  function posed(k, at) {
+    const list = steps(k), s = list[at], f = book()[k]
     const shown = k === 'use' ? all : [...new Set(list.slice(0, at + 1).flatMap(x => x.add))], lit = s.on || s.add || []
     const tree = rcLab.assembly, whole = tree.nodes.get(0).members, group = i => tree.nodes.get(tree.owner(i)).part
-    u.muted = new Set(whole.filter(i => !shown.includes(group(i)) || s.hide?.includes(group(i))))
-    u.selected = new Set(whole.filter(i => lit.includes(group(i))))
-    u.camera = { p: s.from, z: 1.24 }
-    u.explode = k === 'build' && s.add?.length && at < 5 ? 14 : 0
-    u.pack = f.power && (k === 'use' || list.slice(0, at + 1).some(x => x.pack)) ? f.power : null
-    u.act = s.eye ? { yaw: 0, tilt: 0, eye: rcLab.smile() } : null
+    return {
+      muted: new Set(whole.filter(i => !shown.includes(group(i)) || s.hide?.includes(group(i)))),
+      selected: new Set(whole.filter(i => lit.includes(group(i)))),
+      camera: { p: s.from, z: 1.24 },
+      explode: k === 'build' && s.add?.length && at < 5 ? 14 : 0,
+      pack: f.power && (k === 'use' || list.slice(0, at + 1).some(x => x.pack)) ? f.power : null,
+      act: s.eye ? { yaw: 0, tilt: 0, eye: rcLab.smile() } : null,
+    }
   }
+  function dress(k) { Object.assign(u, posed(k, Math.min(view().step[k], steps(k).length - 1))) }
   function mount() {
-    const k = view().open, host = $('.hoStage .elViewport')
+    const k = view().open
+    if (k === 'ppt') { const t = setTimeout(() => layDeck().catch(e => { console.error(e); notify('这台电脑没能排出 PPT，请刷新再试') }), 60); return () => clearTimeout(t) }
+    if (k === 'video') {
+      const r = outputs.film($('#hoFilm'), now())
+      reel = r
+      r.frame(r.length - 5200)
+      return () => { if (reel === r) reel = null; r.close() }
+    }
+    const host = $('.hoStage .elViewport')
     if (!host) return () => {}
     u = { ...rcLab.cadInitial(), part: 0, explode: 0, tilt: 0, isolated: null, view: 0, depth: 50, points: [], section: false, noEdges: false }
     dress(k)
@@ -144,7 +201,10 @@ const handover = (() => {
       $('.hoSteps .on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     }
     if (k === 'qty') { v.qty = +arg; redraw() }
-    if (k === 'pack') pack()
+    if (k === 'export') pack()
+    if (k === 'slide') { v.slide = +arg; showDeck(); $('.hoThumbs [aria-current]')?.focus({ preventScroll: true }) }
+    if (k === 'skip') { const name = pages[+arg].name; if (!v.skip.delete(name)) v.skip.add(name); showDeck() }
+    if (k === 'play') playFilm()
     if (k === 'smile') smile()
     if (k === 'update') { remember(); S.book = { ...S.book, [arg]: facts() }; redraw(); notify('已按现在的设计更新') }
     if (k === 'check') { go('engine'); rcLab.show('check'); if (arg) rcLab.command('lab-pfopen:' + arg) }
@@ -153,13 +213,15 @@ const handover = (() => {
 
   // ── Chat and export ──
   function answer(q) {
-    const left = proofs().filter(p => p.level !== 'measured'), old = Object.keys(folders).filter(stale)
+    const left = proofs().filter(p => p.level !== 'measured'), old = written.filter(stale)
+    if (/ppt|幻灯|演示文稿|汇报|路演/i.test(q)) return ['按现在的设计排好了，从最初的问题讲到下一步。不想要的页可以关掉，导出后文字还能改。', 'ho:open:ppt', '打开演示 PPT']
+    if (/视频|录屏|录像|影片/.test(q)) return ['做了一段任务完成时的演示，动作按固件规则推算，画面上标了仿真。', 'ho:open:video', '打开演示视频']
     if (/装配|组装|怎么装|接线|烧录/.test(q)) return [`分 ${steps('build').length} 步，从前面板装到背夹，最后接线、烧录。顺序按 Fusion 装配关系整理，还没有实装过。`, 'ho:open:build', '打开装配步骤']
-    if (/生产|多少钱|\d+ *台|采购|打样|下单|用料/.test(q)) return ['先做 1 台样机。电路板和外壳的生产文件还没有导出，几项用料也没报价，这时候下 50 台风险太大。', 'ho:open:make', '打开生产清单']
+    if (/生产|多少钱|\d+ *台|采购|打样|下单|用料/.test(q)) return ['先做 1 台样机。电路板和外壳的生产文件还没有导出，几项用料也没报价，这时候下 50 台风险太大。', 'ho:open:make', '打开生产资料']
     if (/使用|怎么用|说明书/.test(q)) return ['夹好、接线、打开桌面端，然后看懂它的眼睛就行。', 'ho:open:use', '打开使用说明']
     return [`还缺三类东西。电路板和外壳的生产文件要从原软件导出。${left.length} 项结论还没实测，包括${left.slice(0, 2).map(p => p.name).join('、')}。${old.length ? `${old.map(k => folders[k].name).join('、')}要按新设计更新。` : '几项用料没有报价。'}`, 'ho:check', '看哪些还没测']
   }
-  async function pack() {
+  function bundle() {
     const head = `${S.title} v${S.rev}`, text = (k, list) => `# ${head} · ${folders[k].name}\n\n` + (stale(k) ? `> 设计改过，这一份还没更新：${changes(k)}\n\n` : '') +
       list.map((s, i) => `## ${i + 1}. ${s.t}\n\n${s.d}\n${s.table ? '\n' + s.table.map(r => '- ' + r.join('，')).join('\n') + '\n' : ''}${s.code ? '\n```\n' + s.code.join('\n') + '\n```\n' : ''}${s.check ? '\n核对：' + s.check + '\n' : ''}`).join('\n')
     const cell = x => '"' + String(x).replace(/"/g, '""') + '"'
@@ -170,18 +232,48 @@ const handover = (() => {
       ['验证记录.md', `# ${head} · 验证记录\n\n` + proofs().map(p => `- ${p.name}：${p.value}（${proofLevels[p.level]}）${p.note ? '，' + p.note : ''}\n  依据：${p.basis}`).join('\n') + '\n'],
       ...Object.entries(rcEngineeringData.firmware).map(([name, body]) => ['firmware/RoboCam/' + name, body]),
     ]
-    const blob = archive(files), filename = `${S.title.replace(/[^\w\-\u3400-\u9fff]/g, '_')}-v${S.rev}.zip`
-    const host = window.claude?.use && await window.claude.use('downloads').catch(() => null)
-    if (host) {
-      try { await host.save({ filename, data: blob }) } catch { return notify('没有保存，可以再试一次') }
-    } else {
-      const a = document.createElement('a')
-      a.download = filename
-      a.href = URL.createObjectURL(blob)
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+    return archive(files)
+  }
+  // Model views for the printed steps, the same ones the page shows.
+  function printed(k) {
+    return steps(k).map((_, i) => posed(k, i))
+  }
+  let busy = false
+  async function pack() {
+    if (busy) return
+    const k = view().open, name = `${S.title.replace(/[^\w\-\u3400-\u9fff]/g, '_')}-v${S.rev}-${folders[k].name.replace(' ', '')}`, project = pid
+    const label = s => { const b = $('[data-c="ho:export"] span'); if (b && pid === project && view().open === k) b.textContent = s }
+    busy = true
+    $('[data-c="ho:export"]').disabled = true
+    label('正在生成')
+    try {
+      let blob, ext = { ppt: 'pptx', build: 'pdf', use: 'pdf', make: 'zip' }[k]
+      if (k === 'ppt') {
+        await layDeck()
+        const list = pages.filter(p => !view().skip.has(p.name))
+        if (!list.length) { notify('至少留一页'); return }
+        list.forEach(p => outputs.paint(outputs.sheet(1280, 720), p))
+        blob = await outputs.pptx(list)
+      } else if (k === 'video') {
+        reel.pause()
+        $('.hoPlay').hidden = true
+        const made = await reel.record(t => { bar(t); label(`录制 ${Math.round(t * 100)}%`) })
+        blob = made.blob; ext = made.ext
+      } else if (k === 'make') blob = bundle()
+      else blob = await outputs.pdf(await outputs.manual(folders[k].name, steps(k), book()[k], stale(k) ? `设计改过，这一份还没更新：${changes(k)}` : '', printed(k)))
+      if (pid !== project) return
+      try { await outputs.save(`${name}.${ext}`, blob) } catch { notify('没有保存，可以再试一次'); return }
+      notify(`已导出${folders[k].name}`)
+    } catch (e) {
+      console.error(e)
+      notify(e.message === 'recorder' ? '这个浏览器不能录视频，请换 Chrome 或 Edge' : '没有导出成功，请再试一次')
+    } finally {
+      busy = false
+      const b = $('[data-c="ho:export"]')
+      if (b) b.disabled = false
+      label(action[k])
+      if ($('.hoPlay')) $('.hoPlay').hidden = false
     }
-    notify(`已生成交付包，${files.length} 个文件`)
   }
   return { page, mount, open, command, answer, pack }
 })()

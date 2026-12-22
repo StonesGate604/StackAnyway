@@ -109,7 +109,7 @@ const rcLab = (() => {
   const link = (i) => item('tab:' + i, tabIcons[i], tabs[i])
   // Only screens that have already joined the project are linked.
   const related = (...ids) => {
-    const rows = ids.filter(i => screens.desk().open.includes([null, 'circuit', 'firmware', 'structure', 'desktop'][i])).map(link)
+    const rows = ids.map(link)
     return rows.length ? group('关联工作区', rows.join('')) : ''
   }
   const toolbar = (img, label, opts = '') =>
@@ -600,10 +600,33 @@ const rcLab = (() => {
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
   const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
-  const generator = createGenerator({ ui, show, screen: () => screens.current(), cmd, icon, assembly, paint: repaintCad, pcb, firmware, eyes: eyeFrame,
+  const generator = createGenerator({ ui, show, screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
   const verifier = createVerifier({ ui, cmd, screen: () => screens.current(), paint: repaintCad, act: () => disposeView.act?.() })
+  const structureJob = createStructure({ ui, cmd, screen: () => screens.current(), paint: paintTool, refreshModel: () => disposeView.refresh?.() })
+  const toolPanel = u => u.power ? '' : generator.overlay(u) + verifier.overlay(u) + structureJob.overlay(u)
+  // The band and the function panel belong to every place, so they redraw on their own.
+  function repaintFrame() {
+    const u = ui(), side = $('.wbSide'), nav = $('.wbScreen > .wbNav')
+    if (!side || !nav) return
+    screens.tint()
+    const html = toolPanel(u), body = side.querySelector('.gnBody'), y = body?.scrollTop || 0, label = side.querySelector('.gnPanel')?.getAttribute('aria-label')
+    nav.outerHTML = screens.strip()
+    side.classList.toggle('on', !!html)
+    side.firstElementChild.innerHTML = html
+    if (side.querySelector('.gnPanel')?.getAttribute('aria-label') === label && side.querySelector('.gnBody')) side.querySelector('.gnBody').scrollTop = y
+  }
+  function bindTools(u) {
+    generator.bind(u)
+    verifier.bind(u)
+    structureJob.bind(u)
+  }
+  function paintTool() {
+    if (eng === 3) return repaintCad()
+    repaintFrame()
+    bindTools(ui())
+  }
   addEventListener('workbench-ask', (e) => { if (active()) ask(e.detail) })
   const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
   const buildSteps = [
@@ -682,8 +705,7 @@ const rcLab = (() => {
     const busy = u.power || u.review || u.waiting || u.region || u.drawing
     const cut = u.section ? `<div class="cadFloat cadRange">剖切深度<input id="cadSlice" type="range" min="1" max="99" value="${u.depth}" aria-label="剖切深度"><output>${u.depth}%</output></div>` : ''
     const views = u.viewMenu ? `<div class="cadFloat cadViews">${['等轴测','正视','右视','俯视'].map((name,i)=>cmd('view:'+i,name,i===u.view?'chosen':'')).join('')}</div>` : ''
-    return `<div class="wbModel">${screens.strip()}</div>
-      <svg class="cadAxis" viewBox="-46 -46 92 92" role="group" aria-label="坐标轴，点击切换视图" ${u.region || u.drawing ? 'hidden' : ''}></svg>
+    return `<svg class="cadAxis" viewBox="-46 -46 92 92" role="group" aria-label="坐标轴，点击切换视图" ${u.region || u.drawing ? 'hidden' : ''}></svg>
       <div class="cadTop" ${busy?'hidden':''}>
         <div class="cadFloat cadBar">${cmd('home','重置','','复位装配与相机')}<i></i>
         ${cadButton('views','Box','标准视图',u.viewMenu)}
@@ -694,7 +716,6 @@ const rcLab = (() => {
         <div class="cadFloat cadRange" ${u.spreadOpen?'':'hidden'}>分解视图<input id="elSpread" type="range" aria-label="装配分解" min="0" max="100" value="${u.explode}"><output>${u.explode}%</output></div>
       </div>
       ${powerJob.overlay(u)}
-      ${u.power ? '' : generator.overlay(u) + verifier.overlay(u)}
       ${cadPanel(u)}
       <div class="elMark cadFloat">${cadMarker(u)}</div>
       ${cadDock(u)}`
@@ -919,16 +940,29 @@ const rcLab = (() => {
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
     const u = ui(), key = benchAsked(q)
-    if (key === 'check' && eng !== 3 && /验证/.test(q) && u.power) return false
     if (!key || u.power || u.review || u.waiting || u.region || u.gen?.wait) return false
-    const m = { q, a: key !== 'check' && screens.desk().open.includes(key) ? '已经切到' + benchScreens[key].name + '界面。' : benchReplies[key], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    if (key === 'structure' && screens.place() === 'structure') return false
+    const m = { q, a: benchReplies[key], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
     u.joining = { m, key, run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
+  // The first sentence of a job stays its source until the job is applied or dropped.
+  let carried = null
+  const settled = u => !(u.power && !u.power.saved) && !u.review && !u.waiting && !u.region && !generator.dirty(u)
+  function bring(q, from) {
+    carried = from
+    if (!settled(ui()) || isWorking()) { carried = null; promptBox.value = q; composer(); return notify('工作台里还有没应用的修改，先处理完再发送这一条') }
+    show('home')
+    window.setTimeout(() => {
+      if (!askCad(q)) { promptBox.value = q; composer(); chat() }
+      carried = null
+    }, 350)
+  }
   function askCad(q) {
     if (!active()) return false
-    ui().menu = false
+    if (settled(ui())) ui().from = carried || { text: q }
+    ui().menu = ui().places = false
     if (askScreen(q)) return true
     screens.learn(q)
     if (!cadActive()) {
@@ -936,10 +970,8 @@ const rcLab = (() => {
       const info = answer(q)
       if (info) { postTurn({ q, a: info[0], cmd: info[1], cta: info[2], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }); return true }
       if (eng === 5 && !powerJob.wants(q)) return costs().answer(q)
-      if (!powerJob.wants(q) && !generator.can(q)) return false
-      const asked = roleOf(activeRoom)
+      if (!powerJob.wants(q)) return generator.can(q) && generator.ask(q)
       show('home')
-      if (!powerJob.wants(q)) { roleOverride = asked; updateAssistant(true) }
     }
     const u = ui(),
       r = u.region
@@ -950,7 +982,7 @@ const rcLab = (() => {
         if (u.power) generator.close(u, false)
         return true
       }
-      if (!/验证|注意事项|帮我检查|核对当前|测量/.test(q) && !/[上下左右前后]移|挪/.test(q)) return generator.ask(q)
+      if (!/验证|注意事项|帮我检查|核对当前|测量|检查装配间隙/.test(q) && !/[上下左右前后]移|挪/.test(q)) return generator.ask(q)
     }
     if (u.review || u.waiting) {
       promptBox.value = q
@@ -994,8 +1026,7 @@ const rcLab = (() => {
     generator.sync()
     if (!cadActive()) {
       if (eng === 5 && activeRoom === 'arch' && !u.power) costs().sync()
-      else $('#prompts').innerHTML = u.power ? powerJob.prompts(u)
-        : ['circuit', 'firmware'].includes(screens.current()) ? btn('q:0', '帮我检查选区', 'ideaChip') : ''
+      else $('#prompts').innerHTML = u.power ? powerJob.prompts(u) : u.gen ? u.gen.wait ? '' : generator.prompts(u, 2) : screens.ideas().slice(0, 2).map(pill).join('')
       return
     }
     if (u.review && u.review.base !== JSON.stringify(S.cadEdits)) u.review = null
@@ -1030,9 +1061,7 @@ const rcLab = (() => {
     }
     if (u.power) $('#prompts').innerHTML = powerJob.prompts(u)
     else if (u.gen) {
-      // One way to refine the panel, one way deeper into its specialist's screen.
-      const deeper = screens.ideas().find(i => i.screen && benchScreens[i.screen].role === u.gen.owner)
-      $('#prompts').innerHTML = u.gen.wait ? '' : generator.prompts(u, deeper ? 1 : 2) + (deeper ? pill(deeper) : '')
+      $('#prompts').innerHTML = u.gen.wait ? '' : generator.prompts(u, 2)
     }
     else if (u.waiting || u.review) {
       $('#prompts').innerHTML = ''
@@ -1062,14 +1091,14 @@ const rcLab = (() => {
     const y = rail.scrollTop
     $('.cadOverlay').innerHTML = cadOverlay(u)
     $('.elCad .elList').scrollTop = y
+    repaintFrame()
     bindCadTarget()
     disposeView.refresh?.()
   }
   function bindCadTarget() {
     const u = ui()
     powerJob.bind(u)
-    generator.bind(u)
-    verifier.bind(u)
+    bindTools(u)
     const target = $('#elTarget')
     if (target) target.onchange = () => {
       assembly.locate(u, assembly.owner(u.region.hits.find(hit => hit.id === +target.value).occurrence))
@@ -1167,22 +1196,24 @@ const rcLab = (() => {
     const u = ui(), to = benchScreens[key]
     if (!to) return
     const leaving = eng !== to.eng
-    u.menu = false
+    u.menu = u.places = false
     if (key !== 'home') {
-      if (u.gen && !u.gen.wait) generator.close(u, false)
+      if (u.gen && u.gen.host !== key && !u.gen.wait) generator.close(u, false)
       if (key === 'desktop' && !agentRooms.desktop) agentRooms.desktop = emptyRoom()
       roleOverride = null
     } else if (!u.gen) roleOverride = null
-    if (u.screen === 'check' || key === 'check') {
+    if (benchScreens[u.screen]?.host || to.host || u.heat) {
       verifier.leave()
       Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false, measure: false, region: null, drawing: false, view: 0 })
     }
     u.screen = key
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
     screens.open([key])
-    if (key === 'structure' && !u.power) { closeCadPanels(u); u.parts = true }
-    else if (key === 'check' || key === 'home' && !u.gen) u.parts = false
+    if (u.gen?.host === key && u.gen.spec) closeCadPanels(u)
+    else if (key === 'structure' && !u.power) { closeCadPanels(u); u.parts = true }
+    else if (to.host || key === 'home') u.parts = false
     eng = to.eng
+    structureJob.stage(u)
     pause()
     if (leaving) redraw()
     else repaintCad()
@@ -1206,7 +1237,8 @@ const rcLab = (() => {
   function renderLab() {
     screens.tint()
     const page = [null, layout, ide, cad, desktop, costPage][eng]()
-    return eng === 3 ? page : '<div class="wbScreen">' + screens.strip() + page + (ui().power ? powerJob.dock(ui()) : '') + '</div>'
+    const html = toolPanel(ui())
+    return `<div class="wbScreen">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div>${ui().power && eng !== 3 ? powerJob.dock(ui()) : ''}</div>`
   }
   function addLog(text) {
     const u = ui()
@@ -1300,7 +1332,7 @@ const rcLab = (() => {
       lines.scrollTop = lines.scrollHeight
     }
     if (eng === 1 && !flow()) disposeView = boardView()
-    if (eng !== 3) powerJob.bind(u)
+    if (eng !== 3) { powerJob.bind(u); bindTools(u) }
     if (eng === 2) {
       const code = $('.elCode')
       code.scrollTop = (u.line - 1) * 23 - Math.floor(code.clientHeight * 0.3)
@@ -1374,28 +1406,32 @@ const rcLab = (() => {
     if (k === 'idea') {
       u.menu = false
       if (benchIdeas[n]) ask(benchIdeas[n].q)
-      if ($('.wbList')) repaint()
+      if ($('.wbList')) { repaintFrame(); bindTools(u) }
       return true
     }
     if (k === 'shut') {
       screens.shut(arg)
-      show('home')
+      show(benchPlace(arg))
       return true
     }
-    if (k === 'menu') {
-      u.menu = !u.menu
-      repaint()
-      $('.wbMenu')?.focus({ preventScroll: true })
+    if (k === 'menu' || k === 'places') {
+      const open = !u[k]
+      u.menu = u.places = false
+      u[k] = open
+      repaintFrame()
+      bindTools(u)
+      $(k === 'menu' ? '.wbMenu' : '.wbPlace')?.focus({ preventScroll: true })
       return true
     }
     if (powerJob.command(k, arg)) return true
     if (verifier.command(k, arg)) return true
     // The tree and the editing tools need the panel's space.
-    if (screens.current() === 'check' && ['parts', 'manual', 'lasso', 'explode', 'slice', 'measure', 'part'].includes(k)) {
-      if (k === 'part' && !n) return true
-      show('home')
+    if (structureJob.command(k, arg)) return true
+    if (benchScreens[screens.current()].host && eng === 3 && ['parts', 'manual', 'lasso', 'explode', 'slice', 'measure', 'part'].includes(k)) {
+      if (k === 'part') return true
+      show(screens.place())
     }
-    if (k === 'gnkit') return generator.command(k, arg)
+    if (k.startsWith('gn')) return generator.command(k, arg)
     if (cadActive()) {
       if (generator.command(k, arg)) return true
       const clear = () => {
@@ -1469,6 +1505,7 @@ const rcLab = (() => {
           invalidate()
           S.cadEdits = edits
           S.reason = '结构修改 · ' + title
+          credit()
           u.review = null
           u.before = false
           assembly.locate(u, 0)
@@ -1690,10 +1727,10 @@ const rcLab = (() => {
       ['连续完成怎么办？', '改成 1 秒', '验证方案'],
     ][eng]
   document.addEventListener('pointerdown', (e) => {
-    if (!active() || !ui().menu || e.target.closest('.wbNav')) return
-    ui().menu = false
+    if (!active() || !(ui().menu || ui().places) || e.target.closest('.wbNav')) return
+    ui().menu = ui().places = false
     $('.wbList')?.remove()
-    $('.wbMenu')?.setAttribute('aria-expanded', 'false')
+    for (const b of $$('.wbMenu, .wbPlace')) b.setAttribute('aria-expanded', 'false')
   }, true)
   document.addEventListener(
     'keydown',
@@ -1725,6 +1762,7 @@ const rcLab = (() => {
     show,
     assembly,
     cadInitial,
+    bring, from: () => ui().from, carried: () => carried,
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,

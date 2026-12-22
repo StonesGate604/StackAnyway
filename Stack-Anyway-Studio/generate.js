@@ -44,7 +44,7 @@ const genExamples = ['加电池，不连电脑也能用', '晚上眼睛太亮了
 
 // ── Turning a request into a plan ──
 const genTopics = {
-  light: { test: /亮|暗|刺眼|晃眼|夜|晚上/, title: '眼睛亮度', say: '拖动亮度，灯板预览和电流会一起变。', focus: 'leds',
+  light: { test: /亮|暗|刺眼|晃眼|夜|晚上/, title: '眼睛亮度', say: v => v.light === 5 ? '先调到夜间亮度，还没有写进项目。看着合适就点「应用到项目」，也可以接着拖动。' : '拖动亮度，灯板预览和电流会一起变。', focus: 'leds',
     blocks: [{ type: 'eyes' }, { type: 'controls', params: ['light'] }, { type: 'presets', items: [['白天', { light: 14 }], ['夜间', { light: 5 }], ['最暗', { light: 1 }]] }, { type: 'metrics', ids: ['ledCurrent'] }],
     next: ['把固件改动也加上', '微笑久一点会多费电吗？'] },
   face: { test: /表情|笑|眼神|图案|像素|眨眼/, title: '表情编辑', say: '直接点灯珠就能改图案，两只眼睛同步。', focus: 'leds',
@@ -104,6 +104,8 @@ function genCompose(q, open, values) {
   if (/笑.*费电|费电.*笑/.test(q)) blocks = [{ type: 'eyes' }, { type: 'controls', params: ['hold', 'alerts'] }, { type: 'metrics', ids: ['average', 'ledCurrent', 'runtime'] }]
   const amount = q.match(/(\d+)\s*(?:台|套|个)/), set = {}
   if (hits.includes('cost') && amount) set.qty = +amount[1]
+  // A clear direction gets a first proposal. The slider and undo stay with the user.
+  if (hits.includes('light') && /太亮|暗一|调暗|刺眼|晃眼/.test(q)) set.light = 5
   if (adding) {
     const seen = new Set(open.blocks.map(genKey))
     const fresh = blocks.filter(b => !seen.has(genKey(b)))
@@ -233,7 +235,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     }
     const m = { q, a: '这次没有生成完，请再说一次。', ctx: old ? '界面 · ' + old.spec.title : 'RoboCam 整机', at: Date.now(), rev: S.rev, workspaceEvent: true }
     const abort = new AbortController(), project = pid
-    const g = { id: old?.id || crypto.randomUUID(), wait: true, abort, old, v: old?.v }
+    const g = { id: old?.id || crypto.randomUUID(), host: old?.host || benchPlace(screen()), wait: true, abort, old, v: old?.v }
     for (const k of ['parts', 'viewMenu', 'spreadOpen', 'section', 'measure', 'drawing']) u[k] = false
     u.region = null
     u.gen = g
@@ -281,10 +283,14 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     const { spec, source, v, known } = g.ready
     Object.assign(g, { spec, owner: genOwner(spec), source, v, ready: null, wait: false, old: null, fresh: spec.blocks.filter(b => !known.includes(genKey(b))).map(genKey) })
     u.gens = [...(u.gens || []).filter(x => x.id !== g.id), g].slice(-4)
-    // The answer stays with whoever was asked; the panel itself opens beside the whole model.
-    roleOverride = roleOf(activeRoom)
+    // A function stays in the place where it was asked for. Only one that needs the model
+    // moves, to the structure.
+    const solid = spec.open || spec.blocks.some(b => b.type === 'locate' || b.params?.some(p => ['bore', 'tilt', 'explode'].includes(p)))
+    if (solid && benchScreens[g.host].eng !== 3) g.host = 'structure'
+    // Cost is about the whole product, whichever place the question came from.
+    else if (spec.blocks.some(b => b.type === 'bom')) g.host = 'home'
     stageModel(u, g)
-    if (screen() !== 'home') show('home')
+    if (screen() !== g.host) show(g.host)
     else if ($('.elCad')) paint()
     if (known.length) $('.gnNew')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     g.fresh = []
@@ -340,11 +346,11 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
   const names = { controls: '调节项', metrics: '数值', presets: '预设', bars: '供电对比', curve: '曲线', eyes: '灯板预览', bom: '用料清单', code: '固件', board: '电路板', locate: '定位', checks: '核对项' }
   function overlay(u) {
     const g = u.gen
-    if (!g || screen() !== 'home') return ''
+    if (!g || screen() !== g.host) return ''
     if (g.wait && !g.old) return '<div class="gnPanel cadFloat gnWaiting" role="status"><p>正在拼界面…</p><i></i><i></i><i></i></div>'
     const show = g.wait ? g.old : g, { spec } = show
     return `<section class="gnPanel cadFloat ${g.wait ? 'gnBusy' : ''}" aria-label="${esc(spec.title)}" ${g.wait ? 'inert' : ''}><div class="gnHead"><h3>${esc(spec.title)}</h3><button type="button" class="gnOwner" data-c="lab-gntalk" title="和负责这个界面的同事聊"><i style="background:${agentColors[show.owner]}"></i>${show.owner === 1 ? '系统架构师' : roles[show.owner]}</button>
-      <button type="button" data-c="lab-gnpin" class="${pinned(show) >= 0 ? 'chosen' : ''}" aria-pressed="${pinned(show) >= 0}">${pinned(show) >= 0 ? '已留下' : '留下'}</button>${icon('gnclose', 'X', '关闭界面')}</div>
+      <button type="button" data-c="lab-gnpin" class="${pinned(show) >= 0 ? 'chosen' : ''}" aria-pressed="${pinned(show) >= 0}">${pinned(show) >= 0 ? '已留下' : '留下'}</button></div>
       <div class="gnBody">${spec.blocks.map((b, i) => `<div class="gnBlock ${show.fresh?.includes(genKey(b)) ? 'gnNew' : ''}" style="--i:${Math.max(0, show.fresh?.indexOf(genKey(b)) ?? 0)}" data-block="${i}"><div class="gnLive">${g.wait ? '' : draw[b.type](b, show.v)}</div>
         <button type="button" class="gnDrop" data-c="lab-gndrop:${i}" aria-label="移除${names[b.type]}" title="移除${names[b.type]}">${I('X', 13)}</button></div>`).join('')}
         <p class="gnSource">${show.source}，数值由项目数据和厂商资料估算</p></div>
@@ -451,13 +457,13 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       u.gen = next
       roleOverride = null
       stageModel(u, next)
-      show('home')
+      show(next.host)
       return true
     }
     if (!g) return true
     if (k === 'gnclose') { u.gens = (u.gens || []).filter(x => x !== g && x !== g.old); roleOverride = null; close(u); return true }
     if (g.wait) return true
-    if (k === 'gntalk') { roleOverride = null; chat(); return true }
+    if (k === 'gntalk') { roleOverride = g.owner; chat(); return true }
     if (k === 'gnnext') { window.setTimeout(() => ask2(g.spec.next[+arg])); return true }
     if (k === 'gndrop') {
       g.spec.blocks.splice(+arg, 1)
@@ -470,7 +476,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       if (at >= 0) S.kits.splice(at, 1)
       else {
         const set = Object.fromEntries(Object.keys(genParams).filter(p => !genParams[p].keep && g.v[p] !== genParams[p].base(S)).map(p => [p, g.v[p]]))
-        S.kits = [...S.kits, { id: g.id, title: g.spec.title, source: g.source, set, spec: structuredClone(g.spec) }].slice(-5)
+        S.kits = [...S.kits, { id: g.id, title: g.spec.title, host: g.host, source: g.source, set, spec: structuredClone(g.spec) }].slice(-5)
       }
       save()
     }
@@ -485,6 +491,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       S.tune = { ...S.tune, light: g.v.light, ...(pixels && { pixels }) }
       if (Math.abs(g.v.bore - genParams.bore.base(S)) > .001) S.cadEdits = { ...S.cadEdits, bore: +(g.v.bore - 6.6).toFixed(2) }
       S.reason = done.join('，')
+      credit()
       save()
       notify('已应用到草稿，可撤销')
     }
@@ -497,12 +504,12 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     const u = ui()
     for (const kit of S.kits || []) {
       const spec = !(u.gens || []).some(g => g.id === kit.id) && genCheck(kit.spec)
-      if (spec) u.gens = [...(u.gens || []), { id: kit.id, spec, owner: genOwner(spec), source: kit.source, v: start(u, kit.set), wait: false, fresh: [] }]
+      if (spec) u.gens = [...(u.gens || []), { id: kit.id, host: benchScreens[kit.host] && !benchScreens[kit.host].host ? kit.host : 'home', spec, owner: genOwner(spec), source: kit.source, v: start(u, kit.set), wait: false, fresh: [] }]
     }
     return (u.gens || []).filter(g => g.spec)
   }
   const ask2 = q => q && window.dispatchEvent(new CustomEvent('workbench-ask', { detail: q }))
   const prompts = (u, most) => u.gen.wait ? '' : (u.gen.spec.next || []).slice(0, most).map((s, i) => cmd('gnnext:' + i, esc(s), 'ideaChip')).join('')
   const edits = (u, base) => u.gen?.v && !u.gen.wait ? { ...base, bore: +(u.gen.v.bore - 6.6).toFixed(2) } : base
-  return { list, can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
+  return { list, dirty: u => !!u.gen?.v && (!!u.gen.wait || changed(u.gen).length > 0 || redrawn(u.gen)), can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
 }

@@ -3,7 +3,7 @@ const workspaceNames = ['白板', '设计', '工作台', '交付']
 const phases = workspaceNames
 const phaseIcons = ['Layers', 'Palette', 'Box', 'Package']
 // Slot zero was the signal view. Keep persisted workspace IDs stable.
-const tabs = [null, '硬件', '固件', '结构', '桌面软件']
+const tabs = [null, '电路', '固件', '结构', '软件']
 const tabIcons = ['Workflow', 'Cpu', 'CodeXml', 'Box', 'CodeXml']
 const markerFont = 'Segoe UI, Microsoft YaHei UI, PingFang SC, sans-serif'
 function phaseMark(i, label = workspaceNames[i]) {

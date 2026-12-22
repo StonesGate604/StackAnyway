@@ -1,0 +1,45 @@
+/* Where you are is the colour around you: the band, the frame and the conversation's
+   header all take the place's colour. The whole model is the neutral home. */
+.wbScreen { background: var(--place-hue, transparent) }
+body[data-theme='light'] .wbScreen { background: var(--place-hue, transparent) }
+body[data-place='home'] .wbScreen { background: var(--phase-bg) } body[data-theme='light'][data-place='home'] .wbScreen { background: #fff }
+.wbScreen > .wbNav { height: 60px; padding: 0 14px; border: 0; gap: 10px; background: none; --on: #15171c; color: var(--on) }
+body[data-place='home'] .wbScreen > .wbNav { border-bottom: 1px solid var(--line); --on: var(--ink) }
+.wbBody { flex: 1; min-height: 0; display: flex; margin: 0 8px 8px; border-radius: 14px; overflow: hidden; background: var(--phase-surface, #fff) }
+body[data-place='home'] .wbBody { margin: 0; border-radius: 0 }
+.wbMain { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; container-type: inline-size }
+.wbMain > * { flex: 1; min-height: 0; height: auto }
+.wbSide.elRoot { display: block; flex: none; width: 0; min-height: 0; height: auto; overflow: hidden; background: var(--paper); transition: width .3s cubic-bezier(.22,.8,.24,1) }
+.wbSide.on { width: calc(var(--gen) + 1px); border-left: 1px solid var(--rule) }
+.wbSide > .elCad { position: static; width: var(--gen); height: 100%; background: none; container-type: normal }
+.wbSide .gnPanel { position: static; border: 0; box-shadow: none; border-radius: 0; max-height: none; background: none; animation: none }
+.wbSide .gnHead { padding-top: 15px } .wbSide .gnPanel h3 { font-size: 18px }
+
+.wbNav button { color: var(--on) }
+.wbWhere { position: relative; flex: none }
+.wbNav .wbPlace { position: relative; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 12px 0 8px; border-radius: 12px; background: #fff; color: #15171c; font-size: 17px }
+.wbPlace b { font-weight: 680 } .wbPlace .wbMark { width: 27px; height: 27px }
+body[data-place='home'] .wbNav .wbPlace { background: #eceef2 } .wbNav .wbPlace:hover { box-shadow: 0 0 0 2px #15171c26 }
+body[data-theme='dark'][data-place='home'] .wbNav .wbPlace { background: #34363d; color: #f4f4f8 }
+.wbCut { width: 1px; height: 24px; background: currentColor; opacity: .22; flex: none }
+.wbNav .wbTab { height: 38px; padding: 0 13px 0 11px; font-weight: 500 }
+.wbNav .wbTab:hover, .wbNav .wbMenu:hover, .wbNav .wbShut:hover { background: color-mix(in srgb, var(--on) 9%, transparent); color: var(--on) }
+body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, #fff 62%, transparent); color: var(--on); font-weight: 650 }
+body[data-phase='engine'][data-place='home'] .wbNav .wbTab.chosen { background: color-mix(in srgb, var(--on) 9%, transparent) }
+.wbNav .wbShut { margin: 6px 2px 0 -2px; color: var(--on) }
+.wbDot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 2px #fff } .wbPlace .wbDot { position: absolute; top: -2px; right: -2px }
+.wbTab.wbBusy .glyph, .wbTab.wbBusy > :first-child, .wbPlace.wbBusy .wbMark { animation: wbPulse 1.3s ease-in-out infinite }
+.wbNav .wbList button { color: var(--ink) } .wbWhere .wbList { top: 48px }
+.wbNav .wbPlaces button { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; row-gap: 0; align-items: center; justify-items: start; padding: 8px 12px 8px 9px } .wbPlaces .wbMark { grid-row: 1/3; width: 36px; height: 36px }
+.wbPlaces small { grid-column: 2 } .wbPlaces .wbDot { grid-column: 3; grid-row: 1/3 } .wbNav .wbPlaces b { font-size: 15px } .wbNav .wbPlaces .chosen { background: color-mix(in srgb, var(--tab-hue) 26%, transparent) }
+.elCad .pwSaved { top: 16px; left: 18px }
+body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
+
+/* Structure functions */
+.stKnobs { display: grid; gap: 15px; padding: 8px 0 16px } .stLive { border-top: 1px solid var(--rule); padding-top: 16px }
+.stSay { margin: 14px 0 0; font-size: 14px; line-height: 1.6; color: var(--high) } .stLive > .stSay:first-child { margin: 0 0 12px }
+.stScale { display: grid; grid-template-columns: 1fr auto; gap: 5px 0; margin-top: 16px; font-size: 12px; color: var(--low) } .stScale i { grid-column: 1/-1; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #c7d1cc, #fad96b 33%, #ff8c33 66%, #ed3324) }
+.stGap { display: block; width: 100%; margin-top: 16px } .stGap rect { fill: #ff5a3633 } .stGap path { fill: none } .stGap .axis { stroke: var(--rule) } .stGap .line { stroke: var(--high); stroke-width: 2 } .stGap .now { stroke: var(--em); stroke-width: 1.5 } .stGap circle { fill: var(--em); stroke: var(--paper); stroke-width: 2 } .stGap text { font-size: 12px; fill: var(--low) }
+.elCad .stParts button { position: relative; display: flex; width: 100%; height: 40px; padding: 0 2px; border-top: 1px solid var(--rule); border-radius: 0; justify-content: space-between; font-size: 14px }
+.stParts i { position: absolute; left: 0; bottom: -1px; height: 3px; width: var(--w); background: color-mix(in srgb, var(--high) 30%, transparent) } .stParts .thin i { background: #ed3324 } .stParts b { font-weight: 600; font-variant-numeric: tabular-nums } .stParts .thin b { color: #d6402b } body[data-theme='dark'] .stParts .thin b { color: #ff8770 }
+@media (prefers-reduced-motion: reduce) { .wbSide.elRoot { transition: none } }

@@ -72,7 +72,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     m.planId = m.at + '-' + source
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
-      summary: '四项都改好了。点左上角的界面可以逐个查看，满意再应用。' }
+      summary: '四项都改好了。点上方那一排可以逐个查看，满意再应用。' }
     Object.assign(u, { file: 'Config.h', line: 5, end: 5, flow: true })
     u.power = { m, f, plan, before: false, draft: (old?.draft || 0) + 1,
       quotes: { ...old?.quotes }, camera: old?.camera, last: old?.plan }
@@ -98,7 +98,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
       return reply(q, `约 ${powerHours(plan).toFixed(1)} 小时。按 ${powerPlans[plan].mAh} mAh、转换效率 85%、待机平均 100 mA 估算，舵机频繁动作时会更短。待机电流需要拿实物测。`)
     if (!j && plan) {
       if (/背夹|夹子|头部|去掉|拿掉|挪|移/.test(q)) reopen()
-      else return reply(q, `电池已经加在${powerPlans[plan].name}里了。点左上角的「已加电池」可以重新查看或修改。`)
+      else return reply(q, `电池已经加在${powerPlans[plan].name}里了。点模型左上角的「已加电池」可以重新查看或修改。`)
     }
     const current = job()
     if (!current) return begin(q, 'head')
@@ -200,7 +200,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
   function command(k, arg) {
     const u = ui(), j = u.power
     if (!k.startsWith('pw')) {
-      if (!j || eng !== 3 || ['origin', 'screen', 'menu', 'idea', 'view', 'tab'].includes(k)) return false
+      if (!j || eng !== 3 || ['origin', 'screen', 'menu', 'places', 'idea', 'view', 'tab'].includes(k)) return false
       notify(busy(j) ? '小栈正在改，请稍候' : '请先应用或放弃这次修改')
       return true
     }
@@ -222,6 +222,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     if (k === 'pwapply') {
       store({ plan: j.plan, quotes: j.quotes })
       S.reason = `加电池，不连电脑也能收到提醒。${powerPlans[j.plan].mAh} mAh 电池放在${powerPlans[j.plan].name}，同步修改结构、电路、固件和用料。`
+      credit()
       u.power = null
       save()
       notify('四项修改已应用到草稿，可撤销')
@@ -229,6 +230,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     if (k === 'pwremove') {
       store(null)
       S.reason = '去掉电池，恢复外接供电'
+      credit()
       u.power = null
       save()
       notify('已去掉电池，可撤销')

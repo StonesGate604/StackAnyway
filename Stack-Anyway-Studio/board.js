@@ -169,6 +169,8 @@ function updateMenu() {
       else items += btn('titleAdd','加标题','noteTitleAction')
     }
     if (picked.length > 1) items += bt('group', 'Group', n.group ? '取消编组' : '编组')
+    if (isRobo() && picked.length === 1 && (n.text || n.ask) && n.type !== 'stroke' && !n.heading)
+      items += btn('bringNote', I('Box', 15) + '带到工作台', 'noteTitleAction bringNote')
     items += ideaButtons(picked)
     items +=
       bt('talk', 'Sparkles', '引用到对话') +
@@ -207,6 +209,29 @@ function showColors() {
   menu.style.left = cap(box.offsetLeft, 5, B.clientWidth - menu.offsetWidth - 5) + 'px'
   menu.style.top =
     (box.offsetTop + 98 < $('.canvasDock').offsetTop ? box.offsetTop + 48 : box.offsetTop - 50) + 'px'
+}
+// A note becomes a request in the workbench. Whatever is applied for it keeps the
+// note as its source, so the delivery page can lead back here.
+function bringNote(n) {
+  const q = n.ask || [n.title, n.text].filter((s, i, all) => s && all.indexOf(s) === i).join('：').replace(/\s*\n\s*/g, '').slice(0, 160)
+  const from = { id: n.id, text: (n.text || n.title).replace(/\s*\n\s*/g, '') }
+  sel = []
+  go('engine')
+  rcLab.bring(q, from)
+}
+function showNote(id) {
+  const n = by(id)
+  if (!n) return notify('这张便签已经从白板删掉了')
+  go('canvas')
+  requestAnimationFrame(() => {
+    sel = [id]
+    refresh()
+    guide.frame([id])
+  })
+}
+// Every applied change remembers the sentence that asked for it.
+function credit(from) {
+  S.trail = [...(S.trail || []), { what: S.reason, from: from || rcLab.from(), at: Date.now() }].slice(-12)
 }
 function boardAction(c, id) {
   if (ideaAction(c, id)) return true
@@ -286,6 +311,9 @@ function boardAction(c, id) {
     }
     case 'editHere':
       editHere(sel[0])
+      break
+    case 'bringNote':
+      bringNote(by(sel[0]))
       break
     case 'talk':
       openAI()
@@ -489,6 +517,7 @@ function boardKey(e) {
   if (S.boardEdition && ['pageup','pagedown','home'].includes(k)) {
     e.preventDefault()
     if(k==='home')designBoard.restore(true)
+    else if(S.wide)designBoard.step(k==='pageup'?-1:1)
     else {
       autoFit=false
       oy+=(k==='pageup'?1:-1)*(B.clientHeight-176)*.9

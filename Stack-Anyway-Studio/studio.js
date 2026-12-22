@@ -1011,7 +1011,7 @@ function archive(files) {
   const word = (n, k = 2) => Array.from({ length: k }, (_, i) => (n >>> (i * 8)) & 255),
     long = (n) => word(n, 4)
   for (const [name, str] of files) {
-    const body = enc.encode(str),
+    const body = str instanceof Uint8Array ? str : enc.encode(str),
       fn = enc.encode(name)
     let crc = -1
     for (let n of body) {
@@ -1104,6 +1104,7 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd,shift=false) {
+  if (cmd.startsWith('showNote:')) return showNote(cmd.slice(9))
   if (designBoard.command(cmd) || handover.command(cmd)) return
   if (['canvas','engine','ship'].includes(cmd)) return nav(cmd)
   if (['approve','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')

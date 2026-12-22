@@ -50,3 +50,11 @@
 #board #world .frameBar .framePlay {color:var(--ipanel)}
 #objectHits {max-height:52vh;overflow:auto}
 #findObject {margin:4px 0 12px}
+
+/* Seen from far away, the board becomes a map of its questions. */
+#boardMap {position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#boardMap button {position:absolute;left:0;top:0;height:26px;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--ink);font:650 13px/1 inherit;font-family:inherit;white-space:nowrap;pointer-events:auto;cursor:pointer}
+#boardMap b {font-weight:500;opacity:.55} #boardMap button:hover {text-decoration:underline;text-underline-offset:4px} #boardMap[hidden] {display:none}
+#board #objectMenu .bringNote {display:flex;align-items:center;gap:6px;padding:0 10px;font-weight:600}
+.fromNote {display:flex;align-items:center;gap:5px;max-width:100%;border:0;background:none;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.fromNote:hover {text-decoration:underline}

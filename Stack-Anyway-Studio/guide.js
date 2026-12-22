@@ -533,6 +533,6 @@ const guide = (() => {
  document.addEventListener('pointerdown',e=>{if(playing&&!player.contains(e.target))pauseDemo()},true)
  promptBox.addEventListener('input',pauseDemo)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseDemo()})
- return {chapters,jump,active,project,pauseDemo,command,draw,decorate,density,opened,prompt,resetUI,sync}
+ return {chapters,jump,active,project,pauseDemo,command,draw,decorate,density,frame,opened,prompt,resetUI,sync}
 })()
 

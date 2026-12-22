@@ -78,6 +78,8 @@ const proofItems = [
     basis: '假设值。低于 45 mA 时 IP5306 会自动关断。', est: v => `${v.standby} mA`, when: s => !!s.power },
   { id: 'runtime', name: '续航', unit: '小时', needs: ['power', 'light', 'pixels', 'order'], how: '充满后按平时的提醒次数放电，直到关机。',
     basis: '按电池容量、转换效率 85% 和待机电流计算。', est: v => `${genMetrics.runtime.value(v).toFixed(1)} 小时`, when: s => !!s.power },
+  { id: 'reach', name: '点头时会不会碰到自己', needs: ['cad'], how: '断电后用手慢慢转到两端，听有没有刮擦声。',
+    basis: '按 Fusion v20 的舵机轴线转动外壳。固件允许离开中位 30° 和 40°，比这个范围大。', fact: () => `低头 ${clashEdge.down.toFixed(0)}° 会碰到`, bad: true },
   { id: 'glare', name: '晚上看眼睛刺不刺眼', needs: ['light', 'pixels'], how: '关灯，坐在平时的位置看 1 分钟。', basis: '每个人感受不同，只能拿实物看。' },
   { id: 'clamp', name: '夹在显示器上稳不稳', needs: ['power', 'cad'], how: '夹到显示器上连续播放 20 次提醒，看有没有滑动。', basis: '夹持力和屏幕边框有关，模型里算不出来。' },
   { id: 'cable', name: '转头时线会不会拉紧', needs: ['power', 'cad'], how: '手动把头转到两端，看线缆有没有绷直。', basis: '线缆没有画进 Fusion 模型。' },
@@ -90,9 +92,9 @@ function proofs(s = S) {
   return proofItems.filter(p => !p.when || p.when(s)).map(p => {
     const done = s.measured?.[p.id], sim = p.sim && s.rehearsal
     const live = done && done.key === proofKey(s, p.needs), fresh = sim && (sim.ok || p.id !== 'react') && sim.key === proofKey(s, ['power', 'light', 'pixels', 'sec', 'order'])
-    const level = live ? 'measured' : fresh ? 'simulated' : p.est ? 'estimate' : 'none'
-    const value = live ? p.unit ? `${done.value} ${p.unit}` : done.ok ? '通过' : '没通过' : fresh ? p.sim(sim) : p.est ? p.est(v) : p.sim ? sim?.ok === false ? '没跑完' : '还没跑' : '要拿实物试'
-    const bad = live ? done.ok === false : p.id === 'peak' && +value.split(' ')[0] > v.supply
+    const level = live ? 'measured' : fresh || p.fact ? 'simulated' : p.est ? 'estimate' : 'none'
+    const value = live ? p.unit ? `${done.value} ${p.unit}` : done.ok ? '通过' : '没通过' : p.fact ? p.fact() : fresh ? p.sim(sim) : p.est ? p.est(v) : p.sim ? sim?.ok === false ? '没跑完' : '还没跑' : '要拿实物试'
+    const bad = live ? done.ok === false : p.bad || p.id === 'peak' && +value.split(' ')[0] > v.supply
     return { ...p, level, value, bad, note: live ? done.note : '', old: !!done && !live }
   })
 }
@@ -207,6 +209,7 @@ function createVerifier({ ui, cmd, screen, paint, act }) {
       invalidate()
       S.tune = { ...S.tune, oneByOne: true }
       S.reason = '舵机改成逐颗转动'
+      credit({ text: '验证时发现，三颗舵机同时动会超过供电上限' })
       save()
       notify('已改成逐颗转动，可撤销')
       start()

@@ -65,7 +65,8 @@ function boardStudy(base, ids) {
   down('choose','journey-q');down('meet1','scope')
   say(2,'分清三种提醒','这几件事不要混在一起。先解决我写东西时错过结果的问题。',
     '那就先做完成提醒。审批需要明确授权，会后要恢复上下文，这两种都不能用一个笑脸代替。','scope','journey-q chain0 chain2 meet0 meet2','7:20')
-  use(3,3,{keep:ids('scope'),source:'7:20'})
+  title('remind',2590,'怎样提醒，才不打断我？')
+  use(3,3,{add:ids('remind toast bar'),keep:ids('scope'),source:'7:20'})
   use(4,3,{keep:ids('scope toast bar'),park:'toast'})
   title('signal-q',3235,'余光里，什么信号刚刚好？')
   note('voice',0,3337,'语音播报','不用抬头也能听到，\n但会打断写作和通话。',rose)
@@ -225,12 +226,19 @@ function boardStudy(base, ids) {
   line('hands','mistake',1,3,'冲突');line('mistake','later')
   say(11,'检查手势误触','能不能抬手直接展开？可我开会也会挥手。','先把张手和握拳画成备选。原稿提到停留半秒以上再识别，误触率还要实测。首版保留点击和 Esc。',
     'hands mistake later','F23 receipt-rule',summary)
+  // Ideas that need the workbench. Each carries the sentence it asks there.
+  title('try-q',15980,'光画不行，得真的试一下')
+  ;[['power','出门也想收到提醒','不连电脑也能用，\n任务完成照样提醒我。','加电池，不连电脑也能用',mint],
+    ['light','晚上别太刺眼','关了灯写东西时，\n眼睛要暗一点。','晚上眼睛太亮，调暗一点',yellow],
+    ['nod','低头看我的时候','点头的幅度大一点，\n会不会碰到自己？','点头的时候会不会碰到？',blue]
+  ].forEach(([k,label,text,ask,color],i)=>{note('try-'+k,478*i,16110,label,text,color);extras.at(-1).ask=ask})
   use(19,12,{source:'7:60'})
   use(20,12,{source:summary,park:'hands F23 receipt-out receipt-in receipt-rule'})
-  use(21,12)
+  use(21,12,{add:ids('prd-test prd-verify prd-open try-q try-power try-light try-nod'),
+    a:'验收条件和待确认的事都列好了。最后留了三个光画不够的想法，选中一张，点「带到工作台」就能在模型上试。'})
   use(22,12,{a:'这一版已保存。点上面的「版本」，可以回看外观筛选、软硬件分工和首版范围。画布上的需求、草图和分镜都还能编辑。'})
 
-  function materials(){
+  function materials(narrow){
     const page=designBoard.materials()
     // Insert space between the original sketches only on the template.
     // Edits on a user's live canvas never pass through this layout.
@@ -265,7 +273,27 @@ function boardStudy(base, ids) {
       if(['idea-V01','idea-V02'].includes(n.id))Object.assign(n,{weight:2,tags:['眼神'],focus:['外观风格','功能逻辑']})
       if(verify.has(n.id))Object.assign(n,{weight:1,intent:'待验证',tags:['假设'],showPriority:true})
     }
+    if(!narrow)spread(page)
     return page
+  }
+  // The study was first written as one tall column. Cut it where a new question starts
+  // and set the pieces side by side: how it should look above, how it should work below.
+  const cuts=[0,1400,2588,3950,5450,7050,8800,10250,11900,13000,14640]
+  function spread(page){
+    const column=y=>cuts.findLastIndex(top=>y>=top)
+    const at=new Map(page.nodes.map(n=>[n.id,column(n.y)]))
+    const tops=cuts.map((_,i)=>Math.min(...page.nodes.filter(n=>at.get(n.id)===i).map(n=>n.y)))
+    for(const n of page.nodes){
+      const i=at.get(n.id)
+      n.x+=i%6*1700+(i>5?850:0)
+      n.y+=(i>5?2050:0)-tops[i]
+    }
+    // A line into the next piece leaves sideways and ends at that piece's question.
+    const heads=ids('start journey-q remind why-new eyes-q forms hub-q timing check folio-book folio-software')
+    for(const l of page.links){
+      const to=at.get(l[1])
+      if(to===at.get(l[0])+1&&to!==6)l.splice(1,3,heads[to],1,3)
+    }
   }
   return {turns,chapters,materials}
 }
