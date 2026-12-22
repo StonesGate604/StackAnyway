@@ -1,26 +1,27 @@
-/* The three pages are sheets in one stack, each in its own colour. The open sheet lies
-   in front and its colour runs along the page's top edge; the others stay behind it. */
-header #phases { --edge: #1b22331f; --cast: #1b223329; width: 428px; gap: 0; align-items: flex-end }
-header #phases [data-c='canvas'] { --sheet: #fff } header #phases [data-c='engine'] { --sheet: #ff8a5c } header #phases [data-c='ship'] { --sheet: #45d98b }
-body[data-phase] { --page-hue: #fff } body[data-phase='engine'] { --page-hue: #ff8a5c } body[data-phase='ship'] { --page-hue: #45d98b }
+/* The three spaces are sheets in one stack. The open sheet lies in front and runs
+   into the page; the other two are tucked behind it. Depth, not colour, tells them apart. */
+header #phases { --sheet: #fff; --edge: #1b22331f; --cast: #1b223329; width: 428px; gap: 0; align-items: flex-end }
 header #phases button, header #phases button.here { position: relative; flex: 1 1 0; height: 100%; margin: 0 -11px; background: none; z-index: 1 }
-header #phases button:has(~ button ~ .here), header #phases .here ~ button + button { z-index: 0 }
+header #phases button:has(~ .here) { z-index: 1 }
+header #phases button:has(~ button ~ .here) { z-index: 0 }
+header #phases .here + button { z-index: 1 }
+header #phases .here ~ button + button { z-index: 0 }
 header #phases button.here { z-index: 3 }
 /* Slanted shoulders come from tilting a rounded sheet back at its lower edge. */
 header #phases button::before { content: ''; position: absolute; inset: 14px 6px -8px; z-index: -1; border: 1px solid var(--edge); border-radius: 13px 13px 0 0;
-  background: linear-gradient(color-mix(in srgb, var(--sheet) 62%, #fff) 45%, color-mix(in srgb, var(--sheet) 58%, #dfe2e8)); box-shadow: 0 0 9px var(--cast); transform: perspective(60px) rotateX(9deg); transform-origin: 50% 100%; transition: inset .22s cubic-bezier(.22,.8,.24,1) }
+  background: linear-gradient(var(--sheet) 45%, color-mix(in srgb, var(--sheet) 91%, #1b2233)); box-shadow: 0 0 9px var(--cast); transform: perspective(60px) rotateX(9deg); transform-origin: 50% 100%; transition: inset .22s cubic-bezier(.22,.8,.24,1) }
 header #phases button:not(.here):is(:hover, :focus-visible)::before { inset-block-start: 9px }
-header #phases button.here::before { inset: 5px 0 -8px; background: var(--sheet); border-color: transparent; box-shadow: 0 0 15px var(--cast) }
+header #phases button.here::before { inset: 5px 0 -8px; background: var(--sheet); box-shadow: 0 0 15px var(--cast) }
 header #phases :is(.phaseLabel, .here .phaseLabel) { position: absolute; inset: auto 0 0; width: 100px; height: auto; margin: auto; display: block; transform: none }
 header #phases .phaseLabel { bottom: 2px } header #phases .here .phaseLabel { bottom: 7px; width: 110px }
 header #phases .phaseLabel::before { content: none } header #phases .here .phaseLabel::after { content: none }
 header #phases .phaseMark rect { fill: transparent !important }
 header #phases .phaseMark, header #phases .here .phaseMark { transform: none; opacity: 1 }
-header #phases button:not(.here):not(:hover) .phaseMark { opacity: .74 }
+header #phases button:not(.here):not(:hover) .phaseMark { opacity: .68 }
 header #phases button:focus-visible .phaseMark, header #phases button.here:focus-visible .phaseMark { outline: 2px solid #14171b; outline-offset: -3px }
-body:is([data-theme='light'], [data-theme='dark']):is([data-phase='canvas'], [data-phase='engine'], [data-phase='ship']) header { overflow: clip; box-shadow: inset 0 -4px var(--page-hue) }
-body[data-theme='dark'] header #phases { --edge: #0000004d; --cast: #0009 } body[data-theme='dark'] header #phases [data-c='canvas'] { --sheet: #e9e9e7 } body[data-theme='dark'][data-phase='canvas'] { --page-hue: #e9e9e7 }
-body[data-theme='dark'] header #phases button:not(.here)::before { background: linear-gradient(color-mix(in srgb, var(--sheet) 78%, #2a2b30) 40%, color-mix(in srgb, var(--sheet) 62%, #2a2b30)) }
-body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .9 }
+header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
+body[data-theme='dark'] header #phases { --sheet: #e9e9e7; --edge: #0000004d; --cast: #0009 }
+body[data-theme='dark'] header #phases button:not(.here)::before { background: linear-gradient(#c4c4c4 40%, #a4a4a6) }
+body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases { width: min(360px, 46vw) } header #phases button, header #phases button.here { margin: 0 -7px } header #phases .phaseLabel, header #phases .here .phaseLabel { width: min(92%, 100px) } }
 @media (prefers-reduced-motion: reduce) { header #phases button::before { transition: none } }

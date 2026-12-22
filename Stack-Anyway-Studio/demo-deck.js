@@ -38,8 +38,8 @@ const demoDeck = (() => {
       'RoboCam · 演示目录',
       resume +
         group('白板', 'var(--ink)', chapters) +
-        group('工作台', '#ff824d', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
-        group('交付', '#41c985', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
+        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
+        group('交付', 'var(--ink)', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
         link('compact', '完整资料') + link('legacy','旧版构思演示') +

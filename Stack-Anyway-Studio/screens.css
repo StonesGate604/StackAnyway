@@ -1,6 +1,6 @@
 /* Project tabs stay white. Colour now belongs to the specialist screens below them. */
 header nav :is([data-c='engine'],[data-c='ship']) { --tab-hue: var(--canvas-color) }
-body[data-phase='engine'] { --accent: var(--bench-hue, var(--canvas-color)) }
+body[data-phase='engine'] { --accent: var(--bench-hue, var(--canvas-color)) } body[data-phase='ship'] { --accent: var(--canvas-color) } body[data-theme='light'][data-phase='ship'] { --accent-ink: #30343c }
 body[data-theme='light']:is([data-phase='engine'],[data-phase='ship']) header { background: #e9ebef; box-shadow: inset 0 -2px #fff, 0 1px #292d370d }
 body[data-theme='dark']:is([data-phase='engine'],[data-phase='ship']) header { box-shadow: inset 0 -2px var(--canvas-color) }
 body[data-theme='light'][data-phase='engine'] { --accent-ink: color-mix(in srgb, var(--bench-hue, #000) 48%, #14161c); --plot-focus: var(--accent-ink) }

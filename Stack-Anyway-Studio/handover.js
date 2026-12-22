@@ -4,11 +4,11 @@
 // date" instead of silently rewriting the text.
 const handover = (() => {
   const folders = {
-    ppt: { name: '演示 PPT', hue: '#ff9c86', icon: 'Presentation' },
-    video: { name: '演示视频', hue: '#b3a6ff', icon: 'Play' },
-    build: { name: '装配说明', hue: '#45d98b', needs: ['power', 'cad'], icon: 'Wrench' },
-    use: { name: '使用说明', hue: '#7dbcff', needs: ['power', 'sec'], icon: 'BookOpen' },
-    make: { name: '生产资料', hue: '#ffbb7a', needs: ['power', 'cad', 'light'], icon: 'Package' },
+    ppt: { name: '演示 PPT', icon: 'Presentation' },
+    video: { name: '演示视频', icon: 'Play' },
+    build: { name: '装配说明', needs: ['power', 'cad'], icon: 'Wrench' },
+    use: { name: '使用说明', needs: ['power', 'sec'], icon: 'BookOpen' },
+    make: { name: '生产资料', needs: ['power', 'cad', 'light'], icon: 'Package' },
   }
   const written = Object.keys(folders).filter(k => folders[k].needs)
   const views = new Map()
@@ -108,8 +108,8 @@ const handover = (() => {
   function page() {
     const n = proofCount(), v = view(), k = v.open
     return `<div class="hoPage"><div class="hoHead"><h1>${esc(S.title)}</h1><div class="hoTrust">${['measured', 'simulated', 'estimate', 'none'].filter(x => n[x]).map(x => cmd('check', `${proofMark(x)}${proofLevels[x]} <b>${n[x]}</b>`)).join('')}</div></div>${trail()}
-      <div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" style="--hue:${f.hue}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div>
-      <section class="hoSheet" style="--hue:${folders[k].hue}"><div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
+      <div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div>
+      <section class="hoSheet"><div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
         ${stale(k) ? `<div class="hoStale" role="status"><p>${changes(k)}。这一份还是改之前的内容。</p>${cmd('update:' + k, '更新', 'hoMain')}</div>` : ''}${{ ppt: deck, video: cinema, make }[k]?.() || walk(k)}</section></div>`
   }
 

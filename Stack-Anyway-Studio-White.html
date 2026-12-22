@@ -13964,7 +13964,7 @@ body:not([data-theme='light']) .gnMetrics .good strong { color: #6fdca0 }
 .gnMetrics > :only-child { grid-column: 1/-1 }
 </style><style>/* Project tabs stay white. Colour now belongs to the specialist screens below them. */
 header nav :is([data-c='engine'],[data-c='ship']) { --tab-hue: var(--canvas-color) }
-body[data-phase='engine'] { --accent: var(--bench-hue, var(--canvas-color)) }
+body[data-phase='engine'] { --accent: var(--bench-hue, var(--canvas-color)) } body[data-phase='ship'] { --accent: var(--canvas-color) } body[data-theme='light'][data-phase='ship'] { --accent-ink: #30343c }
 body[data-theme='light']:is([data-phase='engine'],[data-phase='ship']) header { background: #e9ebef; box-shadow: inset 0 -2px #fff, 0 1px #292d370d }
 body[data-theme='dark']:is([data-phase='engine'],[data-phase='ship']) header { box-shadow: inset 0 -2px var(--canvas-color) }
 body[data-theme='light'][data-phase='engine'] { --accent-ink: color-mix(in srgb, var(--bench-hue, #000) 48%, #14161c); --plot-focus: var(--accent-ink) }
@@ -14106,7 +14106,7 @@ body[data-theme='dark'] .pfItem :is(.bad, small) { color: #ff8770 }
 .pfForm label { display: flex; align-items: center; gap: 8px; color: var(--high) }
 .elCad .pfForm input { height: 34px; border: 1px solid var(--rule); border-radius: 9px; padding: 0 10px; background: var(--paper); color: var(--high); font: inherit; min-width: 0 } .elCad .pfForm label input { width: 92px }
 .elCad .pfPick button { border: 1px solid var(--rule) } .elCad .pfPick .chosen { background: var(--high); color: var(--paper) }
-</style><style>/* A row of folders. Only the tabs and edges are coloured, the sheets stay quiet. */
+</style><style>/* White folders on a grey desk. Strong colour is kept for the workbench. */
 .hoPage { max-width: 1180px; margin: 0 auto; padding: 30px 34px 26px; min-height: 100%; display: flex; flex-direction: column; box-sizing: border-box; --sheet: #fff; --soft: #f3f4f7; --rule: #e1e4ea; --low: #626a78; --high: #171b24 }
 body[data-theme='dark'] .hoPage { --sheet: #202126; --soft: #2a2b31; --rule: #393a42; --low: #a9abb6; --high: #f4f4f8 }
 .hoPage button { border: 0; font: inherit; color: inherit; cursor: pointer; background: none }
@@ -14118,11 +14118,11 @@ body[data-theme='dark'] .hoPage { --sheet: #202126; --soft: #2a2b31; --rule: #39
 .hoTrust { display: flex; gap: 4px } .hoTrust button { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 10px; font-size: 13px } .hoTrust button:hover { background: var(--soft) }
 /* One row of folder tabs in front of one sheet. The open tab runs into the sheet's edge. */
 .hoTabs { display: flex; align-items: flex-end; padding-right: 20px }
-.hoPage .hoTab { position: relative; flex: 0 1 184px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin-right: -12px; padding: 0 14px; background: color-mix(in srgb, var(--hue) 62%, var(--sheet)); color: #14161c; font-size: 15px; font-weight: 600; white-space: nowrap; border-radius: 13px 13px 0 0; box-shadow: 0 0 8px #1b22332e }
-body[data-theme='dark'] .hoPage .hoTab { background: color-mix(in srgb, var(--hue) 74%, #202126) }
-.hoPage .hoTab:hover { height: 44px } .hoPage .hoTab.open { z-index: 2; height: 50px; background: var(--hue); font-size: 17px; font-weight: 700 }
+.hoPage .hoTab { position: relative; flex: 0 1 184px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin-right: -12px; padding: 0 14px; background: color-mix(in srgb, var(--sheet) 90%, #1b2233); color: var(--high); border: 1px solid var(--rule); border-bottom: 0; font-size: 15px; font-weight: 600; white-space: nowrap; border-radius: 13px 13px 0 0; box-shadow: 0 0 8px #1b22332e }
+body[data-theme='dark'] .hoPage .hoTab:not(.open) { background: #2f3037 }
+.hoPage .hoTab:hover { height: 44px } .hoPage .hoTab.open { z-index: 4; height: 51px; margin-bottom: -1px; background: var(--sheet); font-size: 17px; font-weight: 700 }
 .hoTab b { padding: 2px 8px; border-radius: 7px; background: #14161c; color: #fff; font-size: 12px; font-weight: 550 }
-.hoSheet { position: relative; z-index: 3; flex: 1; padding: 0 26px 26px; background: var(--sheet); border: 1px solid var(--rule); border-top: 12px solid var(--hue); border-radius: 0 15px 15px 15px }
+.hoSheet { position: relative; z-index: 3; flex: 1; padding: 0 26px 26px; background: var(--sheet); border: 1px solid var(--rule);  border-radius: 0 15px 15px 15px }
 .hoBar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0 } .hoBar p { font-size: 14px; color: var(--low) } .hoBar .hoMain span { min-width: 5em }
 .hoPage .hoMain:disabled { opacity: .6; cursor: progress }
 .hoTrail { margin: -4px 0 20px !important; display: grid; gap: 2px } .hoTrail li { display: grid; grid-template-columns: minmax(240px, 1fr) 1.5fr; gap: 18px; align-items: baseline; padding: 6px 0; font-size: 14px; color: var(--low) }
@@ -14131,14 +14131,14 @@ body[data-theme='dark'] .hoPage .hoTab { background: color-mix(in srgb, var(--hu
 .hoSlide, .hoFilm { width: min(100%, calc((100vh - 480px) * 16 / 9)); min-width: 520px; margin: 0 auto } .hoFilm { width: min(100%, calc((100vh - 370px) * 16 / 9)) }
 .hoWait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: #5d636e }
 .hoPage .hoThumbs { display: flex; gap: 12px; margin-top: 16px; padding: 3px 3px 8px; overflow-x: auto } .hoThumbs li { position: relative; flex: 0 0 132px }
-.hoPage .hoThumbs li > button:first-child { display: block; width: 100%; padding: 0; text-align: left } .hoThumbs canvas { display: block; width: 100%; border-radius: 6px; box-shadow: 0 0 0 1px var(--rule) } .hoThumbs .on canvas { box-shadow: 0 0 0 3px var(--hue) }
+.hoPage .hoThumbs li > button:first-child { display: block; width: 100%; padding: 0; text-align: left } .hoThumbs canvas { display: block; width: 100%; border-radius: 6px; box-shadow: 0 0 0 1px var(--rule) } .hoThumbs .on canvas { box-shadow: 0 0 0 3px var(--high) }
 .hoThumbs span { display: block; margin-top: 7px; font-size: 12px; color: var(--low) } .hoThumbs .on span { color: var(--high); font-weight: 600 } .hoThumbs .skip :is(canvas, span) { opacity: .35 }
 .hoPage .hoEye { position: absolute; right: 5px; top: 5px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 8px; background: #14161ccc; color: #fff; opacity: 0 } .hoThumbs li:hover .hoEye, .hoEye:focus-visible, .hoThumbs .skip .hoEye { opacity: 1 }
 .hoPage .hoPlay { position: absolute; inset: 0; width: 72px; height: 72px; margin: auto; display: grid; place-items: center; border-radius: 50%; background: #14161c; color: #fff } .hoPage .hoPlay[hidden] { display: none } .hoPlay:hover { background: #343841 }
-.hoReel { position: absolute; inset: auto 0 0; height: 4px } .hoReel i { display: block; height: 100%; background: var(--hue); transform: scaleX(0); transform-origin: 0 0 }
+.hoReel { position: absolute; inset: auto 0 0; height: 4px } .hoReel i { display: block; height: 100%; background: #14161c; transform: scaleX(0); transform-origin: 0 0 }
 .hoPage .hoMain { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 17px; border-radius: 10px; background: var(--high); color: var(--sheet); font-size: 14px; font-weight: 600 }
 .hoPage .hoSoft { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px; background: var(--soft); font-size: 14px; font-weight: 550 }
-.hoStale { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; padding: 11px 11px 11px 18px; border-radius: 12px; background: color-mix(in srgb, var(--hue) 24%, var(--sheet)); font-size: 14px }
+.hoStale { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; padding: 11px 11px 11px 18px; border-radius: 12px; background: var(--soft); font-size: 14px }
 
 .hoWalk { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 34px; min-height: 320px }
 .hoStage { position: sticky; top: 16px; height: clamp(320px, calc(100vh - 372px), 640px); border-radius: 14px; overflow: hidden; background: var(--soft); --paper: var(--sheet) }
@@ -14160,34 +14160,35 @@ body[data-theme='dark'] .hoPage .hoTab { background: color-mix(in srgb, var(--hu
 .hoQty { display: flex; padding: 3px; border-radius: 11px; background: var(--soft) } .hoPage .hoQty button { height: 32px; padding: 0 13px; border-radius: 8px; font-size: 13px } .hoPage .hoQty .on { background: var(--high); color: var(--sheet); font-weight: 600 }
 .hoBom { width: 100%; border-collapse: collapse; font-size: 14px } .hoBom :is(th, td) { height: 39px; padding: 0 10px 0 0; border-top: 1px solid var(--rule); text-align: left; font-weight: 400 } .hoBom tbody th { font-weight: 600 } .hoBom thead th { height: 32px; font-size: 12px; color: var(--low); border: 0 }
 .hoBom td { color: var(--low) } .hoBom :is(th, td):last-child { padding: 0; text-align: right } .hoBom td:last-child { color: var(--high); font-variant-numeric: tabular-nums } .hoBom td span { color: var(--low) }
-.hoFirst { padding: 18px 20px 20px; border-radius: 14px; background: var(--hue); color: #14161c } .hoFirst h3 { font-size: 20px; font-weight: 650 } .hoFirst p { margin: 6px 0 14px; font-size: 14px; line-height: 1.6 }
+.hoFirst { padding: 18px 20px 20px; border-radius: 14px; background: var(--soft) } .hoFirst h3 { font-size: 20px; font-weight: 650 } .hoFirst p { margin: 6px 0 14px; font-size: 14px; line-height: 1.6 }
 .hoPage .hoDark { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px; background: #14161c; color: #fff; font-size: 14px; font-weight: 550 }
 .hoSide > h3 { margin: 22px 0 6px; font-size: 15px; font-weight: 650 } .hoFiles li { display: flex; gap: 11px; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 14px } .hoFiles li:first-child { border: 0 } .hoFiles div { flex: 1 } .hoFiles b { font-weight: 600 } .hoFiles small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--low) } .hoFiles em { font-style: normal; font-weight: 600; font-size: 13px }
 @media (max-width: 1340px) { .hoPage .hoTab { padding: 0 10px; gap: 6px; font-size: 14px } .hoPage .hoTab.open { font-size: 15px } .hoPage { padding: 22px 24px } .hoWalk, .hoMake { gap: 24px } }
-</style><style>/* The three pages are sheets in one stack, each in its own colour. The open sheet lies
-   in front and its colour runs along the page's top edge; the others stay behind it. */
-header #phases { --edge: #1b22331f; --cast: #1b223329; width: 428px; gap: 0; align-items: flex-end }
-header #phases [data-c='canvas'] { --sheet: #fff } header #phases [data-c='engine'] { --sheet: #ff8a5c } header #phases [data-c='ship'] { --sheet: #45d98b }
-body[data-phase] { --page-hue: #fff } body[data-phase='engine'] { --page-hue: #ff8a5c } body[data-phase='ship'] { --page-hue: #45d98b }
+</style><style>/* The three spaces are sheets in one stack. The open sheet lies in front and runs
+   into the page; the other two are tucked behind it. Depth, not colour, tells them apart. */
+header #phases { --sheet: #fff; --edge: #1b22331f; --cast: #1b223329; width: 428px; gap: 0; align-items: flex-end }
 header #phases button, header #phases button.here { position: relative; flex: 1 1 0; height: 100%; margin: 0 -11px; background: none; z-index: 1 }
-header #phases button:has(~ button ~ .here), header #phases .here ~ button + button { z-index: 0 }
+header #phases button:has(~ .here) { z-index: 1 }
+header #phases button:has(~ button ~ .here) { z-index: 0 }
+header #phases .here + button { z-index: 1 }
+header #phases .here ~ button + button { z-index: 0 }
 header #phases button.here { z-index: 3 }
 /* Slanted shoulders come from tilting a rounded sheet back at its lower edge. */
 header #phases button::before { content: ''; position: absolute; inset: 14px 6px -8px; z-index: -1; border: 1px solid var(--edge); border-radius: 13px 13px 0 0;
-  background: linear-gradient(color-mix(in srgb, var(--sheet) 62%, #fff) 45%, color-mix(in srgb, var(--sheet) 58%, #dfe2e8)); box-shadow: 0 0 9px var(--cast); transform: perspective(60px) rotateX(9deg); transform-origin: 50% 100%; transition: inset .22s cubic-bezier(.22,.8,.24,1) }
+  background: linear-gradient(var(--sheet) 45%, color-mix(in srgb, var(--sheet) 91%, #1b2233)); box-shadow: 0 0 9px var(--cast); transform: perspective(60px) rotateX(9deg); transform-origin: 50% 100%; transition: inset .22s cubic-bezier(.22,.8,.24,1) }
 header #phases button:not(.here):is(:hover, :focus-visible)::before { inset-block-start: 9px }
-header #phases button.here::before { inset: 5px 0 -8px; background: var(--sheet); border-color: transparent; box-shadow: 0 0 15px var(--cast) }
+header #phases button.here::before { inset: 5px 0 -8px; background: var(--sheet); box-shadow: 0 0 15px var(--cast) }
 header #phases :is(.phaseLabel, .here .phaseLabel) { position: absolute; inset: auto 0 0; width: 100px; height: auto; margin: auto; display: block; transform: none }
 header #phases .phaseLabel { bottom: 2px } header #phases .here .phaseLabel { bottom: 7px; width: 110px }
 header #phases .phaseLabel::before { content: none } header #phases .here .phaseLabel::after { content: none }
 header #phases .phaseMark rect { fill: transparent !important }
 header #phases .phaseMark, header #phases .here .phaseMark { transform: none; opacity: 1 }
-header #phases button:not(.here):not(:hover) .phaseMark { opacity: .74 }
+header #phases button:not(.here):not(:hover) .phaseMark { opacity: .68 }
 header #phases button:focus-visible .phaseMark, header #phases button.here:focus-visible .phaseMark { outline: 2px solid #14171b; outline-offset: -3px }
-body:is([data-theme='light'], [data-theme='dark']):is([data-phase='canvas'], [data-phase='engine'], [data-phase='ship']) header { overflow: clip; box-shadow: inset 0 -4px var(--page-hue) }
-body[data-theme='dark'] header #phases { --edge: #0000004d; --cast: #0009 } body[data-theme='dark'] header #phases [data-c='canvas'] { --sheet: #e9e9e7 } body[data-theme='dark'][data-phase='canvas'] { --page-hue: #e9e9e7 }
-body[data-theme='dark'] header #phases button:not(.here)::before { background: linear-gradient(color-mix(in srgb, var(--sheet) 78%, #2a2b30) 40%, color-mix(in srgb, var(--sheet) 62%, #2a2b30)) }
-body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .9 }
+header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
+body[data-theme='dark'] header #phases { --sheet: #e9e9e7; --edge: #0000004d; --cast: #0009 }
+body[data-theme='dark'] header #phases button:not(.here)::before { background: linear-gradient(#c4c4c4 40%, #a4a4a6) }
+body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases { width: min(360px, 46vw) } header #phases button, header #phases button.here { margin: 0 -7px } header #phases .phaseLabel, header #phases .here .phaseLabel { width: min(92%, 100px) } }
 @media (prefers-reduced-motion: reduce) { header #phases button::before { transition: none } }
 </style><style>/* Where you are is the colour around you: the band, the frame and the conversation's
@@ -32235,8 +32236,8 @@ const demoDeck = (() => {
       'RoboCam · 演示目录',
       resume +
         group('白板', 'var(--ink)', chapters) +
-        group('工作台', '#ff824d', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
-        group('交付', '#41c985', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
+        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
+        group('交付', 'var(--ink)', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
         link('compact', '完整资料') + link('legacy','旧版构思演示') +
@@ -33712,8 +33713,8 @@ const benchScreens = {
 }
 const benchPlaces = Object.keys(benchScreens).filter(k => !benchScreens[k].host)
 const benchPlace = k => benchScreens[k]?.host || k
-// Orange and green are the pages, yellow is version history and white the assistant.
-const benchColors = ['#71b5ff', '#a99bff', '#e27fe6', '#35c9cf', '#ff8fbe', '#c6d94f']
+// The three pages are white. Yellow is version history and white the assistant.
+const benchColors = ['#ff8a5c', '#45d98b', '#71b5ff', '#a99bff', '#e27fe6', '#35c9cf', '#ff8fbe', '#c6d94f']
 const benchHue = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), top = Math.max(r, g, b), d = top - Math.min(r, g, b)
   return 60 * (top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4)
@@ -35915,11 +35916,11 @@ const outputs = (() => {
 // date" instead of silently rewriting the text.
 const handover = (() => {
   const folders = {
-    ppt: { name: '演示 PPT', hue: '#ff9c86', icon: 'Presentation' },
-    video: { name: '演示视频', hue: '#b3a6ff', icon: 'Play' },
-    build: { name: '装配说明', hue: '#45d98b', needs: ['power', 'cad'], icon: 'Wrench' },
-    use: { name: '使用说明', hue: '#7dbcff', needs: ['power', 'sec'], icon: 'BookOpen' },
-    make: { name: '生产资料', hue: '#ffbb7a', needs: ['power', 'cad', 'light'], icon: 'Package' },
+    ppt: { name: '演示 PPT', icon: 'Presentation' },
+    video: { name: '演示视频', icon: 'Play' },
+    build: { name: '装配说明', needs: ['power', 'cad'], icon: 'Wrench' },
+    use: { name: '使用说明', needs: ['power', 'sec'], icon: 'BookOpen' },
+    make: { name: '生产资料', needs: ['power', 'cad', 'light'], icon: 'Package' },
   }
   const written = Object.keys(folders).filter(k => folders[k].needs)
   const views = new Map()
@@ -36019,8 +36020,8 @@ const handover = (() => {
   function page() {
     const n = proofCount(), v = view(), k = v.open
     return `<div class="hoPage"><div class="hoHead"><h1>${esc(S.title)}</h1><div class="hoTrust">${['measured', 'simulated', 'estimate', 'none'].filter(x => n[x]).map(x => cmd('check', `${proofMark(x)}${proofLevels[x]} <b>${n[x]}</b>`)).join('')}</div></div>${trail()}
-      <div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" style="--hue:${f.hue}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div>
-      <section class="hoSheet" style="--hue:${folders[k].hue}"><div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
+      <div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div>
+      <section class="hoSheet"><div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
         ${stale(k) ? `<div class="hoStale" role="status"><p>${changes(k)}。这一份还是改之前的内容。</p>${cmd('update:' + k, '更新', 'hoMain')}</div>` : ''}${{ ppt: deck, video: cinema, make }[k]?.() || walk(k)}</section></div>`
   }
 

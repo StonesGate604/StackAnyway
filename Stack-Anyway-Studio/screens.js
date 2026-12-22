@@ -17,8 +17,8 @@ const benchScreens = {
 }
 const benchPlaces = Object.keys(benchScreens).filter(k => !benchScreens[k].host)
 const benchPlace = k => benchScreens[k]?.host || k
-// Orange and green are the pages, yellow is version history and white the assistant.
-const benchColors = ['#71b5ff', '#a99bff', '#e27fe6', '#35c9cf', '#ff8fbe', '#c6d94f']
+// The three pages are white. Yellow is version history and white the assistant.
+const benchColors = ['#ff8a5c', '#45d98b', '#71b5ff', '#a99bff', '#e27fe6', '#35c9cf', '#ff8fbe', '#c6d94f']
 const benchHue = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), top = Math.max(r, g, b), d = top - Math.min(r, g, b)
   return 60 * (top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4)
