@@ -200,7 +200,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
   function command(k, arg) {
     const u = ui(), j = u.power
     if (!k.startsWith('pw')) {
-      if (!j || eng !== 3 || ['origin', 'screen', 'menu', 'view', 'tab'].includes(k)) return false
+      if (!j || eng !== 3 || ['origin', 'screen', 'menu', 'idea', 'view', 'tab'].includes(k)) return false
       notify(busy(j) ? '小栈正在改，请稍候' : '请先应用或放弃这次修改')
       return true
     }

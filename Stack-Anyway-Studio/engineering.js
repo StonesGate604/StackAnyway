@@ -107,6 +107,11 @@ const rcLab = (() => {
   const item = (k, img, label, on = false, extra = '') =>
     cmd(k, I(img, 15) + '<span>' + esc(label) + '</span>' + extra, 'elItem' + (on ? ' chosen' : ''), label)
   const link = (i) => item('tab:' + i, tabIcons[i], tabs[i])
+  // Only screens that have already joined the project are linked.
+  const related = (...ids) => {
+    const rows = ids.filter(i => screens.desk().open.includes([null, 'circuit', 'firmware', 'structure', 'desktop'][i])).map(link)
+    return rows.length ? group('关联工作区', rows.join('')) : ''
+  }
   const toolbar = (img, label, opts = '') =>
     '<div class="elTools">' +
     icon('tree', 'PanelRight', ui().tree ? '收起资源栏' : '展开资源栏') +
@@ -542,7 +547,7 @@ const rcLab = (() => {
             item('jump:1', 'Cable', '引脚配置') +
             item('jump:2', 'Settings', '舵机通信'),
         ) +
-        group('关联工作区', link(1) + link(4)),
+        related(1, 4),
       toolbar(
         'CodeXml',
         u.file,
@@ -910,8 +915,20 @@ const rcLab = (() => {
     }[tool.cmd]
     return { ...request, a, cmd:tool.cmd, cta:tool.label }
   }
+  // A screen asked for by name joins once the answer has been given.
+  function askScreen(q) {
+    const u = ui(), key = benchAsked(q)
+    if (!key || u.power || u.review || u.waiting || u.region || u.gen?.wait) return false
+    const m = { q, a: screens.desk().open.includes(key) ? '已经切到' + benchScreens[key].name + '界面。' : benchReplies[key], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key }
+    postTurn(m)
+    return true
+  }
   function askCad(q) {
     if (!active()) return false
+    ui().menu = false
+    if (askScreen(q)) return true
+    screens.learn(q)
     if (!cadActive()) {
       if (ui().power) return powerJob.ask(q)
       const info = answer(q)
@@ -960,10 +977,17 @@ const rcLab = (() => {
     postTurn(m)
     return true
   }
+  const pill = i => cmd('idea:' + benchIdeas.indexOf(i), i.screen ? i.q : i.q.replace(/[？?]$/, ''), 'ideaChip')
   function syncCad() {
     $('#bar .elCadRef')?.remove()
     if (!active()) return
     const u = ui()
+    if (u.joining && !pendingTurns.has(u.joining.m)) {
+      const { key } = u.joining
+      u.joining = null
+      queueMicrotask(() => show(key))
+      return
+    }
     generator.sync()
     if (!cadActive()) {
       if (eng === 5 && activeRoom === 'arch' && !u.power) costs().sync()
@@ -1002,14 +1026,18 @@ const rcLab = (() => {
       )
     }
     if (u.power) $('#prompts').innerHTML = powerJob.prompts(u)
-    else if (u.gen) $('#prompts').innerHTML = generator.prompts(u)
+    else if (u.gen) {
+      // One way to refine the panel, one way deeper into its specialist's screen.
+      const deeper = screens.ideas().find(i => i.screen && benchScreens[i.screen].role === u.gen.owner)
+      $('#prompts').innerHTML = u.gen.wait ? '' : generator.prompts(u, deeper ? 1 : 2) + (deeper ? pill(deeper) : '')
+    }
     else if (u.waiting || u.review) {
       $('#prompts').innerHTML = ''
     } else if (u.region) {
       $('#prompts').innerHTML = cadHints(u)
         .map((s, i) => cmd('qcad:' + i, s, 'ideaChip'))
         .join('')
-    } else $('#prompts').innerHTML = generator.examples()
+    } else $('#prompts').innerHTML = screens.ideas().slice(0, 2).map(pill).join('')
   }
   function focusCad() {
     roleOverride = null
@@ -1092,7 +1120,7 @@ const rcLab = (() => {
         item('mode:0', 'Monitor', '完成提醒', !u.mode) + item('mode:1', 'CodeXml', 'desktop.ts', u.mode),
       ) +
         presetsList +
-        group('关联工作区', link(1) + link(2)),
+        related(1, 2),
       toolbar(
         u.mode ? 'CodeXml' : 'Monitor',
         u.mode ? 'desktop.ts · 示意代码' : '任务完成提醒',
@@ -1335,6 +1363,17 @@ const rcLab = (() => {
     if (!active()) return false
     if (k === 'screen') { show(arg); return true }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
+    if (k === 'idea') {
+      u.menu = false
+      if (benchIdeas[n]) ask(benchIdeas[n].q)
+      if ($('.wbList')) repaint()
+      return true
+    }
+    if (k === 'shut') {
+      screens.shut(arg)
+      show('home')
+      return true
+    }
     if (k === 'menu') {
       u.menu = !u.menu
       repaint()

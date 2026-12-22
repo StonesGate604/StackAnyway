@@ -444,7 +444,6 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       if (g && ['parts', 'manual', 'lasso', 'explode', 'slice', 'home', 'cadmode'].includes(k)) close(u, false)
       return false
     }
-    if (k === 'gnask') { ask2(genExamples[+arg]); return true }
     if (k === 'gnkit') {
       if (g?.wait || u.power) { notify(u.power ? '请先应用或放弃这次修改' : '小栈正在拼界面，请稍候'); return true }
       const next = list().find(x => x.id === arg)
@@ -503,8 +502,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     return (u.gens || []).filter(g => g.spec)
   }
   const ask2 = q => q && window.dispatchEvent(new CustomEvent('workbench-ask', { detail: q }))
-  const prompts = u => u.gen.wait ? '' : (u.gen.spec.next || []).map((s, i) => cmd('gnnext:' + i, esc(s), 'ideaChip')).join('')
-  const examples = () => genExamples.filter((_, i) => i || !S.power).map(s => cmd('gnask:' + genExamples.indexOf(s), s, 'ideaChip')).join('')
+  const prompts = (u, most) => u.gen.wait ? '' : (u.gen.spec.next || []).slice(0, most).map((s, i) => cmd('gnnext:' + i, esc(s), 'ideaChip')).join('')
   const edits = (u, base) => u.gen?.v && !u.gen.wait ? { ...base, bore: +(u.gen.v.bore - 6.6).toFixed(2) } : base
-  return { list, can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, examples, edits, close }
+  return { list, can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
 }
