@@ -731,88 +731,11 @@ input[type='range'] {
 .panel strong {
   color: var(--blue);
 }
-#empty {
-  position: absolute;
-  left: 50%;
-  top: 49%;
-  transform: translate(-50%, -50%);
-  width: min(452px, 94%);
-  text-align: center;
-  color: #f7f7f4;
-  pointer-events: none;
-}
-#empty .ideaArt {
-  display: block;
-  width: clamp(196px, 17vw, 238px);
-  height: auto;
-  margin: 0 auto 22px;
-}
-#empty h2 {
-  font-weight: 400;
-  font-size: clamp(26px, 2vw, 32px);
-  line-height: 1.35;
-  letter-spacing: -0.03em;
-}
 #board:has(#empty:not([hidden])) {
   background-image: radial-gradient(circle, #323438 0.78px, transparent 1px);
 }
-#empty p {
-  margin-top: 10px;
-  color: #b0b2b9;
-  font-size: 14px;
-  line-height: 1.75;
-}
-#empty button {
-  pointer-events: auto;
-  margin: 27px auto 0;
-  padding: 0 20px;
-  height: 41px;
-  gap: 12px;
-  font-size: 14px;
-  border-radius: 30px;
-  font-weight: 500;
-}
-#empty button i {
-  display: flex;
-}
 #board:is([data-tool='add'], [data-tool='text'], [data-tool='shape'], [data-tool='ink']) #empty {
   display: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #empty svg g[class],
-  #empty button i {
-    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  #empty:has(button:hover) .draftPaper {
-    transform: translate(-5px, -3px) rotate(-4deg);
-  }
-  #empty:has(button:hover) .ideaPaper {
-    transform: translate(1px, -3px) rotate(4deg);
-  }
-  #empty:has(button:hover) .ideaPointer {
-    transform: translate(-5px, -5px);
-  }
-  #empty button:hover i {
-    transform: translateX(3px);
-  }
-}
-@media (max-width: 750px), (max-height: 600px) {
-  #empty .ideaArt {
-    width: 172px;
-    margin-bottom: 15px;
-  }
-  #empty h2 {
-    font-size: 24px;
-  }
-  #empty p {
-    font-size: 13px;
-  }
-  #empty button {
-    margin-top: 19px;
-    font-size: 13px;
-  }
 }
 .textnode {
   font-weight: 600;

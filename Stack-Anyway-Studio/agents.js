@@ -290,7 +290,8 @@ function settlePortrait(start) {
 function postTurn(m) {
   stopHandoff()
   const hello = thread.querySelector('.hello')
-  const start = hello?.getBoundingClientRect()
+  // The first message can come from the start page, while this panel is still hidden.
+  const start = hello?.offsetWidth ? hello.getBoundingClientRect() : null
   if (start) start.angle = getComputedStyle(hello).getPropertyValue('--tilt') || '-6deg'
   const r = getRole(),
     key = activeRoom,

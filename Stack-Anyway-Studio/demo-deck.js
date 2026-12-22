@@ -32,8 +32,10 @@ const demoDeck = (() => {
   function sync() {
     const button = $('#continueDemo')
     const prev = last()
+    // Inside your own project the only way into the demo is the start page.
+    $('.demoMenu').hidden = !isRobo()
     button.hidden = !prev || isRobo() || stage !== 'canvas' || !!S.nodes.length
-    if (!button.hidden) button.innerHTML = I('Play', 13) + '继续 · ' + esc(prev.title)
+    if (!button.hidden) button.innerHTML = '继续上次 · ' + esc(prev.title)
   }
   const link = (key, text) => btn('deck:' + key, text, 'deckLink')
   function menu() {

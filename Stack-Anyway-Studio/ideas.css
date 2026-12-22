@@ -1128,45 +1128,6 @@ body:not(.chatHidden) #expandAI {
     height: 16px;
   }
 }
-@media (max-height: 550px) {
-  #empty .ideaArt {
-    width: 125px;
-    margin-bottom: 8px;
-  }
-  #empty h2 {
-    font-size: 21px;
-  }
-  #empty p {
-    margin-top: 4px;
-  }
-  #empty button {
-    margin-top: 10px;
-    height: 35px;
-  }
-}
-@media (max-height: 470px) {
-  #empty .ideaArt {
-    display: none;
-  }
-}
-@media (max-width: 900px) and (max-height: 610px) {
-  #empty {
-    top: 43%;
-  }
-  #empty .ideaArt {
-    width: 130px;
-    margin-bottom: 8px;
-  }
-}
-@media (max-width: 900px) and (max-height: 490px) {
-  #empty {
-    top: 39%;
-  }
-  #empty .ideaArt,
-  #empty p {
-    display: none;
-  }
-}
 #assistant #bar {
   width: 100%;
   transform: none;

@@ -675,18 +675,6 @@ body[data-theme='light'] #board {
   --ibox-shadow: 0 7px 28px #1d29371a, 0 2px 4px #1d293708;
 }
 body[data-theme='light'][data-phase='canvas'] {
-  & #empty {
-    color: #181a1f;
-  }
-  & #empty p {
-    color: #606570;
-  }
-  & #empty .draftPaper rect {
-    fill: #bdddff;
-  }
-  & #empty .ideaPaper path:first-child {
-    fill: #ffdc70;
-  }
   & #board .island {
     color: var(--ifg);
     box-shadow:
@@ -709,8 +697,7 @@ body[data-theme='light'][data-phase='canvas'] {
   & #board .tools .icon.active,
   & #board .tools .icon.active:hover,
   & #ideaPopup button.applyIdea,
-  & #ideaPopup .ctxCheck[aria-pressed='true'],
-  & #empty button {
+  & #ideaPopup .ctxCheck[aria-pressed='true'] {
     background: #202227;
     color: #fff;
     border-color: #202227;
@@ -718,8 +705,7 @@ body[data-theme='light'][data-phase='canvas'] {
   & #ideaPopup .ctxCheck[aria-pressed='true']:hover {
     color: #fff;
   }
-  & #board .tools .icon.active .glyph,
-  & #empty button img {
+  & #board .tools .icon.active .glyph {
     filter: brightness(0) invert(1);
   }
   & #board .tools .icon.active svg {

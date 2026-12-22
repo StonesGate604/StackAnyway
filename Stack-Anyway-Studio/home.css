@@ -1,0 +1,265 @@
+/* Start page. It sits on the blank board, between the top controls and the tool dock. */
+body.home #expandAI,
+body.home #mobileDock,
+body:not(.home) :is(#startForm, #showcase),
+body.home .emptyHint {
+  display: none;
+}
+#empty:not([hidden]) {
+  position: absolute;
+  inset: 62px 0 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+}
+#empty h2 {
+  font-size: clamp(26px, 2.3vw, 36px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.emptyHint {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+#startForm {
+  width: min(680px, 100%);
+  margin-top: 24px;
+  padding: 16px 12px 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 10px 34px -10px #17294d2e;
+  text-align: left;
+  pointer-events: auto;
+}
+#startForm:focus-within {
+  border-color: var(--secondary);
+}
+#startPrompt {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  resize: none;
+}
+#startPrompt::placeholder {
+  color: var(--secondary);
+  opacity: 1;
+}
+.startTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0 -10px;
+}
+.startTools button {
+  height: 34px;
+  padding: 0 10px;
+  gap: 7px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.startTools button:not(#startSend):hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+.startTools i,
+.showHead i {
+  display: flex;
+}
+.startTools svg {
+  width: 16px;
+  height: 16px;
+}
+#startSend {
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+#startSend,
+#showcase .main {
+  background: var(--ink);
+  color: var(--surface);
+}
+#startSend .glyph {
+  filter: brightness(0);
+}
+body[data-theme='light'] #startSend .glyph {
+  filter: brightness(0) invert(1);
+}
+#startSend:disabled {
+  opacity: 0.3;
+}
+/* Finished stages of the sample project, each opens where it was captured. */
+#showcase {
+  width: min(880px, 100%);
+  margin-top: 30px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  text-align: left;
+  pointer-events: auto;
+}
+.showHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.showHead > div {
+  flex: 1;
+  min-width: 0;
+}
+#showcase h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#showcase p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.showHead button {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  gap: 8px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.showHead svg {
+  width: 14px;
+  height: 14px;
+}
+#showcase #continueDemo {
+  color: var(--secondary);
+}
+#continueDemo:hover {
+  color: var(--ink);
+}
+.shots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.shots button {
+  display: block;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--ink);
+}
+.shot {
+  display: block;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shots button:is(:hover, :focus-visible) .shot {
+  border-color: var(--secondary);
+}
+body[data-theme='light'] .shot .onDark,
+body:not([data-theme='light']) .shot .onLight {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shot img {
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .shots button:hover img {
+    transform: scale(1.04);
+  }
+  .leftHome #assistant {
+    animation: chatArrives 0.34s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  @keyframes chatArrives {
+    from {
+      opacity: 0;
+      transform: translateX(36px);
+    }
+  }
+}
+@media (max-width: 900px) {
+  #empty:not([hidden]) {
+    inset-block: 62px 122px;
+  }
+}
+@media (max-width: 640px) {
+  #empty:not([hidden]) {
+    padding: 0 12px;
+  }
+  #showcase {
+    margin-top: 16px;
+    padding: 14px;
+  }
+  .showHead {
+    flex-wrap: wrap;
+  }
+  .showHead > div {
+    flex-basis: 100%;
+  }
+  .shots {
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .shot {
+    margin-bottom: 5px;
+    border-radius: 8px;
+  }
+}
+@media (max-height: 760px) {
+  #startForm {
+    margin-top: 14px;
+  }
+  #showcase {
+    margin-top: 16px;
+    padding: 14px;
+  }
+  .shots {
+    margin-top: 12px;
+  }
+  .shot {
+    aspect-ratio: 2;
+    margin-bottom: 5px;
+  }
+}
+@media (max-height: 660px) {
+  .shots {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  #empty h2,
+  #showcase p {
+    display: none;
+  }
+}

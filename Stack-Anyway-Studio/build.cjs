@@ -92,6 +92,10 @@ const html = read('index.html')
     /assets\/([a-zA-Z-0-9]+\.svg)/g,
     (f) => 'data:image/svg+xml;base64,' + fs.readFileSync(f).toString('base64'),
   )
+  .replace(
+    /assets\/home-[a-z-]+\.webp/g,
+    (f) => 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64'),
+  )
 fs.writeFileSync('../Stack-Anyway-Studio.html', '\uFEFF' + html)
 fs.writeFileSync(
   '../Stack-Anyway-Studio-White.html',

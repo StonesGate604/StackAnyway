@@ -179,6 +179,7 @@ function refresh() {
   $('#project span').textContent = S.title
   $('#project').title = S.title + ' · 项目设置'
   $('#empty').hidden = !!S.nodes.length || guide.active()
+  syncHome()
   $('.refs').innerHTML = (stage === 'canvas' ? sel.filter((k) => by(k) && included(by(k))) : [])
     .filter(by)
     .map((id) => btn('unref:' + id, esc(by(id).title.slice(0, 14)) + I('X', 13), ''))

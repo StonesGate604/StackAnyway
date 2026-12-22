@@ -304,8 +304,7 @@ const guide = (() => {
  function sync(){
    if(!active()){
      if(!bar.hidden)resetUI()
-     if(onWelcome())syncPlayer(0,false)
-     else player.hidden=true
+     player.hidden=true
      return
    }
    const t=step(),wait=isWorking(),draft=inspiration.draft(S)

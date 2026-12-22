@@ -8,8 +8,9 @@ let threads = [],
   isClosed = false,
   thinOpen = false,
   customWidth = 0,
-  dragWidth = null
-const chatVisible = () => (narrow.matches ? thinOpen : !isClosed)
+  dragWidth = null,
+  atHome = false
+const chatVisible = () => !atHome && (narrow.matches ? thinOpen : !isClosed)
 function resizeWorkspace() {
   $('#shapeMenu').hidden = true
   const initial = cap(Math.round(innerWidth * 0.26), 340, 450)
@@ -31,6 +32,7 @@ function resizeWorkspace() {
   } else if (stage === 'design') scaleReview()
 }
 function toggleAI() {
+  if (atHome) return
   if (chatVisible()) stopHandoff()
   if (narrow.matches) thinOpen = !thinOpen
   else isClosed = !isClosed
@@ -38,6 +40,7 @@ function toggleAI() {
   if (chatVisible() && messages.length) scrollLatest()
 }
 function openAI() {
+  syncHome()
   if (!chatVisible()) toggleAI()
 }
 function scrollLatest() {
@@ -189,6 +192,7 @@ function updateAssistant(force = false, view = null) {
       updateJumpButton()
     })
   }
+  syncHome()
   guide.sync()
   const badge = stage === 'canvas' ? ideaScope() : contextName()
   $('#ask').innerHTML =

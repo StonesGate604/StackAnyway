@@ -4,19 +4,6 @@
     display: none;
   }
 }
-@media (max-height: 430px) {
-  #board #empty .startChoices button[data-c] {
-    height: 33px;
-  }
-  #board #empty div.startChoices {
-    margin-top: 7px;
-  }
-}
-@media (max-height: 360px) and (max-width: 900px) {
-  #board #empty h2 {
-    display: none;
-  }
-}
 #board #ideaPopup[data-kind='intent'] .ideaFoot {
   position: sticky;
   bottom: -12px;
@@ -243,38 +230,6 @@ body[data-theme='light'] #board {
   --wireSelected: #2263cd;
   --conflict: #ca4444;
   --alternate: #7856b8;
-}
-#board #empty .startChoices {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 25px;
-}
-#board #empty .startChoices button {
-  margin: 0;
-  pointer-events: auto;
-  height: 41px;
-  font-size: 13px;
-  padding: 0 18px;
-  gap: 8px;
-  border-radius: 24px;
-}
-#board #empty .startChoices .importStart {
-  border: 1px solid var(--iedge);
-  background: var(--ipanel);
-  color: var(--ifg);
-  box-shadow: 0 2px 5px #00000008;
-}
-#board #empty .startChoices .importStart:hover {
-  border-color: var(--isub);
-}
-#board #empty .importStart img {
-  filter: brightness(0) invert(0.88);
-}
-body[data-theme='light'][data-phase='canvas'] #empty .importStart img {
-  filter: brightness(0) invert(0.12);
 }
 #objectMenu .intentTool {
   flex: none;
@@ -586,14 +541,5 @@ body:not([data-phase='canvas']) #aiReadout {
   }
   #board #objectMenu .ideaSep {
     margin: 0;
-  }
-  #board #empty .startChoices button {
-    font-size: 12px;
-    padding: 0 10px;
-  }
-}
-@media (max-height: 600px) {
-  #board #empty .startChoices {
-    margin-top: 12px;
   }
 }

@@ -45,7 +45,7 @@ function loadProject(id) {
   chatCache = ''
   sel = []
   selectedLink = -1
-  $('#prompt').value = ''
+  $('#prompt').value = $('#startPrompt').value = ''
   hist = []
   future = []
   sel = []
@@ -1519,6 +1519,7 @@ W.addEventListener('change', (e) => {
   }
 })
 installAssistant()
+installHome()
 document.addEventListener('keydown', (e) => {
   if (D.open || e.isComposing || e.target.isContentEditable) return
   if (stage === 'canvas' && handleIdeaKey(e)) return

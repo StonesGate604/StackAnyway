@@ -507,10 +507,10 @@ function connectNodes(a, b, first, last) {
   chooseEdge(ix, true)
 }
 B.addEventListener('contextmenu', (e) => {
-  if (!e.target.isContentEditable) e.preventDefault()
+  if (!e.target.isContentEditable && !e.target.closest('textarea')) e.preventDefault()
 })
 B.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.island,button,input,.track,[contenteditable="plaintext-only"]')) return
+  if (e.target.closest('.island,button,input,#startForm,.track,[contenteditable="plaintext-only"]')) return
   if (inlineEdit) document.activeElement.blur()
   hideMenus()
   let x = e.clientX,
@@ -783,7 +783,7 @@ function release(e) {
 B.addEventListener('pointerup', release)
 B.addEventListener('pointercancel', release)
 B.addEventListener('dblclick', (e) => {
-  if (e.target.closest('.island,button,.track,[data-edge]') || mode !== 'select' || inlineEdit) return
+  if (e.target.closest('.island,button,#startForm,.track,[data-edge]') || mode !== 'select' || inlineEdit) return
   const target = document.elementFromPoint(e.clientX, e.clientY)
   if (target?.closest('button,.island,.track')) return
   const n = target?.closest('.node')
