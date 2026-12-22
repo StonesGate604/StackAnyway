@@ -474,7 +474,7 @@ function createArchitecture({ button, tree, select, current, rowText }) {
     cancelAnimationFrame(traceTimer)
     simulation = null
   }
-  function mount() {
+  function mount(startTab) {
     if (last !== S) {
       close()
       last = S
@@ -483,6 +483,10 @@ function createArchitecture({ button, tree, select, current, rowText }) {
       tab = face = 0
       scene = -1
       pick = record()?.pick ?? 0
+    }
+    if (startTab != null) {
+      selection.reset()
+      tab = startTab
     }
   }
   function draw(reset = false) {

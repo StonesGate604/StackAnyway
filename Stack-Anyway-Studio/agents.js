@@ -88,6 +88,9 @@ const jobText = {
   delivery: '正在检查交付清单',
 }
 function welcomeCopy() {
+  if (designBoard.greeting()) return designBoard.greeting()[1]
+  if (prd.active()) return prd.inSystem() ? '选一个模块，和我核对方案。' : '选中要调整的部分，告诉我怎么改。'
+
   if (stage === 'engine') return isRobo() ? '圈出模型上想改的地方，告诉我你的想法。' : '打开示例，探索整机和零件。'
   if (stage === 'ship') return '一起检查交付清单和验证结果。'
 
@@ -106,7 +109,7 @@ function welcomeCopy() {
 }
 function welcome() {
   const r = getRole()
-  const title = !r && stage === 'engine' ? '想从哪里开始？' : !r && stage === 'ship' ? '准备交付了吗？' : r ? '嗨，我是' + roles[r] : '你想创造什么？'
+  const title = designBoard.greeting()?.[0] || (prd.active() ? '一起看看这份设计' : !r && stage === 'engine' ? '想从哪里开始？' : !r && stage === 'ship' ? '准备交付了吗？' : r ? '嗨，我是' + roles[r] : '你想创造什么？')
   return `<div class="agentWelcome">${portrait(r, 'hello')}<h3>${title}</h3><p>${welcomeCopy()}</p></div>`
 }
 // Only pace offline ideation and design. The stored reply stays complete across reloads.
@@ -300,7 +303,7 @@ function postTurn(m) {
   m.name = roles[r]
   m.speaker = r
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
-  const jobStage = r ? roleStage[r] : stage
+  const jobStage = prd.active() ? 'canvas' : r ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
   pendingTurns.set(m, job)
   if (shouldCoordinate(key, m)) planTurn(m, key)

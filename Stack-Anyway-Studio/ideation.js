@@ -169,6 +169,7 @@ function layoutIdeas() {
       !n.focus?.length
     f.classList.toggle('unmarkedStroke', bareStroke && !(sel.length === 1 && sel[0] === n.id))
     f.hidden =
+      (n.sheetGroup && !sel.includes(n.id)) ||
       (n.guide && (z < 0.52 || ((n.journey || n.type === 'picture') && !sel.includes(n.id)))) ||
       inlineEdit?.id === n.id ||
       z * factor(n) < 0.15

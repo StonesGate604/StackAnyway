@@ -11,6 +11,7 @@ const factor = (n) => n?.size || 1
 const paint = (n) => n.color || { memo: hues[1], sticky: hues[0], shape: hues[4] }[n.type] || hues[6]
 const titleType = (n) =>
   ({
+    sheet: '设计稿',
     memo: '需求笔记',
     sticky: '便签',
     textnode: '文字',
@@ -42,6 +43,7 @@ const handles = (n) =>
     )
     .join('')
 function drawNode(n) {
+  if (n.type === 'sheet') return designBoard.draw(n)
   if (n.guide) {const guided=guide.draw(n); if (guided) return guided}
   const edit = bt('edit:' + n.id, 'MoreHorizontal', '编辑素材', 'icon', 18)
   const txt = `<p data-field="text">${esc(n.text || '')}</p>`
@@ -150,10 +152,11 @@ function updateMenu() {
     centerX = ox + (b.x + b.w / 2) * z
     top = oy + b.y * z
     bottom = top + b.h * z
-    if (picked.length === 1 && !['light', 'picture', 'model'].includes(n.type)) {
+    if (picked.length === 1 && !['sheet', 'light', 'picture', 'model'].includes(n.type)) {
       items += btn('colorMenu', `<i style="background:${paint(n)}"></i>` + I('ChevronDown', 12), 'swatch')
     }
-    if (picked.length === 1 && n.type === 'model') items += bt('viewModel:' + n.id, 'Box', '查看 3D 模型')
+    if (picked.length === 1 && n.type === 'sheet') items += bt('sheet:' + n.id, 'Maximize2', '展开设计稿')
+    else if (picked.length === 1 && n.type === 'model') items += bt('viewModel:' + n.id, 'Box', '查看 3D 模型')
     else if (picked.length === 1 && n.type !== 'stroke')
       items += bt(
         'editHere',
@@ -302,6 +305,7 @@ function deleteEdge() {
 function editHere(id, field = 'text', isNew = false) {
   const n = by(id)
   if (!n) return
+  if (n.type === 'sheet') return designBoard.open(n)
   if (n.type === 'light') return parameter('sec')
   if (n.type === 'model') return openModel(n.id)
   if (n.type === 'picture') field = 'title'

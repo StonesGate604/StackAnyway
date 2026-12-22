@@ -242,7 +242,8 @@ function syncChrome() {
   const ix = stages.indexOf(stage),
     r = getRole()
   document.body.dataset.phase = stage
-  syncNavigation(ix)
+  syncNavigation(prd.active() ? 0 : ix)
+  document.body.classList.toggle('vxArchitecture', prd.inSystem())
   demoDeck.sync()
   renderNextAction()
   $('#quickChat').innerHTML = portrait(r, 'tiny') + roles[r]
@@ -280,6 +281,7 @@ function redraw(reset = false) {
   B.hidden = stage !== 'canvas'
   W.hidden = !B.hidden
   W.className = stage
+  designBoard.prepare()
   prd.prepare()
   render()
   if (!B.hidden && (reset || firstFit)) {
@@ -306,7 +308,8 @@ function redraw(reset = false) {
 }
 let firstFit = true
 function go(next) {
-  if (next === 'design') next = 'engine'
+  if (stage !== next) designBoard.rememberCamera()
+  if (next === 'design' && !isRobo()) next = 'engine'
   if (next === 'engine') eng = 3
   const changed = stage !== next
   if (changed) {
@@ -323,6 +326,7 @@ function go(next) {
   stage = next
   closePanel()
   redraw(changed && next === 'canvas')
+  if (changed && next === 'canvas') designBoard.restore()
   if (changed) {
     W.scrollTop = 0
     W.querySelector('.page')
@@ -780,7 +784,8 @@ function contextName() {
         ? [(isRobo()?['任务完成','表情时长','双眼灯板']:['单击', '计时器', '指示灯'])[signal], '硬件清单', 'feedback.ts', '外壳模型', 'desktop.ts'][eng]
         : '交付清单'
 }
-const qs = () => rcLab.active() ? rcLab.workbenchTools.map(tool => tool.label) : isRobo()?roboQs():
+const qs = () => designBoard.viewKey()==='designs' && !sel.length ? ['查看 PRD','播放故事板','系统架构'] :
+  rcLab.active() ? rcLab.workbenchTools.map(tool => tool.label) : isRobo()?roboQs():
   activeRoom === 'desktop' ? ['预览时长', '改成 1 秒', '验证方案'] :
   [
     ['整理需求', '改成 1 秒', '长按怎么处理？'],
@@ -1086,8 +1091,9 @@ function deliver() {
   notify('已生成交付包 · ' + files.length + ' 项文件')
 }
 function run(cmd,shift=false) {
+  if (designBoard.command(cmd)) return
   if (['canvas','engine','ship'].includes(cmd)) return nav(cmd)
-  if (['startDesign','design','approve','pd-system','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')
+  if (['approve','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')
   if (cmd.startsWith('lab-') && stage !== 'engine' && isRobo()) nav('engine')
   if (rcLab.active() && /^q:[012]$/.test(cmd)) cmd = rcLab.workbenchTools[Number(cmd.slice(2))].cmd
 

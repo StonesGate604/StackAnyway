@@ -102,6 +102,7 @@ function updateAssistant(force = false, view = null) {
     key = JSON.stringify([
       pid,
       activeRoom,
+      designBoard.viewKey(),
       behind,
       isWorking(),
       S.title,
@@ -152,8 +153,8 @@ function updateAssistant(force = false, view = null) {
       .join('')
     const example = stage === 'canvas' && !isRobo() && !current && (S.example || pid === 'demo') && !freshChat && by('a') && by('c')
     const empty = !example && !messages.length
-    if (thread.dataset.space !== stage || !empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
-      thread.dataset.space = stage
+    if (thread.dataset.space !== (designBoard.viewKey() || stage) || !empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
+      thread.dataset.space = designBoard.viewKey() || stage
       thread.innerHTML = empty ? welcome() : (example ? seed() : '') + log
       mountRelays(thread)
     } else {
@@ -187,7 +188,7 @@ function updateAssistant(force = false, view = null) {
     I(ix ? roleIcon[current] : 'Layers', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)
   $('#ask').title = '当前上下文 · ' + badge
   promptBox.disabled=false
-  if(!prd.active()||current!==1)$('#bar .pvRef')?.remove()
+  if(!prd.active()||current!==0)$('#bar .pvRef')?.remove()
   prd.sync()
   rcLab.syncCad()
   composer()

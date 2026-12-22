@@ -400,6 +400,7 @@ function render() {
     })
     .join('')
   guide.decorate()
+  designBoard.mount()
   mountModels()
   $$('.picture:not(.guidedItem) img').forEach((k) => (k.onload = wire))
   wire()
@@ -505,6 +506,7 @@ function editor(id) {
   const n = by(id)
   if (!n) return
   editing = id
+  if (n.type === 'sheet') return designBoard.open(n)
   if (n.type === 'model') return openModel(n.id)
   if (n.type === 'light') return parameter('sec')
   pop(

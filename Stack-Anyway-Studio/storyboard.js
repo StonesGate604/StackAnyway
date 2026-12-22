@@ -1,17 +1,18 @@
 // One editable scenario. Shot time is normalized so duration edits never affect another pose.
-function mountStoryboard(host, api) {
-  const shots = [
+const boardShots = [
     ['发起任务', '用户在 Codex 发起「整理设计参考」，RoboCam 进入工作状态。'],
     ['继续工作', '用户切回设计笔记，任务在后台运行，状态条留在屏幕上方。'],
     ['任务提醒', '整理完成。RoboCam 弯眼微笑，电脑只更新状态条。'],
     ['查看结果', '用户抬头看到提醒，点击任务状态条，回到原会话查看结果。'],
     ['恢复待机', '用户继续工作，RoboCam 恢复待机，等待下一项任务。'],
   ]
+function mountStoryboard(host, api) {
+  const shots = boardShots
   const num = (i) => String(i + 1).padStart(2, '0')
   const base = () => S.prd.story || shots.map(() => ({}))
   const patch = () => S.prd.patch?.story
   const busy = () => api.busy() || !!S.prd.patch
-  let index = patch()?.from ?? 0,
+  let index = patch()?.from ?? api.shot ?? 0,
     u = 0,
     view = 0,
     playing = false,
@@ -540,7 +541,7 @@ function mountStoryboard(host, api) {
     return true
   }
   function sync() {
-    if (!host.isConnected || getRole() !== 1) return
+    if (!host.isConnected || getRole() !== 0) return
     const proposal = patch()
     if (!proposal && (shown || saved !== S.prd.story)) {
       stop()
@@ -630,7 +631,7 @@ function mountStoryboard(host, api) {
     return false
   }
   function pauseForDraft() {
-    if (getRole() === 1 && playing && !busy()) {
+    if (getRole() === 0 && playing && !busy()) {
       stop()
       refresh()
       sync()

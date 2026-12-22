@@ -185,6 +185,7 @@ function drawCaptions() {
         r = S.links[k],
         name = relationName(r),
         p = path.getPointAtLength(path.getTotalLength() / 2)
+      if (k !== selectedLink && by(r[0])?.sheetGroup === 'flows' && by(r[1])?.sheetGroup === 'flows' && !r[5]) return ''
       if (k !== selectedLink && name === '关联' && !r[5] && by(r[0])?.journey && by(r[1])?.journey) return ''
       const txt = name === '关联' && !r[4] ? '关联' : name
       const title = relationText(r) + ' · ' + name + (r[5] ? ' · ' + r[5] : '')

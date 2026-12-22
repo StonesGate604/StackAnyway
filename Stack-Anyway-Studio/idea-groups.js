@@ -1,6 +1,7 @@
 // Topic counts describe what the assistant will use, independently of the number of canvas primitives.
 const ideaGroups = (() => {
   const topics = {
+    sheets: '设计稿与流程',
     problem: '问题与目标',
     cases: '使用场景',
     requirements: '核心需求',
@@ -31,6 +32,7 @@ const ideaGroups = (() => {
   )
   function key(n) {
     if (n.journey) return 'journey'
+    if (n.sheetGroup) return 'sheets'
     if (n.ideaTopic && Object.hasOwn(topics, n.ideaTopic)) return n.ideaTopic
     if (n.guide) {
       if (ids.has(n.id)) return ids.get(n.id)
@@ -40,7 +42,7 @@ const ideaGroups = (() => {
     }
     return n.type === 'picture' ? 'media' : n.type === 'model' ? 'models' : 'extra'
   }
-  const material = (n) => !n.heading && !(n.journey && n.type === 'textnode')
+  const material = (n) => n.sheetGroup !== 'atlas' && !n.heading && !(n.journey && n.type === 'textnode')
   function list(nodes) {
     const groups = new Map()
     for (const n of nodes) {
