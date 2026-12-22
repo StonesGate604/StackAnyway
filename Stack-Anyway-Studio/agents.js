@@ -311,7 +311,7 @@ function postTurn(m) {
     m.cmd = ''
     delete m.proposal
   }
-  messages = [...messages, m].slice(-35)
+  messages = [...messages, m].slice(S.liveBoard ? -boardDialogue.turns.length - 35 : -35)
   countDemoTokens(m.q, m.a)
   save()
   if (m.applied) updateAssistant(true)

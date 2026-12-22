@@ -1,7 +1,7 @@
 // Designs live in world coordinates. All positioning below runs once, on import.
 const designBoard = (() => {
   const cameras = new Map()
-  const available = () => isRobo() && (S.guideStep == null || projectReach > 0 || S.guideStep >= guideTurns.length)
+  const available = () => isRobo() && (S.guideStep == null || projectReach > 0 || S.guideStep >= (S.liveBoard ? boardDialogue.turns.length : guideTurns.length))
   const shotStyle = () => ({...(S.prd||prd.create()).style, formScale:[[1.19,.8,.77],[1,1,1],[.76,1.08,1.08]][S.prd?.form ?? 1]})
 
   function prepare() {

@@ -1489,12 +1489,12 @@ library['robocam-v2'] ??= {
 // Keep edited boards and the fully populated reference project available in
 // the project list. The default demo has its own persistent playback head.
 const latestBoard=Object.entries(library)
-  .filter(([,p])=>p.data?.liveBoard)
+  .filter(([,p])=>p.data?.liveBoard && p.data.dialogueVersion===2)
   .sort(([,a],[,b])=>(b.savedAt||0)-(a.savedAt||0))[0]
 // Resume an unfinished conversation. A finished run stays available under
 // Projects and in the demo menu, without pre-populating the next performance.
-const demoId=!latestBoard ? 'robocam-v2-dialogue' :
-  latestBoard[1].data.guideStep < boardDialogue.turns.length ? latestBoard[0] : 'robocam-v2-dialogue-'+Date.now()
+const demoId=!latestBoard ? 'robocam-v2-study' :
+  latestBoard[1].data.guideStep < boardDialogue.study.turns.length ? latestBoard[0] : 'robocam-v2-dialogue-'+Date.now()
 library[demoId] ??= {data:boardDialogue.project(),reach:0,snaps:[],messages:[]}
 loadProject(demoId)
 stage = 'canvas'

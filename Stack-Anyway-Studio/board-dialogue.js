@@ -53,15 +53,19 @@ const boardDialogue = (() => {
   cue(12,'保存构思版本','就按这版保存。进入工程前，我还想回头看看刚才一起画的内容。',
     '已保存 RoboCam 的第一版。我把视角移回产品定义和故事板。往上能看到每次取舍，往下是详细需求和验收条件。','','folio-book prd-sub prd-aim prd-use folio-overview prd-shell prd-lens prd-clip folio-interaction folio-shot0 folio-shot4')
 
+  const study=boardStudy(turns,ids)
+  const original={chapters,turns,materials:()=>designBoard.materials()}
+  const script=(p=S)=>p.dialogueVersion===2?study:original
   function project(){
-    return {...roboProject(),title:'RoboCam',example:false,liveBoard:true,boardEdition:3,
+    return {...roboProject(),title:'RoboCam',example:false,liveBoard:true,boardEdition:3,dialogueVersion:2,
       nodes:[],links:[],refs:[],regions:[],guideStep:0}
   }
   function append(t){
+    const {turns,materials}=script()
     const cue=turns[t-1]
-    const {nodes,links,prd:doc}=designBoard.materials()
+    const {nodes,links,prd:doc}=materials()
     const added=new Set(cue.add)
-    const topic=['problem','directions','look','look','flow','flow','brief','requirements','flow','desktop','requirements','brief'][cue.chapter-1]
+    const topic=cue.topic || ['problem','directions','look','look','flow','flow','brief','requirements','flow','desktop','requirements','brief'][cue.chapter-1]
     for(const id of cue.add){
       const n=nodes.find(a=>a.id===id)
       if(!n || by(id))continue
@@ -72,11 +76,24 @@ const boardDialogue = (() => {
       n.ideaTopic=topic
       S.nodes.push(n)
     }
+    // A scripted decision must not demote a reference the user has edited.
+    for(const key of ids(cue.park||'')){
+      const n=by(key),source=nodes.find(row=>row.id===key)
+      if(n && source && n.omit==null && ['weight','text','title','intent','intentNote','focus','tags'].every(k=>JSON.stringify(n[k])===JSON.stringify(source[k]))){
+        n.weight=0
+        n.omit=true
+      }
+    }
+    if(cue.region){
+      const [name,keys,note]=cue.region
+      const members=ids(keys).filter(by)
+      if(members.length)S.regions.push({id:'study-'+t,ids:members,name,note,color:0})
+    }
     // An exception discovered later splits the initial path at the same
     // endpoints. Leave a manually rewired or deleted path alone.
     let split=true
-    if(t===9&&by('idea-event')&&by('idea-active'))S.links.push(['idea-event','idea-active',2,3,'实现',''])
-    if(t===10){
+    if(added.has('idea-event')&&by('idea-event')&&by('idea-active'))S.links.push(['idea-event','idea-active',2,3,'实现',''])
+    if(added.has('idea-gate')){
       const i=S.links.findIndex(([a,b,,,kind,note])=>a==='idea-event'&&b==='idea-active'&&kind==='实现'&&!note)
       split=i>=0
       if(split)S.links.splice(i,1)
@@ -89,11 +106,16 @@ const boardDialogue = (() => {
     S.guideStep=t
     if(t===turns.length)S.refs=['prd-aim','prd-verify','prd-strip'].filter(id=>by(id)&&included(by(id)))
   }
-  const focusIds=t=>t?[...turns[t-1].keep,...turns[t-1].add]:[]
-  const draft=()=>turns[S.guideStep]?.q||''
+  function focusIds(t){
+    const cue=script().turns[t-1]
+    return cue?[...cue.keep,...cue.add]:[]
+  }
+  const draft=()=>script().turns[S.guideStep]?.q||''
   function turn(t){
+    const {chapters,turns}=script()
     const {chapter,label,q,a}=turns[t-1]
     return {q,a,canvasCue:t,rev:S.rev,ctx:chapters[chapter-1],at:Date.now(),guideTurn:t,speaker:0,name:roles[0],searchLabel:'正在'+label}
   }
-  return {chapters,turns,project,append,focusIds,draft,turn}
+  return {get chapters(){return script().chapters},get turns(){return script().turns},
+    script,study,project,append,focusIds,draft,turn}
 })()

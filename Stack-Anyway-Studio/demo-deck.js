@@ -12,8 +12,8 @@ const demoDeck = (() => {
     const [id, p] = pair
     const key = p.lastDemoView || ['canvas', 'canvas', 'eng3', 'ship'][savedReach(p)]
     const step = p.data.guideStep
-    const chapter = p.data.guideJump || (p.data.liveBoard ? boardDialogue.turns[Math.max(0,(step||1)-1)]?.chapter : 0) || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
-    const title = key === 'canvas' && step != null ? (p.data.liveBoard?boardDialogue.chapters:guide.chapters)[chapter - 1] : label(key)
+    const chapter = p.data.guideJump || (p.data.liveBoard ? boardDialogue.script(p.data).turns[Math.max(0,(step||1)-1)]?.chapter : 0) || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
+    const title = key === 'canvas' && step != null ? (p.data.liveBoard?boardDialogue.script(p.data).chapters:guide.chapters)[chapter - 1] : label(key)
     return { id, key, title }
   }
   function sync() {
@@ -31,7 +31,7 @@ const demoDeck = (() => {
         : ''
     const group = (title, color, items) =>
       '<section style="--spot:' + color + '"><h3>' + title + '</h3><div>' + items + '</div></section>'
-    const chapters = boardDialogue.chapters
+    const chapters = boardDialogue.study.chapters
       .map((s, i) => link('scene' + (i + 1), '<small>' + String(i + 1).padStart(2, '0') + '</small>' + s))
       .join('')
     pop(

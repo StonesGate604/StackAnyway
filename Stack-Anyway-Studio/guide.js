@@ -44,6 +44,7 @@ const guide = (() => {
  ['summary','meaning','backlog','openQ'],['summary','meaning','backlog','openQ','v1']
  ]
  let playing=false, timer=0, chosenDraft='', camera=null, trialTimer=0
+ const length=()=>S.liveBoard?boardDialogue.turns.length:guideTurns.length
  const step=()=>S.guideStep||0
  const chapter=()=>S.liveBoard?(boardDialogue.turns[Math.max(0,step()-1)]?.chapter||1):guideTurns[Math.max(0,step()-1)]?.[0]||12
  const project=(mode)=> mode==='full'?roboProject():mode!=='legacy'?boardDialogue.project():{...roboProject(),example:false,title:'未命名项目',nodes:[],links:[],refs:[],regions:[],guideStep:0}
@@ -275,7 +276,7 @@ const guide = (() => {
    if(player.hidden)return
    const b=$('#guidePlay')
    b.setAttribute('aria-pressed',String(playing))
-   b.title=playing?'暂停演示':step()>=guideTurns.length?'重新演示':onWelcome()?'播放演示':'自动演示'
+   b.title=playing?'暂停演示':step()>=length()?'重新演示':onWelcome()?'播放演示':'自动演示'
    b.setAttribute('aria-label',b.title)
  }
  function pauseDemo(){
@@ -302,7 +303,7 @@ const guide = (() => {
    player.hidden=false
    fitPlayer()
    syncPlay()
-   const done=t>=guideTurns.length
+   const done=t>=length()
    const label=S.liveBoard?boardDialogue.turns[t]?.label:inspiration.pending(S)?'找转动参考':t===8&&S.inspiration&&inspiration.eyeIds(S).length!==2?'确认参考':actions[t]
    const next=$('#guideNext')
    next.disabled=done||wait
@@ -342,14 +343,14 @@ const guide = (() => {
    chosenDraft=draft
    if(S.liveBoard) {
      const done=t>=boardDialogue.turns.length
-     $('#prompts').innerHTML='<div id="guideTools"><span>示例对话</span>'+
+     $('#prompts').innerHTML='<div id="guideTools"><span>示例对话 · '+t+' / '+length()+'</span>'+
        (done?btn('guideFocus','回看设计','ideaChip'):btn('guideDraft','填回台词','ideaChip'))+'</div>'
      $('#stepInfo').innerHTML=I('GitBranch',15)+'v1<span> · '+(done?'已保存':'构思中')+'</span>'
      composer()
      return
    }
    const opt=t===8?['guideEyes','定位两张脸']:t===16||t===17?['guideTrial','重播推演']:t===20||t===21?['guideEyes','回看眼神参考']:t>=14&&t<=15?['guideOld','展开旧方案']:null
-   $('#prompts').innerHTML='<div id="guideTools"><span>示例对话</span>'+(opt?btn(opt[0],opt[1],'ideaChip'):'')+btn(t<22?'guideDraft':'guideFocus',t<22?'填回台词':'定位交接单','ideaChip')+'</div>'
+   $('#prompts').innerHTML='<div id="guideTools"><span>示例对话 · '+t+' / '+length()+'</span>'+(opt?btn(opt[0],opt[1],'ideaChip'):'')+btn(t<22?'guideDraft':'guideFocus',t<22?'填回台词':'定位交接单','ideaChip')+'</div>'
    if(t>=7&&t<=10&&S.inspiration&&!wait&&!S.journeyView){
      $('#prompts').innerHTML='<div id="guideTools" class="refChoices">'+inspiration.tools(S)+btn('guideDraft','填回台词','ideaChip')+'</div>'
    }
@@ -378,6 +379,7 @@ const guide = (() => {
      for(let n=1;n<=t;n++){
        boardDialogue.append(n)
        messages.push(turn(n))
+       if(boardDialogue.turns[n-1].checkpoint)snapshot(boardDialogue.turns[n-1].checkpoint)
      }
      if(i<13)S.guideJump=i
      refIds=S.refs.slice()
@@ -411,7 +413,7 @@ const guide = (() => {
    if(!active()||isWorking()||approvalCue)return
    const intermediate=inspiration.pending(S)
    const t=step()+(intermediate?0:1)
-   if(t>guideTurns.length)return pauseDemo()
+   if(t>length())return pauseDemo()
    // A scripted turn must never submit a personal draft.
    if(promptBox.value.trim()===(S.liveBoard?boardDialogue.draft():inspiration.draft(S)))promptBox.value=''
    chosenDraft=''
@@ -423,19 +425,22 @@ const guide = (() => {
    if(S.liveBoard)boardDialogue.append(t)
    else if(!intermediate)addBeat(S,t)
    hist=[];future=[]
-   if(t===22)refIds=S.refs.slice()
+   if(t===length())refIds=S.refs.slice()
    const m=intermediate?motionRound():turn(t)
    postTurn(m)
    redraw()
    focus(t)
    ideaGroups.reveal(old,S.liveBoard?'dialogue':t)
    if(!S.liveBoard&&t===16)trialTimer=setTimeout(()=>{if(active()&&step()===16)trial()},1350)
-   if(t===22){snapshot('构思 v1 · RoboCam');pauseDemo();syncPlayer(t,isWorking())}
+   const cue=S.liveBoard && boardDialogue.turns[t-1]
+   if(cue?.trial)trialTimer=setTimeout(()=>{if(active()&&step()===t)trial()},1380)
+   if(cue?.checkpoint)snapshot(cue.checkpoint)
+   if(t===length()){snapshot('构思 v1 · RoboCam');pauseDemo();syncPlayer(t,isWorking())}
    if(playing)timer=setTimeout(auto,S.liveBoard ? 6200+Math.min(3000,m.a.length*35) : Math.min(16800,5600+(m.q.length+m.a.length)*100))
  }
  function next(){pauseDemo();advance()}
  function auto(){
-   if(!active()||!playing||step()===22||document.hidden||D.open||inlineEdit){pauseDemo();return}
+   if(!active()||!playing||step()===length()||document.hidden||D.open||inlineEdit){pauseDemo();return}
    if(isWorking()){timer=setTimeout(auto,500);return}
    advance()
  }
@@ -500,7 +505,7 @@ const guide = (() => {
      case 'guideNext':next();break
      case 'guidePlay':
        if(playing){pauseDemo();break}
-       if(step()===22){jump(1,!S.liveBoard)}
+       if(step()===length()){jump(1,!S.liveBoard)}
        playing=true;bar.dataset.key='';sync();auto();break
      case 'guideList':demoDeck.command('deck:menu');break
      case 'guideJump':jump(+id,!S.liveBoard);break

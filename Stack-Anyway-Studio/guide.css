@@ -164,3 +164,5 @@ header .demoMenu:hover,#continueDemo:hover{background:color-mix(in srgb,var(--in
   margin:6px 0 0;padding:4px 0;color:var(--secondary);font-size:12px;
 }
 .reply .cueLink:hover,.reply .cueLink:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+.reply .cueSource {margin-left:12px;text-decoration:none;vertical-align:top}
