@@ -559,6 +559,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   return {
     reset,
+    amount: () => summary().amount,
     command,
     open,
     sync,

@@ -5,8 +5,10 @@
 .elCad:has(.gnPanel) .cadTop { right: calc(var(--gen) + 28px) }
 .elCad .gnPanel { position: absolute; top: 14px; right: 16px; width: var(--gen); max-height: calc(100% - 30px); display: flex; flex-direction: column; border-radius: 16px; z-index: 2; overflow: hidden }
 .gnHead { display: flex; align-items: center; gap: 2px; padding: 9px 9px 5px 18px }
-.gnPanel h3 { margin: 0 auto 0 0; font-size: 16px; font-weight: 650; color: var(--high) }
+.gnPanel h3 { margin: 0; font-size: 16px; white-space: nowrap; font-weight: 650; color: var(--high) }
 .elCad .gnHead button { font-size: 13px; color: var(--low) }
+.elCad .gnHead .gnOwner { margin-right: auto; gap: 6px; font-size: 12px; padding: 0 8px }
+.gnOwner i { width: 9px; height: 9px; border-radius: 3px }
 .elCad .gnHead button.chosen { color: var(--em) }
 .gnBody { overflow: auto; padding: 4px 18px 14px; overscroll-behavior: contain }
 .gnBlock { position: relative; padding: 11px 0 }
@@ -72,9 +74,5 @@ body:not([data-theme='light']) .gnMetrics .good strong { color: #6fdca0 }
 .gnWaiting p { margin: 0; color: var(--low); font-size: 14px }
 .gnWaiting i { height: 46px; border-radius: 10px; background: var(--soft); animation: pwPulse 1.3s ease-in-out infinite }
 .gnWaiting i:nth-of-type(2) { height: 86px; animation-delay: .15s } .gnWaiting i:nth-of-type(3) { width: 64%; animation-delay: .3s }
-.gnShelf { position: absolute; left: 18px; top: 60px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 1 }
-.elCad .gnShelf button { height: 34px; padding: 0 12px; font-size: 13px }
-.elCad .gnShelf button.chosen { background: var(--warm); color: var(--em) }
-@container (max-width: 1000px) { .elCad:has(.gnPanel) .wbModel, .elCad:has(.gnPanel) .pwSaved { display: none } .elCad:has(.gnPanel) .gnShelf { top: 66px } }
 @media (prefers-reduced-motion: reduce) { .gnNew, .gnWaiting i { animation: none } }
 .gnMetrics > :only-child { grid-column: 1/-1 }

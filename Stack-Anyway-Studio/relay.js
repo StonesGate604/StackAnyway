@@ -1,9 +1,11 @@
 // The transcript owns the messages. This file only presents the transfer between
 // each conversation header and the real stage navigation, including read-only replay.
-const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : r===1&&isRobo()?(prd.inSystem()?'系统架构师':'设计师'):roles[r])
-const targetStages = (f) => [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
+const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : r===1&&isRobo()?(inArch()?'系统架构师':'设计师'):roles[r])
+const roomTitle = key => key === 'arch' ? '系统架构师' : roles[roleOf(key)]
+// Workbench tasks fly to the screen tabs, everything else to the project tabs.
+const targetStages = (f) => f.bench ? f.tasks.map((t) => 'lab:' + t.key) : [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
 function targetNames(f) {
-  const labels = targetStages(f).map((key) => phases[stages.indexOf(key)])
+  const labels = f.bench ? f.tasks.map((t) => roomTitle(t.key)) : targetStages(f).map((key) => phases[stages.indexOf(key)])
   return labels.length === 1 ? labels[0] : labels.slice(0, -1).join('、') + '和' + labels.at(-1)
 }
 function outgoingMessage(body, from = null, label = '') {
@@ -24,10 +26,10 @@ function syncAvatars() {
 function relayLabel(f) {
   return {
     reply: '正在接收',
-    report: roles[roleOf(f.source)] + '正在汇报',
+    report: roomTitle(f.source) + '正在汇报',
     review: '正在判断影响范围',
     dispatch: '发送至' + targetNames(f),
-    work: '复核中 · ' + f.count + ' / ' + f.tasks.length,
+    work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + ' / ' + f.tasks.length,
     collect: '小栈正在汇总',
     done: '已汇总 ' + f.tasks.length + ' 项反馈',
   }[f.phase]
@@ -40,6 +42,7 @@ const relayTitles = {
   firmware: '固件',
   structure: '结构',
   delivery: '交付',
+  arch: '成本',
 }
 function relayIcon(kind) {
   const mark = {
@@ -123,7 +126,7 @@ function centerOf(el) {
   const b = el.getBoundingClientRect()
   return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
 }
-const stageMark = key => document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
+const stageMark = key => key.startsWith('lab:') ? document.querySelector('.wbTab[data-room="' + key.slice(4) + '"] .wbMark') : document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
 let sheetMotion
 function finishExchange() {
   if (!sheetMotion) return
@@ -720,7 +723,7 @@ function installRelayControls(root) {
     }
     const timing=relayTiming
     const delay = f.source === 'main' ? 0 : timing.peek+timing.letter
-    if (delay) describe('回放 · ' + roles[roleOf(f.source)] + '汇报')
+    if (delay) describe('回放 · ' + roomTitle(f.source) + '汇报')
     peekHandoff(run)
     afterBeat(run,delay,()=>describe('回放 · 小栈确认影响范围'))
     afterBeat(run,delay+timing.pause,()=>{
@@ -732,7 +735,7 @@ function installRelayControls(root) {
       describe('回放 · '+targetNames(f)+'正在复核')
       targetStages(f).forEach(key=>{
         const el=stageMark(key).closest('button')
-        const last=f.tasks.findLastIndex(t=>roleStage[roleOf(t.key)]===key)
+        const last=f.tasks.findLastIndex(t=>key==='lab:'+t.key||roleStage[roleOf(t.key)]===key)
         el.classList.add('replayWorking')
         afterBeat(run,timing.returned(last)-timing.work,()=>el.classList.remove('replayWorking'))
       })

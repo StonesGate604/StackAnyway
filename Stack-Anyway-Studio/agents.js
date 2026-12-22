@@ -1,8 +1,10 @@
 // One project, one shared assistant, and an independent discussion per specialist workspace.
 const roomNames = ['main', 'design', 'hardware', 'firmware', 'structure', 'delivery', 'desktop']
 const roleOf = (key) => key==='arch'?1:(key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
-const workspaceRole = () => 0
-const roomFor = (r) => r===1&&prd.inSystem()?'arch':roomNames[r]
+// The architect also runs the workbench's cost screen.
+const inArch = () => prd.inSystem() || stage === 'engine'
+const workspaceRole = () => stage === 'engine' ? rcLab.role() : 0
+const roomFor = (r) => r===1&&inArch()?'arch':roomNames[r]
 const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
 const subTab = { signal: 1, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
 const pendingTurns = new Map()
@@ -62,10 +64,10 @@ function useRoom() {
   behind =
     key !== 'main'
       ? 'main'
-      : roleOverride === 0 && previousRoom && previousRoom !== 'main'
-        ? previousRoom
-        : workspaceRole()
-          ? roomFor(workspaceRole())
+      : workspaceRole()
+        ? roomFor(workspaceRole())
+        : roleOverride === 0 && previousRoom && previousRoom !== 'main' && stage !== 'engine'
+          ? previousRoom
           : ''
   if (roleOverride === null && !workspaceRole()) behind = ''
   return changed
@@ -90,8 +92,9 @@ const jobText = {
   delivery: '正在检查交付清单',
 }
 function welcomeCopy() {
-  if (prd.active()) return prd.inSystem() ? '选一个模块，和我核对方案。' : '选中要调整的部分，告诉我怎么改。'
+  if (prd.active()) return inArch() ? '选一个模块，和我核对方案。' : '选中要调整的部分，告诉我怎么改。'
 
+  if (stage === 'engine' && isRobo() && activeRoom !== 'main') return rcLab.greeting()
   if (stage === 'engine') return isRobo() ? '圈出模型上想改的地方，告诉我你的想法。' : '打开示例，探索整机和零件。'
   if (stage === 'ship') return '一起检查交付清单和验证结果。'
 
@@ -110,7 +113,7 @@ function welcomeCopy() {
 }
 function welcome() {
   const r = getRole()
-  const title = (prd.active() ? '一起看看这份设计' : !r && stage === 'engine' ? '想从哪里开始？' : !r && stage === 'ship' ? '准备交付了吗？' : r ? '嗨，我是' + roles[r] : '你想创造什么？')
+  const title = (prd.active() ? '一起看看这份设计' : !r && stage === 'engine' ? '想从哪里开始？' : !r && stage === 'ship' ? '准备交付了吗？' : r ? '嗨，我是' + (r === 1 && inArch() ? '系统架构师' : roles[r]) : '你想创造什么？')
   return `<div class="agentWelcome">${portrait(r, 'hello')}<h3>${title}</h3><p>${welcomeCopy()}</p></div>`
 }
 // Only pace offline ideation and design. The stored reply stays complete across reloads.
@@ -163,7 +166,7 @@ function refreshActivity() {
   const jobs = [...pendingTurns.values()].filter((job) => job.project === pid)
   jobs.push(...teamJobs())
   for (const b of $$('#phases button, #engineeringNav button[data-c]')) {
-    const active = jobs.some((j) => (b.dataset.c === j.stage && !(j.stage==='design'&&prd.inSystem())) || (j.stage==='design'&&prd.inSystem()&&b.dataset.c==='pd-system') || b.dataset.c === 'tab:' + j.tab)
+    const active = jobs.some((j) => (b.dataset.c === j.stage && !(j.stage==='design'&&inArch())) || (j.stage==='design'&&inArch()&&b.dataset.c==='pd-system') || b.dataset.c === 'tab:' + j.tab)
     // Reading a pending handoff and navigating to the stage have separate rules.
     b.classList.toggle('agentRunning', active)
     if (active) b.setAttribute('aria-busy', 'true')
@@ -174,7 +177,7 @@ function refreshActivity() {
         data.messages.some((m) => m.assignment) &&
         (b.dataset.c === roleStage[roleOf(room)] || b.dataset.c === 'tab:' + subTab[room]),
     )
-    b.classList.toggle('hasMail', pending)
+    b.classList.toggle('hasMail', pending && !(stage === 'engine' && b.dataset.c === 'engine'))
     b.setAttribute(
       'aria-label',
       (b.dataset.c.startsWith('tab:')
@@ -196,7 +199,7 @@ function updateStack() {
   const layered = !!behind
   const title = $('#chatStage')
   const label =
-    r===1&&prd.inSystem()?'架构':r === 0
+    r===1&&inArch()?(prd.inSystem()?'架构':'成本'):r === 0
       ? '小栈'
       : activeRoom === 'signal'
         ? '信号监视器'
@@ -206,7 +209,7 @@ function updateStack() {
   // Keep the animated face mounted across intermediate chat renders.
   const newFace = title.firstElementChild?.dataset.agent !== String(r) ||
     title.lastChild?.nodeValue !== label
-  if (newFace || !r) title.innerHTML = titleMark(r) + (r===1&&prd.inSystem()?'架构':label)
+  if (newFace || !r) title.innerHTML = titleMark(r) + label
   if (r) {
     const mark=title.firstElementChild
     const working=isWorking() || !!roomActivity(activeRoom)
@@ -224,6 +227,7 @@ function updateStack() {
   if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
   shell.classList.toggle('hasStack', layered)
   shell.style.setProperty('--sheet-color', agentColors[r])
+  title.style.setProperty('--agent-color', agentColors[r])
   back.hidden = !layered
   if (layered) {
     const br = roleOf(behind),
@@ -242,14 +246,15 @@ function updateStack() {
           ? summary
             ? teamStatus(summary)
             : '有新消息'
-          : room?.messages.at(-1)?.q || (br ? '返回专业对话' : '构思对话'))
+          : room?.messages.at(-1)?.q || (br ? stage === 'engine' ? '负责这个界面' : '返回专业对话' : stage === 'engine' ? '项目对话' : '构思对话'))
     back.style.setProperty('--rear-color', agentColors[br])
+    back.style.setProperty('--agent-color', agentColors[br])
     back.setAttribute('aria-label', '切换到' + roles[br] + '的对话')
     back.title = '切换到' + roles[br] + '，保留当前工作区'
     back.innerHTML =
       titleMark(br) +
       '<b>' +
-      senderName(br) +
+      (br && stage === 'engine' ? roomTitle(behind) : senderName(br)) +
       '</b><span class="peekText">' +
       esc(peek) +
       '</span>' +

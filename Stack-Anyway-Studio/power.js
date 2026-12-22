@@ -20,9 +20,8 @@ const powerPlans = {
 const powerQuestion = '加电池，不连电脑也能用'
 const powerHours = plan => powerPlans[plan].mAh * 3.7 * .85 / 1000 / .5
 
-function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
-  const views = [['shape', '结构'], ['circuit', '电路'], ['code', '固件'], ['cost', '成本']]
-  const BASE = 445.95, CHIP = 1.05
+function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
+  const CHIP = 1.05
   const wants = q => /(加|装|放|用|换).{0,4}电池|不连电脑|不插电脑|不接电脑|脱离电脑|无线使用/.test(q)
   const parts = plan => [
     ['cell', `锂电池 ${powerPlans[plan].size.join(' × ')} mm`, `约 ${powerPlans[plan].mAh} mAh，带保护板`, null],
@@ -33,7 +32,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
     ...(plan === 'head' ? [['flex', '穿轴柔性线', '反复弯折，需做寿命测试', null]] : []),
   ]
   const extra = (plan, quotes = {}) => parts(plan).reduce((sum, [id, , , price]) => sum + (quotes[id] ?? price ?? 0), 0)
-  const open = (plan, quotes = {}) => parts(plan).filter(([id, , , price]) => (quotes[id] ?? price) == null).length
+  const unpriced = (plan, quotes = {}) => parts(plan).filter(([id, , , price]) => (quotes[id] ?? price) == null).length
   const yuan = n => '¥' + n.toFixed(2)
   const brief = plan => ({
     shape: powerPlans[plan].shape,
@@ -42,38 +41,44 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
     cost: `新增 ${parts(plan).length} 项用料`,
   })
   const job = () => ui().power
-  const busy = j => j && j.done < 4
+  const busy = j => !!j?.plan && j.f && j.f.phase !== 'done'
+  const order = ['structure', 'circuit', 'firmware', 'cost']
+  const part = { structure: 'shape', circuit: 'circuit', firmware: 'code', cost: 'cost' }
+  // A specialist's screen changes once that specialist has reported back.
+  function ready(key) {
+    const j = job()
+    if (!j?.f || !order.includes(key)) return true
+    const i = j.f.tasks.findIndex(t => t.key === benchScreens[key].room)
+    return i < 0 ? j.f.phase !== 'reply' : j.f.count > i
+  }
+  function shown(key) {
+    const j = job()
+    return j ? j.before ? null : ready(key) ? j.plan : j.last || null : S.power?.plan || null
+  }
 
   function begin(q, plan) {
     const u = ui(), old = u.power
     const m = {
       q, ctx: 'RoboCam 整机', at: Date.now(), rev: S.rev, workspaceEvent: true,
       a: plan === 'head'
-        ? '可以。不插线时，完成提醒改走 Wi‑Fi，视频还是要接 USB。\n我量了外壳内部，头部左后方有一块空位，先把电池放在那里。电路、固件和成本也一起改了，你看看。'
-        : '你说得对。头会转，电池线每次都要跟着弯。\n已改到背夹里，紧挨主控板，还能换大一号的电池。后盖要外移 1.5 mm。另外三项也重算了，点头角度不用再限制。',
+        ? '可以。不插线时，完成提醒改走 Wi‑Fi，视频还是要接 USB。\n头部左后方有一块空位，先把电池放在那里。我把结构、电路、固件和成本分给四位同事一起改。'
+        : '你说得对。头会转，电池线每次都要跟着弯。\n改到背夹里，紧挨主控板，还能换大一号的电池。后盖要外移 1.5 mm，点头角度不用再限制。其余几项一起重算。',
     }
     Object.assign(u, { parts: false, viewMenu: false, spreadOpen: false, section: false, measure: false,
       drawing: false, region: null, points: [], explode: 0, tilt: 0, cadMode: 0 })
-    u.power = { m, plan, done: -1, view: 'shape', before: false, draft: (old?.draft || 0) + 1,
+    const source = activeRoom, text = brief(plan)
+    const tasks = [['structure', '量空位和装配间隙', text.shape], ['circuit', '改供电路径', text.circuit], ['firmware', '改省电和动作', text.code], ['cost', '重算用料', text.cost]]
+      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result })).filter(t => t.key !== source)
+    m.planId = m.at + '-' + source
+    const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
+      start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
+      summary: '四项都改好了。点左上角的界面可以逐个查看，满意再应用。' }
+    Object.assign(u, { file: 'Config.h', line: 5, end: 5, flow: true })
+    u.power = { m, f, plan, before: false, draft: (old?.draft || 0) + 1,
       quotes: { ...old?.quotes }, camera: old?.camera, last: old?.plan }
     paint()
     postTurn(m)
     return true
-  }
-  // Called whenever the conversation is redrawn. Starts once the reply has landed.
-  function sync() {
-    const j = job()
-    if (!j || j.done >= 0 || pendingTurns.has(j.m)) return
-    const project = pid
-    j.done = 0
-    const step = () => {
-      if (pid !== project || job() !== j) return
-      j.done++
-      if ($('.elCad')) paint()
-      if (busy(j)) setTimeout(step, reducedMotion.matches ? 60 : 620)
-      else if (stage === 'engine') updateAssistant(true)
-    }
-    setTimeout(step, reducedMotion.matches ? 60 : 500)
   }
   function reply(q, a) {
     postTurn({ q, a, ctx: '电池', at: Date.now(), rev: S.rev, workspaceEvent: true })
@@ -108,7 +113,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
   function reopen() {
     const saved = S.power
     if (!saved) return
-    ui().power = { plan: saved.plan, done: 4, view: 'shape', before: false, draft: 0, quotes: { ...saved.quotes }, saved: true }
+    ui().power = { plan: saved.plan, before: false, draft: 0, quotes: { ...saved.quotes }, saved: true }
     Object.assign(ui(), { parts: false, viewMenu: false, spreadOpen: false, section: false, explode: 0, tilt: 0, region: null, drawing: false, measure: false })
   }
 
@@ -139,67 +144,39 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
     </svg>
     <p class="pwFoot">${added ? '三颗舵机同时堵转约 3.0 A，超过 IP5306 的 2.1 A，所以固件要改成逐颗动作。待机低于 45 mA 时芯片会自动关断，需要实测。' : '现在由外接 5 V 供电，提醒和视频都经 USB 传输。'}</p>`
   }
-  function code(plan) {
-    const p = plan && powerPlans[plan]
-    const file = (name, rows) => `<section><h3>${name}</h3><pre>${rows.map(([sign, text]) =>
-      `<code class="${sign === '+' ? 'add' : sign === '-' ? 'del' : ''}"><i>${sign}</i>${esc(text)}</code>`).join('')}</pre></section>`
-    const range = 'constexpr int HIGH_DEG[AXES] = {180, 120, '
-    const kept = [[' ', 'constexpr int NEUTRAL[AXES] = {90, 90, 120};']]
-    return `<div class="pwCode">${file('Config.h', plan ? [
-      [' ', 'constexpr int LED_PIN = 1;'],
-      ['+', 'constexpr int SERVO_POWER = 4;      // D3，舵机供电开关'],
-      ['+', `constexpr int BATTERY_MAH = ${p.mAh};`],
-      ['+', 'constexpr int MOVING_AXES = 1;      // 每次只动一颗'],
-      ...kept,
-      ...(p.limit === 160 ? [[' ', range + '160};']] : [['-', range + '160};'], ['+', range + '140};  // 避免拉扯电池线']]),
-    ] : [[' ', 'constexpr int LED_PIN = 1;'], ...kept, [' ', range + '160};']])}
-    ${file('RoboCam.ino', plan ? [
-      [' ', 'void loop() {'], [' ', '  robot.tick(millis());'],
-      ['+', '  if (!Serial) notice.poll();         // 没插 USB，改从 Wi‑Fi 收提醒'],
-      ['+', '  digitalWrite(rc::SERVO_POWER, robot.moving());'],
-      [' ', '  for (int i=0;i<128 && Serial.available();i++) {'],
-      ['-', '  delay(1);'], ['+', '  delay(robot.moving() ? 1 : 20);     // 静止时降低轮询'], [' ', '}'],
-    ] : [[' ', 'void loop() {'], [' ', '  robot.tick(millis());'], [' ', '  for (int i=0;i<128 && Serial.available();i++) {'], [' ', '  delay(1);'], [' ', '}']])}</div>
-    <p class="pwFoot">${plan ? '改动草稿，尚未编译。桌面端也要新增 Wi‑Fi 发送。' : '节选自固件 0.1.0。'}</p>`
-  }
-  function cost(plan, j) {
+  function cost(plan) {
+    const quotes = job()?.quotes || S.power?.quotes || {}
     const rows = plan ? parts(plan) : []
-    return `<div class="pwCost"><div class="pwTotal"><span>单台已知物料</span><strong>${yuan(BASE + (plan ? extra(plan, j.quotes) : 0))}</strong>
-        <span>${plan ? `原来 ${yuan(BASE)}，增加 ${yuan(extra(plan, j.quotes))}` + (open(plan, j.quotes) ? `，还有 ${open(plan, j.quotes)} 项待询价` : '') : '不含未报价部分'}</span></div>
+    return `<div class="pwCost"><div class="pwTotal"><span>加电池后，单台已知物料</span><strong>${yuan(base() + (plan ? extra(plan, quotes) : 0))}</strong>
+        <span>${plan ? `原来 ${yuan(base())}，增加 ${yuan(extra(plan, quotes))}` + (unpriced(plan, quotes) ? `，电池相关还有 ${unpriced(plan, quotes)} 项待询价` : '') : '不含未报价部分'}</span></div>
       ${rows.map(([id, name, note, price]) => `<label class="pwRow"><span><b>${name}</b><small>${note}</small></span>
-        <span class="pwPrice">¥<input type="number" min="0" max="9999" step="0.01" data-quote="${id}" value="${j.quotes[id] ?? price ?? ''}" placeholder="待询价" aria-label="${name}单价"></span></label>`).join('')
+        <span class="pwPrice">¥<input type="number" min="0" max="9999" step="0.01" data-quote="${id}" value="${quotes[id] ?? price ?? ''}" ${job() ? '' : 'disabled'} placeholder="待询价" aria-label="${name}单价"></span></label>`).join('')
         || '<p class="pwFoot">原方案没有电池相关用料。</p>'}
     </div>${plan ? '<p class="pwFoot">填入报价后总价会更新。' + (plan === 'clip' ? '背夹后盖改版并入外壳报价。' : '') + '</p>' : ''}`
   }
-  const titles = { circuit: '供电路径', code: '固件改动', cost: '用料与成本' }
   function overlay(u) {
     const j = u.power
     if (!j) return S.power ? cmd('pwopen', '已加电池', 'pwSaved', '查看这次改动') : ''
-    if (j.done < 0) return ''
-    const p = powerPlans[j.plan], plan = j.before ? null : j.plan
-    const sheet = j.view === 'shape' ? '' : `<div class="pwSheet" tabindex="0"><div class="pwPage"><h2>${titles[j.view]}</h2>
-      ${j.view === 'circuit' ? circuit(plan) : j.view === 'code' ? code(plan) : cost(plan, j)}</div></div>`
-    const tag = j.view === 'shape' && !j.before && j.done ? `<div class="pwTag ${j.note ? 'open' : ''}">
+    if (!ready('structure')) return ''
+    const p = powerPlans[j.plan]
+    return !j.before ? `<div class="pwTag ${j.note ? 'open' : ''}">
       ${j.note ? `<div class="cadFloat pwNote"><div class="cadHead"><b>电池</b><span class="elGrow"></span>${icon('pwnote', 'X', '关闭')}</div>
         <textarea id="pwText" rows="2" maxlength="300" aria-label="对电池的修改要求" placeholder="例如，${j.plan === 'head' ? '放到背夹里，别让线穿过转轴' : '放回头部看看'}">${esc(j.text || '')}</textarea>
         <footer><small>${p.place} · 约 ${powerHours(j.plan).toFixed(1)} 小时</small><span class="elGrow"></span>${cmd('pwsend', glyphs.send, 'cadPrimary', '发送修改要求')}</footer></div>`
         : cmd('pwnote', `<b>电池</b> ${p.size.join(' × ')} mm`, 'cadFloat pwLabel', '修改电池')}</div>` : ''
-    return sheet + tag
   }
   function dock(u) {
-    const j = u.power, text = brief(j.plan), ready = !busy(j)
-    if (j.done < 0) return '<div class="cadBottom cadFloat pwDock"><span class="pwWait" role="status">小栈正在量外壳内部的空位…</span></div>'
-    return `<div class="cadBottom cadFloat pwDock">
-      <div class="pwTabs" role="group" aria-label="这次改动影响的部分">${views.map(([id, name], i) => {
-        const done = i < j.done
-        return `<button type="button" data-c="lab-pwview:${id}" class="${id === j.view ? 'chosen' : ''} ${done ? '' : 'pwBusy'}" aria-pressed="${id === j.view}" ${done ? '' : 'disabled'}><b>${name}</b><small>${done ? text[id] : '正在改…'}</small></button>`
-      }).join('')}</div>
+    const j = u.power, key = screen() === 'home' ? 'structure' : screen(), wait = busy(j)
+    const done = order.filter(ready).length
+    const note = wait ? done || j.f?.phase === 'work' ? `${done} / 4 项已改好` : '小栈正在分配' : brief(j.plan)[part[key]] || powerPlans[j.plan].name
+    return `<div class="cadBottom cadFloat pwDock"><span class="pwBrief" role="status"><b>${wait ? '正在加电池' : j.saved ? '已加电池' : '加电池'}</b><small>${note}</small></span>
       <div class="pwActs">${cmd('pwbefore', '原始', j.before ? 'chosen' : '')}${cmd('pwafter', '修改后', j.before ? '' : 'chosen')}<i></i>
       ${j.saved ? cmd('pwremove', '去掉电池') + cmd('pwclose', '完成', 'cadPrimary')
-        : cmd('pwdiscard', '放弃') + `<button type="button" data-c="lab-pwapply" class="cadPrimary" ${ready ? '' : 'disabled'}>应用修改</button>`}</div></div>`
+        : cmd('pwdiscard', '放弃') + `<button type="button" data-c="lab-pwapply" class="cadPrimary" ${wait ? 'disabled' : ''}>应用修改</button>`}</div></div>`
   }
   function bind(u) {
     const j = u.power, box = $('#pwText')
+    if (!j) return
     if (box) {
       box.oninput = () => { j.text = box.value }
       box.onkeydown = e => {
@@ -223,7 +200,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
   function command(k, arg) {
     const u = ui(), j = u.power
     if (!k.startsWith('pw')) {
-      if (!j || k === 'origin') return false
+      if (!j || eng !== 3 || ['origin', 'screen', 'menu', 'view', 'tab'].includes(k)) return false
       notify(busy(j) ? '小栈正在改，请稍候' : '请先应用或放弃这次修改')
       return true
     }
@@ -233,7 +210,6 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
     if (busy(j) && ['pwapply', 'pwnote', 'pwsend'].includes(k)) return true
     if (k === 'pwfix') { ask('放到背夹里，别让线穿过转轴'); return true }
     if (k === 'pwtime') { ask('能用多久？'); return true }
-    if (k === 'pwview') { j.view = arg; j.note = false }
     if (k === 'pwbefore' || k === 'pwafter') { j.before = k === 'pwbefore'; j.note = false }
     if (k === 'pwnote') j.note = !j.note
     if (k === 'pwsend') {
@@ -257,6 +233,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
       save()
       notify('已去掉电池，可撤销')
     }
+    if (k === 'pwdiscard' && busy(j)) { notify('小栈正在改，请稍候'); return true }
     if (k === 'pwclose' || k === 'pwdiscard') {
       if (k === 'pwclose' && JSON.stringify(j.quotes) !== JSON.stringify(S.power?.quotes || {})) {
         store({ plan: j.plan, quotes: j.quotes })
@@ -274,7 +251,25 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint }) {
     if (busy(j)) return ''
     return (j.plan === 'head' ? cmd('pwfix', '放到背夹里，别让线穿过转轴', 'ideaChip') : '') + cmd('pwtime', '能用多久？', 'ideaChip')
   }
-  return { ask, sync, overlay, dock, bind, command, prompts, wants }
+  // Real firmware lines, with the draft written into them.
+  function patch(file) {
+    const plan = shown('firmware'), out = { add: {}, cut: [] }
+    if (!plan) return out
+    const p = powerPlans[plan]
+    if (file === 'Config.h') {
+      out.add[7] = ['constexpr int SERVO_POWER = 4;               // D3，舵机供电开关', `constexpr int BATTERY_MAH = ${p.mAh};`]
+      out.add[9] = ['constexpr int MOVING_AXES = 1;               // 每次只动一颗']
+      if (p.limit !== 160) { out.cut.push(12); out.add[12] = [`constexpr int HIGH_DEG[AXES] = {180, 120, ${p.limit}};  // 避免拉扯电池线`] }
+    }
+    if (file === 'RoboCam.ino') {
+      out.after = [['robot.tick(millis());', ['  if (!Serial) notice.poll();                // 没插 USB，改从 Wi‑Fi 收提醒', '  digitalWrite(rc::SERVO_POWER, robot.moving());']],
+        ['delay(1);', ['  delay(robot.moving() ? 1 : 20);            // 静止时降低轮询'], true]]
+    }
+    return out
+  }
+  const active = () => !!(job() || S.power)
+  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch,
+    circuit: () => circuit(shown('circuit')), cost: () => cost(shown('cost')) }
 }
 // The delivery page and verification dialog read the same record.
 const powerRecord = (s = S) => s.power && powerPlans[s.power.plan] ? { ...powerPlans[s.power.plan], hours: powerHours(s.power.plan) } : null

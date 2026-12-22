@@ -802,5 +802,5 @@ function createArchitecture({ button, tree, select, current, rowText }) {
         break
     }
   }
-  return { page, tabs, tab: () => tab, command, close, mount, sync, answer, modules }
+  return { amount: selection.amount, page, tabs, tab: () => tab, command, close, mount, sync, answer, modules }
 }

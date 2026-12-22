@@ -187,14 +187,14 @@ function planTurn(m, source) {
       if (old.phase === 'done' && !refs.has(old.id)) delete plans[old.id]
   }
 }
-const oldPlan = (f) => ['rev', 'sec', 'pin', 'wall'].some((k) => S[k] !== f[k])
+const oldPlan = (f) => !f.bench && ['rev', 'sec', 'pin', 'wall'].some((k) => S[k] !== f[k])
 const teamStatus = (f) =>
   ({
     reply: '正在接收反馈',
     report: '正在接收汇报',
     review: '正在判断影响范围',
     dispatch: '正在分配任务',
-    work: '复核中 · ' + f.count + '/' + f.tasks.length,
+    work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + '/' + f.tasks.length,
     collect: '正在汇总反馈',
     done: '已汇总 ' + f.count + ' 项反馈',
   })[f.phase]
@@ -209,9 +209,9 @@ function roomActivity(key) {
 function teamJobs() {
   const jobs = []
   for (const f of Object.values(plans)) {
-    if (['report', 'review', 'dispatch', 'collect'].includes(f.phase)) jobs.push({ stage: 'canvas' })
+    if (['report', 'review', 'dispatch', 'collect'].includes(f.phase)) jobs.push({ stage: f.bench ? 'engine' : 'canvas' })
     if (f.phase === 'work')
-      for (const t of f.tasks.slice(f.count)) {
+      for (const t of f.bench ? [] : f.tasks.slice(f.count)) {
         jobs.push({ stage: roleStage[roleOf(t.key)], tab: subTab[t.key] })
       }
   }
@@ -286,7 +286,7 @@ function publishPlan(project, p, f) {
       item = {
         planId: f.id,
         assignment: key,
-        name: roles[roleOf(key)],
+        name: roomTitle(key),
         speaker: roleOf(key),
         at: Date.now(),
         rev: f.rev,
@@ -305,22 +305,23 @@ function publishPlan(project, p, f) {
     emit(
       'main',
       f.question,
-      roles[roleOf(f.source)] +
+      roomTitle(f.source) +
         '反馈了「' +
         f.question +
         '」。' +
         (f.phase === 'done'
-          ? f.tasks.map((t) => roles[roleOf(t.key)] + ' · ' + t.result).join('\n') + '\n' + f.summary
+          ? f.tasks.map((t) => roomTitle(t.key) + ' · ' + t.result).join('\n') + '\n' + f.summary
           : teamStatus(f)),
       f.phase === 'done',
     )
   if (['work', 'collect', 'done'].includes(f.phase)) {
     f.tasks.forEach((t, i) =>
-      emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : '正在复核', i < f.count),
+      emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : f.bench ? '正在处理' : '正在复核', i < f.count),
     )
   }
   writeLibrary()
   if (!live) return
+  if (f.bench) rcLab.onPlan(f)
   renderNextAction()
   if (advanceHandoff(f)) return
   if (relevant && messages.some((m) => m.planId === f.id)) {
@@ -354,11 +355,11 @@ function teamEntry(m, f) {
   const copy = main
     ? {
         report: '正在接收' + roles[from] + '的汇报…',
-        review: '收到了。我来看看这次修改会影响哪些阶段。',
+        review: f.bench ? '收到了。我来看看还有哪些部分要跟着改。' : '收到了。我来看看这次修改会影响哪些阶段。',
         dispatch: '我正在把任务发给' + target + '。',
-        work: '已发给' + target + '，正在等他们复核。',
+        work: '已发给' + target + '，' + (f.bench ? '正在等他们改完。' : '正在等他们复核。'),
         collect: '已收到反馈，正在汇总。',
-        done: target + '已反馈。以下是复核结果。',
+        done: target + (f.bench ? '都改完了。' : '已反馈。以下是复核结果。'),
       }[f.phase]
     : busy
       ? '收到，正在' + f.tasks[i].label + '…'

@@ -408,6 +408,19 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       <path d="${lines}" stroke="currentColor" stroke-width=".7" vector-effect="non-scaling-stroke"/>
       <path d="M-125 0H125M0 -125V125" stroke="#cb9176" stroke-width=".95" vector-effect="non-scaling-stroke"/></g>`
   }
+  // Follows the camera. Each end turns to the matching standard view.
+  function drawAxis() {
+    const svg = layer.querySelector('.cadAxis')
+    if (!svg) return
+    const turn = groups[5].getWorldQuaternion(new T.Quaternion()).premultiply(camera.quaternion.clone().invert())
+    const ends = [['X', 1, 0, 0, '#e5484d', 2], ['Y', 0, 1, 0, '#2f9e5b', 1], ['Z', 0, 0, 1, '#3478e5', 3]]
+      .map(([name, x, y, z, hue, view]) => ({ name, hue, view, at: new T.Vector3(x, y, z).applyQuaternion(turn) }))
+      .sort((a, b) => a.at.z - b.at.z)
+    svg.innerHTML = ends.map(({ name, hue, view, at }) => {
+      const x = (at.x * 33).toFixed(1), y = (-at.y * 33).toFixed(1)
+      return `<path d="M0 0L${x} ${y}" stroke="${hue}" stroke-width="2.6" stroke-linecap="round"/><g data-c="lab-view:${view}"><title>${['', '正视', '右视', '俯视'][view]}</title><circle cx="${x}" cy="${y}" r="9.5" fill="${hue}"/><text x="${x}" y="${y}">${name}</text></g>`
+    }).join('')
+  }
   const point = p => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#388ae8" stroke="white" stroke-width="1.6"/>'
   function annotate() {
     let svg = ''
@@ -441,6 +454,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     outline.uniforms.screen.value.set(host.clientWidth, host.clientHeight)
     renderer.render(scene, camera)
     drawFloor()
+    drawAxis()
     annotate()
     if (u.region) drawMark(project)
   }

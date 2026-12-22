@@ -89,6 +89,7 @@ const rcLab = (() => {
       u.file + ' · L' + u.line + (u.end > u.line ? '–' + u.end : ''),
       assembly.name(u),
       u.mode ? 'desktop.ts' : '表情 · ' + presets[u.face],
+      '整机成本',
     ][eng]
   }
   const cmd = (k, label, cl = '', title = '') =>
@@ -238,6 +239,7 @@ const rcLab = (() => {
     else return false
     return true
   }
+  const flow = () => powerJob.active() && ui().flow !== false
   // The layout uses native board coordinates. Draw both traces and pads on selection.
   const netPads = () =>
     board().chips.flatMap((chip) => chip[5].filter((p) => p[6] === ui().net).map((p) => chip[0] + '.' + p[0]))
@@ -248,7 +250,8 @@ const rcLab = (() => {
     const tree =
       group(
         '电路板',
-        ['Main_Control', 'LED'].map((s, i) => item('board:' + i, 'Cpu', s, u.board === i)).join(''),
+        (powerJob.active() ? item('flow', 'Workflow', '供电路径', flow(), '<em>有改动</em>') : '') +
+        ['Main_Control', 'LED'].map((s, i) => item('board:' + i, 'Cpu', s, !flow() && u.board === i)).join(''),
       ) +
       group(
         '显示图层',
@@ -279,6 +282,7 @@ const rcLab = (() => {
       '<select aria-label="高亮网络" id="elNet"><option value="">全部网络</option>' +
       nets.map((t) => '<option ' + (u.net === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('') +
       '</select>'
+    if (flow()) return frame('硬件资源', tree, toolbar('Workflow', '供电路径') + '<div class="pwFlow">' + powerJob.circuit() + '</div>', '供电路径示意 · 电池方案')
     return frame(
       '硬件资源',
       tree,
@@ -479,7 +483,23 @@ const rcLab = (() => {
       )
       .join('')
   }
-  function editor(code) {
+  // Applied settings and the battery draft appear inside the original file.
+  function drafted(file) {
+    const out = powerJob.patch(file), lines = firmware[file].split('\n')
+    for (const [text, add, replace] of out.after || []) {
+      const at = lines.findLastIndex(l => l.trim().startsWith(text)) + 1
+      if (!at) continue
+      if (replace) out.cut.push(at)
+      out.add[at] = add
+    }
+    if (file === 'Config.h' && S.tune?.light && S.tune.light !== 14) {
+      out.cut.push(8)
+      out.add[8] = [lines[7].replace(/= *\d+/, '= ' + S.tune.light)]
+    }
+    return out
+  }
+  const edited = file => Object.keys(drafted(file).add).length > 0
+  function editor(code, draft = { add: {}, cut: [] }) {
     const u = ui()
     return (
       '<div class="elCode">' +
@@ -489,8 +509,8 @@ const rcLab = (() => {
           cmd(
             'line:' + (i + 1),
             '<span>' + (i + 1) + '</span><code>' + syntax(l) + '</code>',
-            eng === 2 && i + 1 >= u.line && i + 1 <= u.end ? 'chosen' : '',
-          ),
+            (eng === 2 && i + 1 >= u.line && i + 1 <= u.end ? 'chosen' : '') + (draft.cut.includes(i + 1) ? ' elCut' : ''),
+          ) + (draft.add[i + 1] || []).map((s) => '<button type="button" class="elAdd" tabindex="-1"><span>+</span><code>' + syntax(s) + '</code></button>').join(''),
         )
         .join('') +
       '</div>'
@@ -515,7 +535,7 @@ const rcLab = (() => {
     const u = ui()
     return frame(
       '资源管理器',
-      group('RoboCam / 0.1.0', files.map((f, i) => item('file:' + i, 'CodeXml', f, f === u.file)).join('')) +
+      group('RoboCam / 0.1.0', files.map((f, i) => item('file:' + i, 'CodeXml', f, f === u.file, edited(f) ? '<em>有改动</em>' : '')).join('')) +
         group(
           '快速定位',
           item('jump:0', 'Grid2X2', '像素映射') +
@@ -528,8 +548,8 @@ const rcLab = (() => {
         u.file,
         icon('copy', 'Copy', '复制文件内容') + icon('download', 'ArrowDownToLine', '导出当前文件') + runBtn(),
       ) +
-        editor(firmware[u.file]) +
-        inspect(context(), '单击选行，按住 Shift 扩选。原始固件只读。') +
+        editor(firmware[u.file], drafted(u.file)) +
+        inspect(context(), edited(u.file) ? '绿色是改动草稿，尚未编译。原始固件只读。' : '单击选行，按住 Shift 扩选。原始固件只读。') +
         consolePane(),
       'C++ · ESP32-S3 · 固件快照 0.1.0',
     )
@@ -554,7 +574,16 @@ const rcLab = (() => {
   }
   const cadButton = (k, glyph, title, on, label = '') =>
     cmd(k, (cadIcons[glyph] || I(glyph, 17)) + label, on ? 'chosen' : '', title)
-  const powerJob = createPowerJob({ ui, cmd, icon, paint: repaintCad,
+  let costBook = null
+  // V1's whole-product selection and price list, reused as the cost screen.
+  function costs() {
+    costBook ||= createArchitecture({ button: (k, text, cls) => btn('pd-' + k, text, cls), tree: () => { if (eng === 5) repaint() },
+      select() {}, current: () => 0, rowText: () => '' })
+    if (costOf !== S) { costBook.mount(1); costOf = S }
+    return costBook
+  }
+  let costOf = null
+  const powerJob = createPowerJob({ ui, cmd, icon, paint: () => eng === 3 ? repaintCad() : repaint(), base: () => costs().amount(), screen: () => screens.current(),
     glyphs: { send: cadGlyph('M12 20V4M5 11l7-7 7 7') } })
   // The panel edits the native 6 × 6 frame, after the firmware's own scaling.
   function eyeFrame(face = 0) {
@@ -565,7 +594,8 @@ const rcLab = (() => {
     ;[u.face, u.custom] = kept
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
-  const generator = createGenerator({ ui, cmd, icon, assembly, paint: repaintCad, pcb, firmware, eyes: eyeFrame,
+  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
+  const generator = createGenerator({ ui, show, screen: () => screens.current(), cmd, icon, assembly, paint: repaintCad, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
   addEventListener('workbench-ask', (e) => { if (active()) ask(e.detail) })
@@ -646,7 +676,8 @@ const rcLab = (() => {
     const busy = u.power || u.review || u.waiting || u.region || u.drawing
     const cut = u.section ? `<div class="cadFloat cadRange">剖切深度<input id="cadSlice" type="range" min="1" max="99" value="${u.depth}" aria-label="剖切深度"><output>${u.depth}%</output></div>` : ''
     const views = u.viewMenu ? `<div class="cadFloat cadViews">${['等轴测','正视','右视','俯视'].map((name,i)=>cmd('view:'+i,name,i===u.view?'chosen':'')).join('')}</div>` : ''
-    return `<div class="wbModel">${cmd('origin', I('Box',17) + 'RoboCam <span>/</span> 整机装配', '', '模型来源与说明')}</div>
+    return `<div class="wbModel">${screens.strip()}</div>
+      <svg class="cadAxis" viewBox="-46 -46 92 92" role="group" aria-label="坐标轴，点击切换视图" ${u.region || u.drawing ? 'hidden' : ''}></svg>
       <div class="cadTop" ${busy?'hidden':''}>
         <div class="cadFloat cadBar">${cmd('home','重置','','复位装配与相机')}<i></i>
         ${cadButton('views','Box','标准视图',u.viewMenu)}
@@ -880,7 +911,17 @@ const rcLab = (() => {
     return { ...request, a, cmd:tool.cmd, cta:tool.label }
   }
   function askCad(q) {
-    if (!cadActive() || activeRoom !== 'main') return false
+    if (!active()) return false
+    if (!cadActive()) {
+      if (ui().power) return powerJob.ask(q)
+      const info = answer(q)
+      if (info) { postTurn({ q, a: info[0], cmd: info[1], cta: info[2], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }); return true }
+      if (eng === 5 && !powerJob.wants(q)) return costs().answer(q)
+      if (!powerJob.wants(q) && !generator.can(q)) return false
+      const asked = roleOf(activeRoom)
+      show('home')
+      if (!powerJob.wants(q)) { roleOverride = asked; updateAssistant(true) }
+    }
     const u = ui(),
       r = u.region
     if (!u.review && !u.waiting && !r) {
@@ -921,10 +962,15 @@ const rcLab = (() => {
   }
   function syncCad() {
     $('#bar .elCadRef')?.remove()
-    if (!cadActive()) return
+    if (!active()) return
     const u = ui()
-    powerJob.sync()
     generator.sync()
+    if (!cadActive()) {
+      if (eng === 5 && activeRoom === 'arch' && !u.power) costs().sync()
+      else $('#prompts').innerHTML = u.power ? powerJob.prompts(u)
+        : ['circuit', 'firmware'].includes(screens.current()) ? btn('q:0', '帮我检查选区', 'ideaChip') : ''
+      return
+    }
     if (u.review && u.review.base !== JSON.stringify(S.cadEdits)) u.review = null
     if (u.waiting && !pendingTurns.has(u.waiting.m)) {
       const { m, patch } = u.waiting
@@ -946,7 +992,6 @@ const rcLab = (() => {
       }
       if ($('.elCad') && disposeView.refresh) repaintCad()
     }
-    if (activeRoom !== 'main') return
     promptBox.placeholder = u.region ? '想怎么修改' + cadNames[u.part] + '？' : u.gen ? '继续改这个界面，或说说别的…' : '说说你想看什么、改什么…'
     if (u.region && !u.waiting) {
       $('#bar .refs').innerHTML = cmd(
@@ -1082,9 +1127,50 @@ const rcLab = (() => {
     )
   }
 
+  function costPage() {
+    return '<div class="wbCost">' + (powerJob.active() && !ui().power?.before ? powerJob.cost() : '') +
+      '<div class="pvRoot" data-mode="system"><div class="vxContent">' + costs().page() + '</div></div></div>'
+  }
+  function show(key) {
+    const u = ui(), to = benchScreens[key]
+    if (!to) return
+    const leaving = eng !== to.eng
+    u.menu = false
+    if (key !== 'home') {
+      if (u.gen && !u.gen.wait) generator.close(u, false)
+      if (key === 'desktop' && !agentRooms.desktop) agentRooms.desktop = emptyRoom()
+      roleOverride = null
+    } else if (!u.gen) roleOverride = null
+    u.screen = key
+    if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
+    screens.open([key])
+    if (key === 'structure' && !u.power) { closeCadPanels(u); u.parts = true }
+    else if (key === 'home' && !u.gen) u.parts = false
+    eng = to.eng
+    pause()
+    if (leaving) redraw()
+    else repaintCad()
+    syncChrome()
+    save()
+  }
+  // Called for each step of a delegated change.
+  function onPlan(f) {
+    const u = ui()
+    if (stage !== 'engine' || u.power?.f !== f) return
+    if (f.phase === 'dispatch' || f.phase === 'work') screens.open(['structure', 'circuit', 'firmware', 'cost'])
+    if (f.phase === 'review' || f.phase === 'report') return
+    if (eng === 3) repaintCad()
+    else repaint()
+  }
+  const greeting = () => ({
+    structure: '圈出要改的零件，告诉我方向和距离。', hardware: '选中元件或网络，我来核对连接。', firmware: '选中代码行，我来解释或检查。',
+    arch: '想改数量、换型号或填报价，都可以告诉我。', desktop: '可以改表情，看看设备上的效果。',
+  })[activeRoom] || '想看什么，直接告诉我。'
   let disposeView = () => {}
   function renderLab() {
-    return [null, layout, ide, cad, desktop][eng]()
+    screens.tint()
+    const page = [null, layout, ide, cad, desktop, costPage][eng]()
+    return eng === 3 ? page : '<div class="wbScreen">' + screens.strip() + page + (ui().power ? powerJob.dock(ui()) : '') + '</div>'
   }
   function addLog(text) {
     const u = ui()
@@ -1177,7 +1263,8 @@ const rcLab = (() => {
       }
       lines.scrollTop = lines.scrollHeight
     }
-    if (eng === 1) disposeView = boardView()
+    if (eng === 1 && !flow()) disposeView = boardView()
+    if (eng !== 3) powerJob.bind(u)
     if (eng === 2) {
       const code = $('.elCode')
       code.scrollTop = (u.line - 1) * 23 - Math.floor(code.clientHeight * 0.3)
@@ -1215,6 +1302,7 @@ const rcLab = (() => {
       return
     }
     const list = $('.elList')?.scrollTop || 0,
+      sheet = $('.wbCost')?.scrollTop || 0,
       code = $('.elCode'),
       pos = code && [code.scrollLeft, code.scrollTop]
     const q = $('#elFind')?.value
@@ -1226,7 +1314,8 @@ const rcLab = (() => {
       $('#elFind').value = q
       $('#elFind').oninput({ target: $('#elFind') })
     }
-    $('.elList').scrollTop = list
+    if ($('.elList')) $('.elList').scrollTop = list
+    if ($('.wbCost')) $('.wbCost').scrollTop = sheet
     if (pos && $('.elCode')) $('.elCode').scrollTo(...pos)
     updateAssistant(true)
   }
@@ -1244,8 +1333,17 @@ const rcLab = (() => {
       u = ui()
     if (monitorCommand(k,n,u)) return true
     if (!active()) return false
+    if (k === 'screen') { show(arg); return true }
+    if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
+    if (k === 'menu') {
+      u.menu = !u.menu
+      repaint()
+      $('.wbMenu')?.focus({ preventScroll: true })
+      return true
+    }
+    if (powerJob.command(k, arg)) return true
+    if (k === 'gnkit') return generator.command(k, arg)
     if (cadActive()) {
-      if (powerJob.command(k, arg)) return true
       if (generator.command(k, arg)) return true
       const clear = () => {
         u.drawing = false
@@ -1334,17 +1432,14 @@ const rcLab = (() => {
         u.tree = !u.tree
         $('.elRoot').classList.toggle('narrow', !u.tree)
         return true
-      case 'tab':
-        if (n === 4 && !agentRooms.desktop) {
-          agentRooms.desktop = emptyRoom()
-          desktopSpace.sync()
-        }
-        run('tab:' + n)
-        return true
       case 'wall':
         run(k)
         return true
+      case 'flow':
+        u.flow = true
+        break
       case 'board':
+        u.flow = false
         u.board = n
         u.chip = 'CN1'
         u.net = ''
@@ -1356,10 +1451,12 @@ const rcLab = (() => {
         u.layer[n] = !u.layer[n]
         break
       case 'probe':
+        u.flow = false
         closePanel()
         $('#elFind').value = ''
         u.zoom = 2
       case 'chip': {
+        if (flow()) { u.flow = false; u.zoom = 1; u.pan = [0, 0] }
         u.net = ''
         u.chip = arg
         const b = board(),
@@ -1372,7 +1469,7 @@ const rcLab = (() => {
         const a = max(...xx) - min(...xx),
           h = max(...yy) - min(...yy)
         const canvas = $('.elBoard canvas')
-        if (u.zoom > 1 || u.pan.some(Boolean)) {
+        if (canvas && (u.zoom > 1 || u.pan.some(Boolean))) {
           const scale = min((canvas.clientWidth - 58) / a, (canvas.clientHeight - 66) / h) * u.zoom
           u.pan = [(min(...xx) + a / 2 - chip[2]) * scale, (min(...yy) + h / 2 - chip[3]) * scale]
         }
@@ -1458,6 +1555,7 @@ const rcLab = (() => {
         if (D.open) closePanel()
         u.view = n
         if (u.review) u.review.camera = {}
+        else if (u.power) u.power.camera = { p: [[.58,.35,1], [0,0,1], [1,0,0], [0,1,.00001]][n], z: 1 }
         else u.camera = null
         break
       case 'isolate':
@@ -1493,7 +1591,7 @@ const rcLab = (() => {
   }
   function answer(q) {
     const u = ui()
-    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || (activeRoom === 'main' && !cadActive())) return null
+    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || eng === 5) return null
     const chip = board().chips.find((c) => c[0] === u.chip)
     const notes = [
       [
@@ -1538,6 +1636,12 @@ const rcLab = (() => {
       ['核对当前装配', '查看夹具', '验证方案'],
       ['连续完成怎么办？', '改成 1 秒', '验证方案'],
     ][eng]
+  document.addEventListener('pointerdown', (e) => {
+    if (!active() || !ui().menu || e.target.closest('.wbNav')) return
+    ui().menu = false
+    $('.wbList')?.remove()
+    $('.wbMenu')?.setAttribute('aria-expanded', 'false')
+  }, true)
   document.addEventListener(
     'keydown',
     (e) => {
@@ -1559,6 +1663,12 @@ const rcLab = (() => {
     workbenchTools,
     workbenchReply,
     syncCad,
+    onPlan,
+    greeting,
+    screen: () => active() ? screens.current() : '',
+    role: () => active() ? screens.role() : 0,
+    desk: screens.desk,
+    costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,
     monitor,

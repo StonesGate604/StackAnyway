@@ -153,6 +153,11 @@ function genCheck(raw) {
   return { title: text(raw.title, 14) || '项目视图', reply: text(raw.reply, 220) || '界面已经准备好了。', focus: Object.hasOwn(genFocus, raw.focus) ? raw.focus : 'none',
     open: !!raw.open, blocks, set: values(raw.set), next: (Array.isArray(raw.next) ? raw.next : []).map(s => text(s, 22)).filter(Boolean).slice(0, 2) }
 }
+// Which specialist answers for a panel.
+function genOwner({ blocks }) {
+  const has = t => blocks.some(b => b.type === t), uses = k => blocks.some(b => b.params?.includes(k))
+  return has('bom') ? 1 : uses('light') ? 3 : has('eyes') ? 6 : has('bars') || has('board') || uses('standby') || uses('capacity') ? 2 : has('code') && !uses('tilt') ? 3 : 4
+}
 let genSample
 const genReady = window.claude?.use ? window.claude.use('sample').then(s => genSample = s, () => null) : Promise.resolve(null)
 async function genAsk(q, open, state, signal) {
@@ -187,7 +192,7 @@ Return only JSON: {"title":"不超过 8 个字","reply":"one or two short plain 
   return genCheck(JSON.parse(body))
 }
 
-function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, eyes, pcb, firmware }) {
+function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refreshModel, show, eyes, pcb, firmware }) {
   const say = (n, m) => (m.signed && n > 0 ? '+' : '') + n.toFixed(m.digits).replace(/\B(?=(\d{3})+(?!\d))/g, m.digits === 0 ? ',' : '')
   const shown = (k, v) => +(+v).toFixed(2)
   const start = (u, set = {}) => ({ ...Object.fromEntries(Object.entries(genParams).map(([k, p]) => [k, p.base(S)])), pixels: (S.tune?.pixels || eyes()).slice(), ...set })
@@ -199,6 +204,7 @@ function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, 
   // ── Model ──
   function stageModel(u, g) {
     const id = genFocus[g.spec.focus]
+    if (g.owner === 6 && !agentRooms.desktop) agentRooms.desktop = emptyRoom()
     const inner = g.spec.open || [7, 8, 9, 10, 14].includes(id)
     fresh(u)
     if (inner) {
@@ -211,6 +217,7 @@ function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, 
   }
   function close(u, repaint = true) {
     if (!u.gen) return
+    roleOverride = null
     u.gen.abort?.abort()
     u.gen = null
     fresh(u)
@@ -272,12 +279,17 @@ function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, 
       return
     }
     const { spec, source, v, known } = g.ready
-    Object.assign(g, { spec, source, v, ready: null, wait: false, old: null, fresh: spec.blocks.filter(b => !known.includes(genKey(b))).map(genKey) })
+    Object.assign(g, { spec, owner: genOwner(spec), source, v, ready: null, wait: false, old: null, fresh: spec.blocks.filter(b => !known.includes(genKey(b))).map(genKey) })
+    u.gens = [...(u.gens || []).filter(x => x.id !== g.id), g].slice(-4)
+    // The answer stays with whoever was asked; the panel itself opens beside the whole model.
+    roleOverride = roleOf(activeRoom)
     stageModel(u, g)
-    if ($('.elCad')) paint()
+    if (screen() !== 'home') show('home')
+    else if ($('.elCad')) paint()
     if (known.length) $('.gnNew')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     g.fresh = []
     composer()
+    queueMicrotask(() => updateAssistant(true))
   }
   // ── Components ──
   const row = k => {
@@ -327,12 +339,11 @@ function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, 
   }
   const names = { controls: '调节项', metrics: '数值', presets: '预设', bars: '供电对比', curve: '曲线', eyes: '灯板预览', bom: '用料清单', code: '固件', board: '电路板', locate: '定位', checks: '核对项' }
   function overlay(u) {
-    const g = u.gen, kits = S.kits || []
-    const shelf = kits.length && !u.power ? `<div class="gnShelf" role="group" aria-label="留下的界面">${kits.map((k, i) => `<button type="button" data-c="lab-gnkit:${i}" class="cadFloat ${g?.id === k.id ? 'chosen' : ''}">${esc(k.title)}</button>`).join('')}</div>` : ''
-    if (!g) return shelf
-    if (g.wait && !g.old) return shelf + '<div class="gnPanel cadFloat gnWaiting" role="status"><p>正在拼界面…</p><i></i><i></i><i></i></div>'
+    const g = u.gen
+    if (!g || screen() !== 'home') return ''
+    if (g.wait && !g.old) return '<div class="gnPanel cadFloat gnWaiting" role="status"><p>正在拼界面…</p><i></i><i></i><i></i></div>'
     const show = g.wait ? g.old : g, { spec } = show
-    return shelf + `<section class="gnPanel cadFloat ${g.wait ? 'gnBusy' : ''}" aria-label="${esc(spec.title)}" ${g.wait ? 'inert' : ''}><div class="gnHead"><h3>${esc(spec.title)}</h3>
+    return `<section class="gnPanel cadFloat ${g.wait ? 'gnBusy' : ''}" aria-label="${esc(spec.title)}" ${g.wait ? 'inert' : ''}><div class="gnHead"><h3>${esc(spec.title)}</h3><button type="button" class="gnOwner" data-c="lab-gntalk" title="和负责这个界面的同事聊"><i style="background:${agentColors[show.owner]}"></i>${show.owner === 1 ? '系统架构师' : roles[show.owner]}</button>
       <button type="button" data-c="lab-gnpin" class="${pinned(show) >= 0 ? 'chosen' : ''}" aria-pressed="${pinned(show) >= 0}">${pinned(show) >= 0 ? '已留下' : '留下'}</button>${icon('gnclose', 'X', '关闭界面')}</div>
       <div class="gnBody">${spec.blocks.map((b, i) => `<div class="gnBlock ${show.fresh?.includes(genKey(b)) ? 'gnNew' : ''}" style="--i:${Math.max(0, show.fresh?.indexOf(genKey(b)) ?? 0)}" data-block="${i}"><div class="gnLive">${g.wait ? '' : draw[b.type](b, show.v)}</div>
         <button type="button" class="gnDrop" data-c="lab-gndrop:${i}" aria-label="移除${names[b.type]}" title="移除${names[b.type]}">${I('X', 13)}</button></div>`).join('')}
@@ -435,16 +446,19 @@ function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, 
     }
     if (k === 'gnask') { ask2(genExamples[+arg]); return true }
     if (k === 'gnkit') {
-      const kit = S.kits?.[+arg], spec = genCheck(kit?.spec)
-      if (!spec || g?.wait) return true
-      if (g?.id === kit.id) { close(u); return true }
-      u.gen = { id: kit.id, spec, source: kit.source, v: start(u, kit.set), wait: false, fresh: spec.blocks.map(genKey) }
-      stageModel(u, u.gen); paint(); u.gen.fresh = []; updateAssistant(true)
+      if (g?.wait || u.power) { notify(u.power ? '请先应用或放弃这次修改' : '小栈正在拼界面，请稍候'); return true }
+      const next = list().find(x => x.id === arg)
+      if (!next) return true
+      u.gen = next
+      roleOverride = null
+      stageModel(u, next)
+      show('home')
       return true
     }
     if (!g) return true
-    if (k === 'gnclose') { close(u); return true }
+    if (k === 'gnclose') { u.gens = (u.gens || []).filter(x => x !== g && x !== g.old); roleOverride = null; close(u); return true }
     if (g.wait) return true
+    if (k === 'gntalk') { roleOverride = null; chat(); return true }
     if (k === 'gnnext') { window.setTimeout(() => ask2(g.spec.next[+arg])); return true }
     if (k === 'gndrop') {
       g.spec.blocks.splice(+arg, 1)
@@ -479,9 +493,18 @@ function createGenerator({ ui, cmd, icon, assembly, paint, fresh, refreshModel, 
     updateAssistant(true)
     return true
   }
+  // Kept panels come back from the project, the rest live until the page closes.
+  function list() {
+    const u = ui()
+    for (const kit of S.kits || []) {
+      const spec = !(u.gens || []).some(g => g.id === kit.id) && genCheck(kit.spec)
+      if (spec) u.gens = [...(u.gens || []), { id: kit.id, spec, owner: genOwner(spec), source: kit.source, v: start(u, kit.set), wait: false, fresh: [] }]
+    }
+    return (u.gens || []).filter(g => g.spec)
+  }
   const ask2 = q => q && window.dispatchEvent(new CustomEvent('workbench-ask', { detail: q }))
   const prompts = u => u.gen.wait ? '' : (u.gen.spec.next || []).map((s, i) => cmd('gnnext:' + i, esc(s), 'ideaChip')).join('')
   const examples = () => genExamples.filter((_, i) => i || !S.power).map(s => cmd('gnask:' + genExamples.indexOf(s), s, 'ideaChip')).join('')
   const edits = (u, base) => u.gen?.v && !u.gen.wait ? { ...base, bore: +(u.gen.v.bore - 6.6).toFixed(2) } : base
-  return { ask, sync, overlay, bind, command, prompts, examples, edits, close }
+  return { list, can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, examples, edits, close }
 }

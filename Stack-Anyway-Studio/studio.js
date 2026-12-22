@@ -98,6 +98,7 @@ function save() {
     snaps,
     versionHead,
     agentRooms,
+    desk: isRobo() ? rcLab.desk() : undefined,
     plans,
     updated: stamp(),
     savedAt: Date.now(),
@@ -253,7 +254,7 @@ function syncChrome() {
     '讨论模型和装配关系…',
     '检查交付包还缺什么…',
   ][ix]
-  if(rcLab.active()) $('#prompt').placeholder = ['询问信号路径或调整时长…','检查选中元件或网络…','讨论选中的代码行…','检查零件与装配关系…','讨论表情和桌面提醒…'][eng]
+  if(rcLab.active()) $('#prompt').placeholder = ['询问信号路径或调整时长…','检查选中元件或网络…','讨论选中的代码行…','检查零件与装配关系…','讨论表情和桌面提醒…','询问整机成本或自研范围…'][eng]
   updateAssistant()
   updateMenu()
 }
@@ -1100,9 +1101,11 @@ function run(cmd,shift=false) {
   if (['canvas','engine','ship'].includes(cmd)) return nav(cmd)
   if (['approve','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')
   if (cmd.startsWith('lab-') && stage !== 'engine' && isRobo()) nav('engine')
+  if (['circuit', 'firmware'].includes(rcLab.screen()) && cmd === 'q:0') return ask('帮我检查选区')
   if (rcLab.active() && /^q:[0-3]$/.test(cmd)) cmd = rcLab.workbenchTools[Number(cmd.slice(2))].cmd
 
   if(rcLab.command(cmd,shift))return
+  if (rcLab.screen() === 'cost' && cmd.startsWith('pd-ax-')) return rcLab.costs(cmd)
   if(demoDeck.command(cmd))return
   if(prd.command(cmd))return
   if (guide.command(cmd)) return
