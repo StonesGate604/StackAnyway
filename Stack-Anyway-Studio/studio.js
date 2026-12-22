@@ -458,18 +458,19 @@ function delivery() {
  <section class="shipRight"><div class="bigstamp ${good ? 'passed' : needsFix ? 'failed' : ''}"><div class="row"><span>${I(good ? 'CircleCheck' : needsFix ? 'X' : 'Timer', 19)} ${state()}</span>${btn('check', arrow(good ? '查看验证' : '前往验证', 'ArrowUpRight'), 'flat')}</div>
  <div class="row"><b>v${S.rev}</b><div class="bundle">${I('Package', 66)}</div></div></div>
  <div class="inspect"><div class="row"><h3>${contents[shipDoc]}</h3>${shipDoc === 3 ? btn('history', I('ArrowUpRight', 16), 'icon') : ''}</div>
- ${shipDoc === 0 ? `<p>${esc(source())}</p>${pairLine('触发', isRobo()?'任务完成':'单击')}${pairLine('持续时间', S.sec + ' 秒')}` : shipDoc === 1 ? `<p>${isRobo()?'任务完成 → 微笑 → 双眼恢复待机':'按钮单击 → 计时器 → 指示灯'}</p>${pairLine('计时器', ms() + ' ms')}${pairLine('输出', 'GPIO ' + S.pin)}` : shipDoc === 2 ? codeView() : `<p>${esc(S.reason || '首次整理交互方案')}</p>${pairLine('当前版本', version())}${pairLine('验证记录', esc(S.note || '暂无'))}`}
+ ${shipDoc === 0 ? `<p>${esc(source())}</p>${pairLine('触发', isRobo()?'任务完成':'单击')}${pairLine('持续时间', S.sec + ' 秒')}` : shipDoc === 1 ? `<p>${isRobo()?'任务完成 → 微笑 → 双眼恢复待机':'按钮单击 → 计时器 → 指示灯'}</p>${pairLine('计时器', ms() + ' ms')}${pairLine('输出', 'GPIO ' + S.pin)}` : shipDoc === 2 ? codeView() : `<p>${esc(S.reason || '首次整理交互方案')}</p>${powerRecord() ? powerChecks().map(([k,v]) => pairLine('待实测 · '+k, v)).join('') : ''}${pairLine('当前版本', version())}${pairLine('验证记录', esc(S.note || '暂无'))}`}
  </div></section></div></div>`
 }
 function validate() {
   if (stage !== 'engine' && stage !== 'ship') return notify('请先进入工作台，再验证方案')
-  if (!hasIdea()) return notify('请先回到构思画布补充内容')
+  if (!hasIdea() && !isRobo()) return notify('请先回到构思画布补充内容')
   let good = S.test === 'ok'
   pop(
     isRobo()?'验证完成提醒 · 模拟':'验证单击反馈',
     `<div class="snapshot">${status()}<b>${S.sec} 秒 · GPIO ${S.pin}</b></div>
  <p>${isRobo()?'模拟一项后台任务完成，观察双眼表情及复位。仅验证交互时序，实物表现待测。':'按下播放，观察指示灯亮起与复位。连续单击可以重新计时。这里记录的是原型模拟结果。'}</p>
  <button data-c="simulate" class="sim">${isRobo()?roboEyes():'<i></i>'}<span>${isRobo()?'模拟任务完成':'模拟单击'}</span>${I('Play', 17)}</button>
+ ${powerRecord() ? '<h3>这次改动需要实测</h3><div class="checks">'+powerChecks().map(row => pairLine(...row)).join('')+'</div>' : ''}
  <div class="checks">${isRobo()?pairLine('任务状态','已完成')+pairLine('眼神反馈','微笑 '+S.sec+' 秒')+pairLine('结束后','恢复待机'):pairLine('单击触发', '立即亮起') + pairLine('计时复位', ms() + ' ms') + pairLine('重复触发', '重新计时')}</div>
  <label ${S.confirmed ? '' : 'hidden'}>验证备注<textarea id="verifyNote" placeholder="记录观察到的现象…" maxlength="300">${esc(S.note || '')}</textarea></label>
  ${S.confirmed ? btn('pass', good ? '更新验证记录' : '记录通过并查看交付') + btn('fail', '反馈与预期不符', 'wide') : btn('approveCheck', '确认当前方案并继续验证') + btn('design', '返回工作台检查', 'wide')}`,
@@ -686,6 +687,7 @@ function compare(a) {
     ['输出', 'GPIO ' + old.pin, 'GPIO ' + S.pin],
     ['壁厚', old.wall + ' mm', S.wall + ' mm'],
     ['状态', state(old), state()],
+    ...(isRobo() ? [['供电', ...[old, S].map(s => powerRecord(s) ? powerRecord(s).name+'电池 '+powerRecord(s).mAh+' mAh' : '外接 5 V')]] : []),
     ['引用素材', old.refs.length, S.refs.length],
     ['素材数量', old.nodes.length, S.nodes.length],
     ['需求', old.nodes.find((n) => n.id === 'a')?.text || '—', by('a')?.text || '—'],
@@ -1082,7 +1084,7 @@ function deliver() {
     ['feedback.ts', firmware()],
     [
       'Release.md',
-      `# ${S.title} v${S.rev}\n\n${S.reason || '交互方案'}\n\n模拟验证记录\n\n${S.note}\n\n本包用于交互原型演示，未经实物验证。`,
+      `# ${S.title} v${S.rev}\n\n${S.reason || '交互方案'}\n\n模拟验证记录\n\n${S.note}${powerChecks().length ? '\n\n需要实测\n\n' + powerChecks().map(([k,v]) => '- '+k+'：'+v).join('\n') : ''}\n\n本包用于交互原型演示，未经实物验证。`,
     ],
   ].filter((f, i) => S.files[i])
   if (!files.length) return notify('请至少选择一项交付文件')
@@ -1098,7 +1100,7 @@ function run(cmd,shift=false) {
   if (['canvas','engine','ship'].includes(cmd)) return nav(cmd)
   if (['approve','pd-engine','graph','firmware'].includes(cmd) || cmd.startsWith('tab:')) return nav('engine')
   if (cmd.startsWith('lab-') && stage !== 'engine' && isRobo()) nav('engine')
-  if (rcLab.active() && /^q:[012]$/.test(cmd)) cmd = rcLab.workbenchTools[Number(cmd.slice(2))].cmd
+  if (rcLab.active() && /^q:[0-3]$/.test(cmd)) cmd = rcLab.workbenchTools[Number(cmd.slice(2))].cmd
 
   if(rcLab.command(cmd,shift))return
   if(demoDeck.command(cmd))return
@@ -1138,7 +1140,7 @@ function run(cmd,shift=false) {
       validate()
       break
     case 'approveCheck':
-      if (!['engine','ship'].includes(stage) || !D.open || !$('#verifyNote') || !hasIdea()) return
+      if (!['engine','ship'].includes(stage) || !D.open || !$('#verifyNote') || (!hasIdea() && !isRobo())) return
       remember()
       S.confirmed = true
       S.refs = refIds.slice()

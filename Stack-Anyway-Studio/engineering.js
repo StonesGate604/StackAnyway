@@ -554,6 +554,8 @@ const rcLab = (() => {
   }
   const cadButton = (k, glyph, title, on, label = '') =>
     cmd(k, (cadIcons[glyph] || I(glyph, 17)) + label, on ? 'chosen' : '', title)
+  const powerJob = createPowerJob({ ui, cmd, icon, paint: repaintCad,
+    glyphs: { send: cadGlyph('M12 20V4M5 11l7-7 7 7') } })
   const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
   const buildSteps = [
     ['机身与摄像头', '对照前面板开孔，检查镜头位置、灯板与内部支撑。', [1,2,3,6,7,9,14]],
@@ -587,6 +589,7 @@ const rcLab = (() => {
     </div>`
   }
   function cadDock(u) {
+    if (u.power) return powerJob.dock(u)
     const rev = u.review
     const r = u.region
     if (rev) return `<div class="cadBottom cadFloat cadReview">
@@ -627,7 +630,7 @@ const rcLab = (() => {
       ${cmd('cadsend',cadGlyph('M12 20V4M5 11l7-7 7 7'),'cadPrimary','发送修改要求')}</footer>`
   }
   function cadOverlay(u) {
-    const busy = u.review || u.waiting || u.region || u.drawing
+    const busy = u.power || u.review || u.waiting || u.region || u.drawing
     const cut = u.section ? `<div class="cadFloat cadRange">剖切深度<input id="cadSlice" type="range" min="1" max="99" value="${u.depth}" aria-label="剖切深度"><output>${u.depth}%</output></div>` : ''
     const views = u.viewMenu ? `<div class="cadFloat cadViews">${['等轴测','正视','右视','俯视'].map((name,i)=>cmd('view:'+i,name,i===u.view?'chosen':'')).join('')}</div>` : ''
     return `<div class="wbModel">${cmd('origin', I('Box',17) + 'RoboCam <span>/</span> 整机装配', '', '模型来源与说明')}</div>
@@ -640,6 +643,7 @@ const rcLab = (() => {
         ${views}${cut}
         <div class="cadFloat cadRange" ${u.spreadOpen?'':'hidden'}>分解视图<input id="elSpread" type="range" aria-label="装配分解" min="0" max="100" value="${u.explode}"><output>${u.explode}%</output></div>
       </div>
+      ${powerJob.overlay(u)}
       ${cadPanel(u)}
       <div class="elMark cadFloat">${cadMarker(u)}</div>
       ${cadDock(u)}`
@@ -836,6 +840,7 @@ const rcLab = (() => {
   }
   // Local tool choices for the first V2 workspace. A selected region takes priority.
   const workbenchTools = [
+    { cmd:'lab-pwstart', label:powerQuestion },
     { cmd:'lab-parts', label:'查看零件' },
     { cmd:'lab-explode', label:'分解视图' },
     { cmd:'lab-lasso', label:'圈选修改' },
@@ -844,10 +849,13 @@ const rcLab = (() => {
     const request = { q, ctx:context(), at:Date.now(), rev:S.rev, workspaceEvent:true }
     const info = answer(q)
     if (info) return { ...request, a:info[0], cmd:info[1], cta:info[2] }
-    const tool = /分解|爆炸/.test(q) ? workbenchTools[1] :
+    const tool = /分解|爆炸/.test(q) ? workbenchTools[2] :
       /剖切|截面/.test(q) ? {cmd:'lab-slice', label:'剖切视图'} :
       /测量|距离/.test(q) ? {cmd:'lab-measure', label:'测量两点'} :
-      /改|调|移|扩大|缩小/.test(q) ? workbenchTools[2] : workbenchTools[0]
+      /改|调|移|扩大|缩小/.test(q) ? workbenchTools[3] :
+      /零件|装配|内部|属性|结构|外壳|查看/.test(q) ? workbenchTools[1] : null
+    if (/验证/.test(q)) return { ...request, a:'可以。先看模拟结果，再核对需要拿实物测的项目。', cmd:'check', cta:'打开验证' }
+    if (!tool) return { ...request, a:'这个原型还接不住这个要求。可以试试加电池，或者在模型上圈出要改的地方，告诉我方向和距离。', cmd:'lab-lasso', cta:'圈选修改' }
     const a = {
       'lab-explode':'拖动分解滑块，可以看清外壳、灯板与支撑件之间的位置关系。',
       'lab-slice':'拖动剖切深度滑块查看内部装配，点击重置可恢复整机。',
@@ -861,6 +869,7 @@ const rcLab = (() => {
     if (!cadActive() || activeRoom !== 'main') return false
     const u = ui(),
       r = u.region
+    if (!u.review && !u.waiting && !r && powerJob.ask(q)) return true
     if (u.review || u.waiting) {
       promptBox.value = q
       composer()
@@ -893,6 +902,7 @@ const rcLab = (() => {
     $('#bar .elCadRef')?.remove()
     if (!cadActive()) return
     const u = ui()
+    powerJob.sync()
     if (u.review && u.review.base !== JSON.stringify(S.cadEdits)) u.review = null
     if (u.waiting && !pendingTurns.has(u.waiting.m)) {
       const { m, patch } = u.waiting
@@ -905,7 +915,9 @@ const rcLab = (() => {
         const { span, hits, tw, th, ox, oy } = u.region
         patch.overview = { tw, th, ox, oy }
         const hit = hits.find((h) => h.id === u.part)
-        patch.focus = { id: u.part, span, xyz: hit.xyz, base: S.cadEdits?.[u.part] || [0, 0, 0] }
+        patch.focus = patch.aperture
+          ? { id: u.part, span, xyz: hit.xyz, base: S.cadEdits?.[u.part] || [0, 0, 0] }
+          : disposeView.partFocus(u.part)
         u.review = patch
         u.before = false
         u.region = null
@@ -922,7 +934,8 @@ const rcLab = (() => {
         '移除圈选引用',
       )
     }
-    if (u.waiting || u.review) {
+    if (u.power) $('#prompts').innerHTML = powerJob.prompts(u)
+    else if (u.waiting || u.review) {
       $('#prompts').innerHTML = ''
     } else if (u.region) {
       $('#prompts').innerHTML = cadHints(u)
@@ -955,6 +968,7 @@ const rcLab = (() => {
   }
   function bindCadTarget() {
     const u = ui()
+    powerJob.bind(u)
     const target = $('#elTarget')
     if (target) target.onchange = () => {
       assembly.locate(u, assembly.owner(u.region.hits.find(hit => hit.id === +target.value).occurrence))
@@ -1149,12 +1163,13 @@ const rcLab = (() => {
         $('.elViewport'),
         u,
         (occurrence) => {
-          if (u.cadMode || u.review || u.waiting || u.drawing || u.region) return
+          if (u.cadMode || u.power || u.review || u.waiting || u.drawing || u.region) return
           command('lab-part:' + (occurrence == null ? 0 : assembly.owner(occurrence)))
           revealSelected()
         },
         (region) => finishMark(u, region),
         () => (u.review && !u.before ? u.review.edits : S.cadEdits || {}),
+        () => S.power?.plan,
       )
     if (eng === 3) bindCadTarget()
     progress()
@@ -1201,6 +1216,7 @@ const rcLab = (() => {
     if (monitorCommand(k,n,u)) return true
     if (!active()) return false
     if (cadActive()) {
+      if (powerJob.command(k, arg)) return true
       const clear = () => {
         u.drawing = false
         u.region = null

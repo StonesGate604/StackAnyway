@@ -1,0 +1,57 @@
+/* Cross-specialty review. Controls reuse the workbench's floating bars. */
+.elCad .pwSaved { position: absolute; top: 15px; left: 224px; height: 40px; font-size: 13px; color: var(--em); z-index: 1 }
+.elCad .pwDock { gap: 8px; flex-wrap: wrap; justify-content: center; padding: 6px }
+.pwTabs, .pwActs { display: flex; align-items: center; gap: 3px }
+.elCad .pwTabs button { flex-direction: column; align-items: flex-start; gap: 0; height: 50px; min-width: 112px; padding: 5px 12px; line-height: 1.4 }
+.pwTabs b { font-size: 13px; font-weight: 600 }
+.pwTabs small { font-size: 12px; font-weight: 400; color: var(--low) }
+.elCad .pwTabs button.chosen { background: var(--warm); color: var(--em) }
+.pwTabs button:disabled { cursor: default }
+.pwTabs .pwBusy small { animation: pwPulse 1.3s ease-in-out infinite }
+.elCad .pwActs .cadPrimary:disabled { opacity: .4; cursor: default }
+.pwWait { padding: 9px 14px; animation: pwPulse 1.3s ease-in-out infinite }
+@keyframes pwPulse { 50% { opacity: .45 } }
+.pwTag { position: absolute; left: 0; top: 0; z-index: 1 }
+.pwTag.open { z-index: 3 }
+.elCad .pwLabel { height: 36px; padding: 0 13px; font-size: 13px; transform: translate(-50%,-50%); font-variant-numeric: tabular-nums }
+.elCad .pwLabel:hover { background: var(--warm) }
+.pwNote { width: 322px; padding: 8px 12px 11px; transform: translateX(-50%) }
+.pwNote :is(.cadHead,footer) { display: flex; align-items: center }
+.pwNote textarea { width: 100%; padding: 7px 0; border: 0; font: inherit; font-size: 14px; resize: none; color: var(--high); background: transparent; outline: none }
+.pwNote:focus-within { border-color: var(--em) }
+.pwNote small { color: var(--low); font-size: 12px }
+.elCad .pwNote footer .cadPrimary { padding: 0; width: 32px; height: 32px; border-radius: 50% }
+.pwSheet { position: absolute; inset: 0; overflow: auto; padding: 72px 28px 108px; background: var(--ground); outline: none }
+.pwPage { max-width: 930px; margin: auto }
+.pwPage h2 { margin: 0 0 18px; font-size: 22px; font-weight: 650; color: var(--high) }
+.pwFoot { margin: 16px 0 0; color: var(--low); font-size: 13px; line-height: 1.7; max-width: 720px }
+.pwCircuit { display: block; width: 100%; height: auto; max-height: calc(100cqh - 300px); font-family: inherit }
+.pwZone { fill: none; stroke: var(--rule); stroke-dasharray: 5 5 }
+.pwZoneName { fill: var(--low); font-size: 13px }
+.pwBox rect { fill: var(--paper); stroke: var(--rule); stroke-width: 1.4 }
+.pwBox text { fill: var(--high); font-size: 15px; font-weight: 600 }
+.pwBox .pwSub { fill: var(--low); font-size: 13px; font-weight: 400 }
+.pwBox.new rect { fill: var(--warm); stroke: var(--em) }
+.pwWire { fill: none; stroke: var(--low); stroke-width: 1.7 }
+.pwWire.new { stroke: var(--em); stroke-width: 2.6 }
+.pwWire.risk { stroke: #df5336 }
+.pwRisk rect { fill: var(--ground); stroke: #df5336 }
+.pwRisk text { fill: var(--high); font-size: 13px }
+.pwCode { display: grid; gap: 14px }
+.pwCode section { border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; background: var(--paper) }
+.pwCode h3 { margin: 0; padding: 9px 16px; font-size: 13px; font-weight: 600; color: var(--high); border-bottom: 1px solid var(--rule) }
+.pwCode pre { margin: 0; padding: 7px 0; overflow-x: auto; font: 13px/1.75 Consolas, 'SF Mono', Menlo, monospace }
+.pwCode code { display: block; font: inherit; color: var(--high); padding-right: 16px; white-space: pre; width: max-content; min-width: 100%; box-sizing: border-box }
+.pwCode code i { display: inline-block; width: 34px; text-align: center; font-style: normal; color: var(--low) }
+.pwCode .add { background: #3bd27c2b }
+.pwCode .del { background: #f334422b }
+.pwCost { max-width: 720px }
+.pwTotal { display: grid; gap: 2px; margin-bottom: 14px; color: var(--low); font-size: 13px }
+.pwTotal strong { font-size: 38px; line-height: 1.2; font-weight: 650; color: var(--high); font-variant-numeric: tabular-nums }
+.pwRow { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 0; border-top: 1px solid var(--rule) }
+.pwRow b { display: block; font-size: 14px; font-weight: 550; color: var(--high) }
+.pwRow small { font-size: 12px; color: var(--low) }
+.pwPrice { display: flex; align-items: center; gap: 5px; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; background: var(--paper) }
+.pwPrice input { width: 78px; border: 0; background: none; color: var(--high); text-align: right; outline: none; font-variant-numeric: tabular-nums }
+.pwPrice:focus-within { border-color: var(--em) }
+@media (prefers-reduced-motion: reduce) { .pwTabs .pwBusy small, .pwWait { animation: none } }

@@ -323,7 +323,7 @@ function loadAssembly(data) {
   }
   return { root, groups, selected, destroy, outline }
 }
-window.mountEngineeringCad = (host, u, select, mark, edits) => {
+window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => null) => {
   let renderer
   try {
     renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
@@ -339,6 +339,42 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-9, 9, 9, -9, 0.01, 600)
   scene.add(root)
+  // Battery proposal. It follows its host group, so exploding or tilting stays correct.
+  const packs = Object.fromEntries(Object.entries(powerPlans).map(([key, plan]) => {
+    const pack = new T.Group(), cell = new T.Group()
+    const geo = new T.BoxGeometry(...plan.box)
+    faceTones(geo, new T.Matrix4())
+    cell.add(new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xffca3d, vertexColors: true })))
+    cell.add(new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0x4d3a08 })))
+    cell.position.fromArray(plan.at)
+    cell.rotation.x = T.MathUtils.degToRad(plan.turn)
+    const path = new T.CatmullRomCurve3(plan.wire.map((p) => new T.Vector3(...p)), false, 'catmullrom', 0.2)
+    const wire = new T.Mesh(new T.TubeGeometry(path, 48, 0.075, 8),
+      new T.MeshBasicMaterial({ color: key === 'head' ? 0xdf5336 : 0x2f7fd6, depthTest: false, transparent: true }))
+    wire.renderOrder = 5
+    pack.add(cell, wire)
+    pack.userData = { host: key === 'head' ? 3 : 5, cell, wire }
+    pack.visible = false
+    root.add(pack)
+    return [key, pack]
+  }))
+  const ghost = new T.MeshBasicMaterial({ color: palette.green, vertexColors: true, side: T.DoubleSide,
+    transparent: true, opacity: 0.2, depthWrite: false })
+  // r8 is the rear cover of the clip, the only shell part this change moves.
+  const cover = groups[5].children[1], coverHome = cover.matrix.clone()
+  function placePower() {
+    const plan = u.power ? (u.power.before || u.power.done < 1 ? null : u.power.plan) : savedPower()
+    const inside = !!u.power || !u.isolated && groups[8].children[0].visible
+    for (const [key, pack] of Object.entries(packs)) {
+      const host = groups[pack.userData.host]
+      pack.visible = key === plan && inside
+      pack.position.copy(host.position)
+      pack.rotation.copy(host.rotation)
+      pack.userData.wire.visible = !!u.power
+    }
+    const shift = plan ? powerPlans[plan].cover : 0
+    cover.matrix.copy(coverHome).premultiply(new T.Matrix4().makeTranslation(0, 0.966 * shift, -0.259 * shift))
+  }
   const canvas = renderer.domElement
   host.append(canvas)
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
@@ -388,6 +424,15 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
         <rect x="${tx-53}" y="${ty-17}" width="106" height="34" rx="8" fill="var(--paper)" stroke="var(--rule)"/>
         <text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--high)">${label}</text>`
       if (lens) svg += point(pos)
+    }
+    const tag = layer.querySelector('.pwTag')
+    if (tag && u.power) {
+      const at = project(packs[u.power.plan].userData.cell.getWorldPosition(new T.Vector3()))
+      const open = tag.classList.contains('open')
+      const x = T.MathUtils.clamp(at[0] + 190, 175, host.clientWidth - 175)
+      const y = T.MathUtils.clamp(at[1] - (open ? 60 : 40), 80, host.clientHeight - (open ? 280 : 130))
+      tag.style.transform = `translate(${x}px,${y}px)`
+      svg += `<path d="M${at} L${x - (open ? 161 : 60)} ${y + (open ? 26 : 0)}" fill="none" stroke="var(--em)" stroke-width="1.6"/>` + point(at)
     }
     overlay.innerHTML = svg + pts.map(point).join('')
   }
@@ -463,6 +508,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
       }
       if (change[i]) g.position.addScaledVector(new T.Vector3(...change[i]), 0.1)
     })
+    placePower()
     root.updateMatrixWorld(true)
   }
   let footprint
@@ -473,7 +519,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
       flight = 0
       controls.enabled = !(u.drawing || u.region)
     }
-    const view = review?.camera || u.camera
+    const view = review?.camera || (u.power ? u.power.camera || { p: [-0.62, 0.36, -1], z: 1 } : u.camera)
     const w = Math.max(1, host.clientWidth),
       h = Math.max(1, host.clientHeight)
     const change = edits()
@@ -574,7 +620,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     mark({ ...r, ...footprint, world:r.stroke.map(toWorld), center:toWorld([r.x,(r.y+r.y2)/2]),
       span: (r.diameter * (camera.top - camera.bottom)) / camera.zoom / r.h })
   })
-  let region = u.region
+  let region = u.region,
+    powered = !!u.power
   let bore = 0,
     before = u.before
   function refresh() {
@@ -590,7 +637,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
       draw()
       return
     }
-    const animate = mounted && (!!u.review !== !!review || region !== u.region)
+    const animate = mounted && (!!u.review !== !!review || region !== u.region || powered !== !!u.power)
+    powered = !!u.power
     region = u.region
     const returning = review && !u.review ? review.overview : null
     review = u.review
@@ -605,11 +653,14 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     for (const g of groups) {
       for (const m of g.children) {
         const { occurrence, base } = m.userData
-        m.visible = !u.muted.has(occurrence)
+        // A battery review looks through the shell at every fitted component.
+        const body = m.userData.id
+        m.visible = u.power ? ![12, 13].includes(body)  : !u.muted.has(occurrence)
+        const seen = u.power && body < 6
         // The silhouette shell has no clipping shader. Hide it in a section
         // so the back of the cutaway cannot obscure the interior.
-        for (const edge of m.children) edge.visible = !u.noEdges && !(u.section && edge.isMesh)
-        m.material =
+        for (const edge of m.children) edge.visible = !u.noEdges && !((u.section || seen) && edge.isMesh)
+        m.material = seen ? ghost :
           controls.enabled && !u.isolated && !u.review && u.selected.has(occurrence) ? selected : base
       }
       g.visible = g.children.some((m) => m.visible)
@@ -638,6 +689,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     if (flight || u.region) { draw(); return }
     const current = { p: orientation().toArray(), z: camera.zoom }
     if (review) review.camera = current
+    else if (u.power) u.power.camera = current
     else u.camera = current
     draw()
   })
@@ -657,6 +709,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits) => {
     cancelAnimationFrame(flight)
     resize.disconnect()
     controls.dispose()
+    ghost.dispose()
+    for (const pack of Object.values(packs)) pack.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })
     destroy()
     renderer.dispose()
   }
