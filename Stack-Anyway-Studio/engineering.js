@@ -616,7 +616,7 @@ const rcLab = (() => {
     ;[u.face, u.custom] = kept
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
-  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
+  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k), touches: () => powerJob.touches() })
   const generator = createGenerator({ ui, show, ripple: v => screens.ripple(v), screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
@@ -1454,7 +1454,12 @@ const rcLab = (() => {
     if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
     if (boardWork.command(k, arg)) return true
-    if (k === 'screen') { show(arg); return true }
+    if (k === 'screen') {
+      // The other functions change the model themselves, so they wait for the pending change.
+      if (u.power && benchScreens[arg]?.host && arg !== 'cost') { notify('请先应用或放弃这次修改'); return true }
+      show(arg)
+      return true
+    }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
     if (k === 'idea') {
       u.menu = false

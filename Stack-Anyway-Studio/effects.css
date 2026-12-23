@@ -4,6 +4,7 @@
 .lightSquare b { position: absolute; width: var(--size); height: var(--size); left: calc(var(--size) / -2); top: calc(var(--size) / -2); border-radius: 30%; background: var(--tone); display: flex; align-items: center; justify-content: center; gap: 22% }
 .lightSquare i { position: absolute; right: 0; top: calc(var(--size) * -.36); height: calc(var(--size) * .72); border-radius: 99px; background: linear-gradient(90deg, transparent, var(--tone)) }
 .wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
+.wbPlaces .wbNews .glyph, .wbPlaces .wbNews svg { vertical-align: -2px; margin-right: 3px } .wbPlaces .wbWait { animation: wbPulse 1.3s ease-in-out infinite } @media (prefers-reduced-motion: reduce) { .wbPlaces .wbWait { animation: none } }
 
 /* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
    status bar sit in it and the switcher changes them together. */

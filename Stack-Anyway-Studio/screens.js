@@ -76,7 +76,7 @@ const benchIdeas = [
   { at: 'desktop', title: '换窗口样式', about: '位置、样子和停留时间', q: '换个提醒窗口的样式', screen: 'popup' },
 ]
 
-function createScreens({ ui, cmd, generated, busy }) {
+function createScreens({ ui, cmd, generated, busy, touches }) {
   const desks = new Map()
   // Colours and open screens belong to the project, outside its undo history.
   function desk() {
@@ -162,18 +162,28 @@ function createScreens({ ui, cmd, generated, busy }) {
     const working = u.work?.on || u.power && places().some(busy)
     const tab = (command, label, icon, on, cls = '', extra = '') => `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" ${on ? 'aria-current="true"' : ''} ${extra}>${I(icon, 16)}<span>${esc(label)}</span></button>`
     const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
-    let tools
-    // During a delegated change the row lists what it touches, in every place.
-    if (u.power) tools = ['structure', 'circuit', 'firmware', 'cost'].map(k => tab('screen:' + k, k === 'cost' ? '成本' : benchScreens[k].name, busy(k) ? 'Activity' : 'Check', now === k || k === 'structure' && now === 'home', busy(k) ? 'wbBusy' : '', `data-room="${benchScreens[k].room}"`)).join('')
-    else tools = d.open.filter(k => benchPlace(k) === here).map(k => tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, now === k && !gen, u.arriving?.has(k) ? 'wbNew' : '') + (now === k ? shut('shut:' + k, benchScreens[k].name) : '')).join('')
+    // The row holds the functions generated for this interface and nothing else, also while a
+    // change is pending. What the change touches is marked in the switcher's list.
+    const isOn = k => now === k && !gen && !(u.power && k !== 'cost')
+    const tools = d.open.filter(k => benchPlace(k) === here).map(k => {
+      const wait = u.power && k === 'cost' && busy(k)
+      return tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, isOn(k), (u.arriving?.has(k) ? 'wbNew ' : '') + (wait ? 'wbBusy' : ''), `data-room="${benchScreens[k].room}"`) + (isOn(k) && !u.power ? shut('shut:' + k, benchScreens[k].name) : '')
+    }).join('')
       + generated().filter(g => benchPlace(g.host) === here).map(g => tab('gnkit:' + g.id, g.spec.title, 'SlidersHorizontal', g.id === gen) + (g.id === gen ? shut('gnclose', g.spec.title) : '')).join('')
+    const touched = u.power && !u.power.before ? touches() : {}
+    const share = now === 'cost' ? 'home' : here
+    if (touched[share] && !touched[share].busy && (here !== 'home' || now === 'cost')) (u.power.seen ||= new Set()).add(share)
+    // The selection page belongs to the whole product, so its share of a change is marked there.
+    const about = k => touched[k] && !touched[k].busy ? (k === 'home' ? '选型 · ' : '') + touched[k].note : benchScreens[k].about
+    const badge = k => touched[k] ? touched[k].busy ? '<em class="wbNews wbWait">修改中</em>' : `<em class="wbNews">${I('Check', 13)}有改动</em>`
+      : u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''
     u.arriving = null
     const next = u.menu ? ideas() : []
     return `<div class="wbNav" role="navigation" aria-label="工作台界面" style="${tone(here)}"><div class="wbWhere">
-        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power ? '<i class="wbDot"></i>' : ''}</button>
-        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(benchScreens[k].about)}</small>${u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''}</button>${k === 'home' ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
-          <p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div></div>` : ''}</div>
-      <i class="wbCut"></i><div class="wbTabs">${tools}</div>
+        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power || Object.keys(touched).some(k => k !== here && !touched[k].busy && !u.power.seen?.has(k)) ? '<i class="wbDot"></i>' : ''}</button>
+        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(about(k))}</small>${badge(k)}</button>${k === 'home' || u.power ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
+          ${u.power ? '' : `<p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div>`}</div>` : ''}</div>
+      ${tools || !u.power ? '<i class="wbCut"></i>' : ''}<div class="wbTabs">${tools}</div>
       ${u.power ? '' : `<div class="wbAdd"><button type="button" class="wbMenu" data-c="lab-menu" aria-haspopup="true" aria-expanded="${!!u.menu}" aria-label="添加功能" title="添加功能">${I('Plus', 17)}${tools ? '' : '<span>添加功能</span>'}</button>
       ${u.menu ? `<div class="wbList" role="group" aria-label="${at.name}里可以做">${next.map(i => `<button type="button" data-c="lab-idea:${benchIdeas.indexOf(i)}"><b>${i.title}</b><small>${i.about}</small></button>`).join('')}
         <p>${next.length ? '想要别的，直接在对话里说。' : '这里能做的都加上了。想要别的，直接在对话里说。'}</p></div>` : ''}</div>`}</div>`

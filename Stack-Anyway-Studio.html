@@ -14202,6 +14202,7 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 .lightSquare b { position: absolute; width: var(--size); height: var(--size); left: calc(var(--size) / -2); top: calc(var(--size) / -2); border-radius: 30%; background: var(--tone); display: flex; align-items: center; justify-content: center; gap: 22% }
 .lightSquare i { position: absolute; right: 0; top: calc(var(--size) * -.36); height: calc(var(--size) * .72); border-radius: 99px; background: linear-gradient(90deg, transparent, var(--tone)) }
 .wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
+.wbPlaces .wbNews .glyph, .wbPlaces .wbNews svg { vertical-align: -2px; margin-right: 3px } .wbPlaces .wbWait { animation: wbPulse 1.3s ease-in-out infinite } @media (prefers-reduced-motion: reduce) { .wbPlaces .wbWait { animation: none } }
 
 /* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
    status bar sit in it and the switcher changes them together. */
@@ -32869,7 +32870,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     m.planId = m.at + '-' + source
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
-      summary: '四项都改好了。点上方那一排可以逐个查看，满意再应用。' }
+      summary: '四项都改好了。点左上角切换界面，可以逐个查看，成本在整机的「选型」里。满意再应用。' }
     Object.assign(u, { file: 'Config.h', line: 5, end: 5, flow: true })
     const fix = plan === 'clip' && old ? { q, what: '电池从头部移到背夹' + (why === 'wire' ? '，电池线不再穿过转轴' : why === 'weight' ? '，转动的部分不再变重' : '') + '。结构、电路、固件和用料一起重算。' } : null
     u.power = track({ m, f, plan, rule, fix, compare: innerWidth > 1250, before: false, draft: (old?.draft || 0) + 1,
@@ -33086,11 +33087,18 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     return out
   }
   const active = () => !!(job() || S.power)
+  // Which interfaces the pending change reaches, for the switcher's list.
+  function touches() {
+    const j = job()
+    if (!j) return {}
+    const text = brief(j.peek || j.plan)
+    return Object.fromEntries(order.map(k => [k === 'cost' ? 'home' : k, { busy: !ready(k), note: text[part[k]] }]))
+  }
   powerExtra = () => {
     const plan = shown('cost'), quotes = (job() || S.power)?.quotes
     return plan ? { name: '电池与充放电', mAh: powerPlans[plan].mAh, count: parts(plan).length, total: extra(plan, quotes), open: unpriced(plan, quotes) } : null
   }
-  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch,
+  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch, touches,
     circuit: () => circuit(shown('circuit')), cost: () => cost(shown('cost')) }
 }
 // The delivery page and verification dialog read the same record.
@@ -35306,7 +35314,7 @@ const benchIdeas = [
   { at: 'desktop', title: '换窗口样式', about: '位置、样子和停留时间', q: '换个提醒窗口的样式', screen: 'popup' },
 ]
 
-function createScreens({ ui, cmd, generated, busy }) {
+function createScreens({ ui, cmd, generated, busy, touches }) {
   const desks = new Map()
   // Colours and open screens belong to the project, outside its undo history.
   function desk() {
@@ -35392,18 +35400,28 @@ function createScreens({ ui, cmd, generated, busy }) {
     const working = u.work?.on || u.power && places().some(busy)
     const tab = (command, label, icon, on, cls = '', extra = '') => `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" ${on ? 'aria-current="true"' : ''} ${extra}>${I(icon, 16)}<span>${esc(label)}</span></button>`
     const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
-    let tools
-    // During a delegated change the row lists what it touches, in every place.
-    if (u.power) tools = ['structure', 'circuit', 'firmware', 'cost'].map(k => tab('screen:' + k, k === 'cost' ? '成本' : benchScreens[k].name, busy(k) ? 'Activity' : 'Check', now === k || k === 'structure' && now === 'home', busy(k) ? 'wbBusy' : '', `data-room="${benchScreens[k].room}"`)).join('')
-    else tools = d.open.filter(k => benchPlace(k) === here).map(k => tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, now === k && !gen, u.arriving?.has(k) ? 'wbNew' : '') + (now === k ? shut('shut:' + k, benchScreens[k].name) : '')).join('')
+    // The row holds the functions generated for this interface and nothing else, also while a
+    // change is pending. What the change touches is marked in the switcher's list.
+    const isOn = k => now === k && !gen && !(u.power && k !== 'cost')
+    const tools = d.open.filter(k => benchPlace(k) === here).map(k => {
+      const wait = u.power && k === 'cost' && busy(k)
+      return tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, isOn(k), (u.arriving?.has(k) ? 'wbNew ' : '') + (wait ? 'wbBusy' : ''), `data-room="${benchScreens[k].room}"`) + (isOn(k) && !u.power ? shut('shut:' + k, benchScreens[k].name) : '')
+    }).join('')
       + generated().filter(g => benchPlace(g.host) === here).map(g => tab('gnkit:' + g.id, g.spec.title, 'SlidersHorizontal', g.id === gen) + (g.id === gen ? shut('gnclose', g.spec.title) : '')).join('')
+    const touched = u.power && !u.power.before ? touches() : {}
+    const share = now === 'cost' ? 'home' : here
+    if (touched[share] && !touched[share].busy && (here !== 'home' || now === 'cost')) (u.power.seen ||= new Set()).add(share)
+    // The selection page belongs to the whole product, so its share of a change is marked there.
+    const about = k => touched[k] && !touched[k].busy ? (k === 'home' ? '选型 · ' : '') + touched[k].note : benchScreens[k].about
+    const badge = k => touched[k] ? touched[k].busy ? '<em class="wbNews wbWait">修改中</em>' : `<em class="wbNews">${I('Check', 13)}有改动</em>`
+      : u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''
     u.arriving = null
     const next = u.menu ? ideas() : []
     return `<div class="wbNav" role="navigation" aria-label="工作台界面" style="${tone(here)}"><div class="wbWhere">
-        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power ? '<i class="wbDot"></i>' : ''}</button>
-        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(benchScreens[k].about)}</small>${u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''}</button>${k === 'home' ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
-          <p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div></div>` : ''}</div>
-      <i class="wbCut"></i><div class="wbTabs">${tools}</div>
+        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power || Object.keys(touched).some(k => k !== here && !touched[k].busy && !u.power.seen?.has(k)) ? '<i class="wbDot"></i>' : ''}</button>
+        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(about(k))}</small>${badge(k)}</button>${k === 'home' || u.power ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
+          ${u.power ? '' : `<p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div>`}</div>` : ''}</div>
+      ${tools || !u.power ? '<i class="wbCut"></i>' : ''}<div class="wbTabs">${tools}</div>
       ${u.power ? '' : `<div class="wbAdd"><button type="button" class="wbMenu" data-c="lab-menu" aria-haspopup="true" aria-expanded="${!!u.menu}" aria-label="添加功能" title="添加功能">${I('Plus', 17)}${tools ? '' : '<span>添加功能</span>'}</button>
       ${u.menu ? `<div class="wbList" role="group" aria-label="${at.name}里可以做">${next.map(i => `<button type="button" data-c="lab-idea:${benchIdeas.indexOf(i)}"><b>${i.title}</b><small>${i.about}</small></button>`).join('')}
         <p>${next.length ? '想要别的，直接在对话里说。' : '这里能做的都加上了。想要别的，直接在对话里说。'}</p></div>` : ''}</div>`}</div>`
@@ -36049,7 +36067,7 @@ const rcLab = (() => {
     ;[u.face, u.custom] = kept
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
-  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
+  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k), touches: () => powerJob.touches() })
   const generator = createGenerator({ ui, show, ripple: v => screens.ripple(v), screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
@@ -36887,7 +36905,12 @@ const rcLab = (() => {
     if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
     if (boardWork.command(k, arg)) return true
-    if (k === 'screen') { show(arg); return true }
+    if (k === 'screen') {
+      // The other functions change the model themselves, so they wait for the pending change.
+      if (u.power && benchScreens[arg]?.host && arg !== 'cost') { notify('请先应用或放弃这次修改'); return true }
+      show(arg)
+      return true
+    }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
     if (k === 'idea') {
       u.menu = false
