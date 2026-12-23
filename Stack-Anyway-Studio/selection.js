@@ -249,7 +249,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   function summary() {
     const rows = parts.map((p, i) => cost(i)),
-      amount = rows.reduce((sum, r) => sum + (r.total ?? 0), 0),
+      amount = rows.reduce((sum, r) => sum + (r.total ?? 0), 0) + (powerExtra()?.total || 0),
       pending = rows.filter((r) => r.missing).length
     return { amount, pending, project: amount * batch() + (data().setup ?? 0) }
   }
@@ -303,6 +303,16 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
  <div><small>报价进度</small><b>${parts.length - pending} / ${parts.length} <span>项完整</span></b><div class="spProgress">${parts.map((_, i) => `<i class="${cost(i).partial ? 'partial' : cost(i).missing ? '' : 'priced'}"></i>`).join('')}</div></div>
  </div>`
   }
+  // The battery is a change to the whole device, not a module to choose, so it only reads.
+  const batteryNote = p => `${p.mAh} mAh，${p.count} 项用料${p.open ? `，${p.open} 项待询价` : ''}`
+  const batteryRow = () => {
+    const p = powerExtra()
+    return p ? `<div class="spRow spAdded"><span class="spPart">${p.name}</span><span>${batteryNote(p)}</span><span></span><span>1 套</span><span class="spCost">${money(p.total)}</span><span></span></div>` : ''
+  }
+  const batteryLine = n => {
+    const p = powerExtra()
+    return p ? `<div class="spLine"><div class="spBomRow"><span><b>${p.name}</b> · ${batteryNote(p)}</span><span>${money(p.total)}</span><span>${n} 套</span><b>${money(p.total * n)}</b></div><span></span></div>` : ''
+  }
   function overview() {
     return `<section class="spRoot">
  <div class="spHead"><h1>RoboCam <span>整机选型</span></h1>
@@ -318,7 +328,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
     <span>${v.name}${i === 1 ? '<small>候选</small>' : i === 3 && !record() ? '<small>待确认</small>' : ''}</span>${tag(v.type)}
     <span>${v.qty} ${m.unit}</span><span class="spCost">${c.partial ? '<small>仅灯珠</small>' : ''}${c.total == null ? '<span>待询价</span>' : money(c.total)}</span>${I('ChevronRight', 16)}</button>`
    })
-   .join('')}</div>
+   .join('')}${batteryRow()}</div>
  <footer class="spNote"><span>按参考单价和手动报价估算，待询价部分未计入。${rate()} 元 / 美元</span>${link('sources', '数据来源' + I('ArrowUpRight', 14))}</footer></section>`
   }
   function crumbs(name) {
@@ -396,7 +406,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
  ${link('open:' + i, '对比方案' + I('ChevronRight', 14))}</div></details>
  ${link('price:' + i, q.custom ? '改价' : '填价', 'spEdit')}</div>`
    })
-   .join('')}
+   .join('')}${batteryLine(n)}
  </div><div class="spEnd"><span>已知物料小计 · 不含一次性费用</span><strong>${money(sum.amount * n)}</strong></div></section>`
   }
   function input(id, label, value, hint, min = '0', step = '0.01', max = 10000000) {
@@ -559,7 +569,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   return {
     reset,
-    amount: () => summary().amount,
+    amount: () => summary().amount - (powerExtra()?.total || 0),
     command,
     open,
     sync,

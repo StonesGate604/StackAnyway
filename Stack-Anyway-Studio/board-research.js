@@ -228,7 +228,7 @@ function boardStudy(base, ids) {
     'hands mistake later','F23 receipt-rule',summary)
   // Ideas that need the workbench. Each carries the sentence it asks there.
   title('try-q',15980,'光画不行，得真的试一下')
-  ;[['power','出门也想收到提醒','不连电脑也能用，\n任务完成照样提醒我。','加电池，不连电脑也能用',mint],
+  ;[['power','开会回来，抬头就知道','电脑带走了它也别断电，\n任务完成照样提醒我。','加电池，不连电脑也能用',mint],
     ['light','晚上别太刺眼','关了灯写东西时，\n眼睛要暗一点。','晚上眼睛太亮，调暗一点',yellow],
     ['nod','低头看我的时候','点头的幅度大一点，\n会不会碰到自己？','点头的时候会不会碰到？',blue]
   ].forEach(([k,label,text,ask,color],i)=>{note('try-'+k,478*i,16110,label,text,color);extras.at(-1).ask=ask})

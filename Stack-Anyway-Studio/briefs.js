@@ -30,8 +30,8 @@ const briefTopics = {
   inside: ['看清内部怎么装', 'RoboCam 的装配模型'], code: ['找到参数在哪一行', 'RoboCam 的固件源码'], board: ['找到线路接到哪里', '两块板的现有 PCB 数据'],
 }
 const briefShared = {
-  hardware: ['circuit', p => ({ goal: '改供电路径，不插线也能工作', input: `电池 ${p.mAh} mAh，充放电芯片 IP5306`, limits: '芯片最大输出 2.1 A，舵机不能一起动', output: '新的供电路径和新增用料', check: '标出新增的线路和有风险的位置' })],
-  structure: ['structure', p => ({ goal: `在${p.name}里放下电池`, input: `现有外壳模型，电池 ${p.size.join(' × ')} mm`, limits: '不能碰到其他零件', output: '电池位置和需要改的外壳', check: '写明空位尺寸和装配间隙' })],
+  hardware: ['circuit', p => ({ goal: '改供电路径，不插线也能工作', input: `电池 ${p.mAh} mAh，充放电芯片 IP5306`, limits: '芯片最大输出 2.1 A，舵机不能一起动' + (p.limit ? '；' + p.limit : ''), output: '新的供电路径和新增用料', check: '标出新增的线路，核对供电上限' })],
+  structure: ['structure', p => ({ goal: `在${p.name}里放下电池`, input: `现有外壳模型，电池 ${p.size.join(' × ')} mm`, limits: '不能碰到其他零件' + (p.limit ? '；' + p.limit : ''), output: '电池位置和需要改的外壳', check: '写明空位尺寸和装配间隙' })],
   firmware: ['firmware', () => ({ goal: '用电池时省电，提醒照常送达', input: '现有固件和新的供电上限', limits: '一次只动一颗舵机，静止时断电', output: '要改的参数和代码位置', check: '最大电流不超过供电上限；改动逐条标出' })],
   arch: ['cost', () => ({ goal: '重算加电池后的单台用料', input: '现有用料清单和新增零件', limits: '没有报价的零件标成待询价', output: '更新后的用料和合计', check: '新增项单独列出，合计能对上' })],
 }

@@ -156,7 +156,7 @@ function updateAssistant(force = false, view = null) {
             `<div class="relayTitle">${I('ArrowUpRight', 14)}${esc(m.name)} · v${m.rev}</div><div class="relaySubject">${esc(m.q)}</div>` +
             response(esc(m.a), '', speaker)
           )
-        const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '来自白板：' + esc(m.brief.text), 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
+        const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '<span>来自白板：' + esc(m.brief.text) + '</span>', 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
           outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + (m.task ? taskCard(m.task) : esc(m.q)), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
           (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))

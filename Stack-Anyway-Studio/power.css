@@ -38,3 +38,15 @@
 
 .elCad .pwActs { display: flex; align-items: center; gap: 3px }
 .pwActs { display: flex; align-items: center; gap: 3px }
+/* The corrected draft beside the new one. */
+.pwVersus { position: absolute; top: 15px; left: 15px; z-index: 2; width: 316px; padding: 8px 14px 12px }
+.pwVersus .cadHead { display: flex; align-items: center; font-size: 14px }
+.pwVersus table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--high) }
+.pwVersus :is(td, th) { padding: 8px 6px; text-align: left; font-weight: 400; border-top: 1px solid var(--rule); white-space: nowrap }
+.pwVersus thead :is(td, th) { border: 0; padding: 4px 0 }
+.pwVersus tbody th { color: var(--low); padding-left: 0 }
+.pwVersus .on { font-weight: 600 }
+.elCad .pwVersus thead button { height: 30px; padding: 0 9px; margin-left: -3px; border-radius: 8px; font-size: 13px }
+.elCad .pwVersus thead .on button { background: var(--warm); color: var(--em) }
+.pwVersus em { font-style: normal; color: #c2401f }
+body[data-theme='dark'] .pwVersus em { color: #ff8f70 }

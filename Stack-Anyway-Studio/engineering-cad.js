@@ -350,7 +350,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     cell.rotation.x = T.MathUtils.degToRad(plan.turn)
     const path = new T.CatmullRomCurve3(plan.wire.map((p) => new T.Vector3(...p)), false, 'catmullrom', 0.2)
     const wire = new T.Mesh(new T.TubeGeometry(path, 48, 0.075, 8),
-      new T.MeshBasicMaterial({ color: key === 'head' ? 0xdf5336 : 0x2f7fd6, depthTest: false, transparent: true }))
+      new T.MeshBasicMaterial({ color: 0x2f7fd6, depthTest: false, transparent: true }))
     wire.renderOrder = 5
     pack.add(cell, wire)
     pack.userData = { host: key === 'head' ? 3 : 5, cell, wire }
@@ -385,7 +385,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
   // r8 is the rear cover of the clip, the only shell part this change moves.
   const cover = groups[5].children[1], coverHome = cover.matrix.clone()
   function placePower() {
-    const plan = u.power ? (u.power.before || u.power.done < 1 ? null : u.power.plan) : savedPower()
+    const plan = u.power ? u.power.view : savedPower()
     const inside = !!u.power || !u.isolated && groups[8].children[0].visible
     for (const [key, pack] of Object.entries(packs)) {
       const host = groups[pack.userData.host]
@@ -393,6 +393,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       pack.position.copy(host.position)
       pack.rotation.copy(host.rotation)
       pack.userData.wire.visible = !!u.power
+      if (key === 'head') pack.userData.wire.material.color.set(u.power?.flaw ? 0xdf5336 : 0x2f7fd6)
     }
     const shift = plan ? powerPlans[plan].cover : 0
     cover.matrix.copy(coverHome).premultiply(new T.Matrix4().makeTranslation(0, 0.966 * shift, -0.259 * shift))
@@ -462,7 +463,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     }
     const tag = layer.querySelector('.pwTag')
     if (tag && u.power) {
-      const at = project(packs[u.power.plan].userData.cell.getWorldPosition(new T.Vector3()))
+      const at = project(packs[u.power.view || u.power.plan].userData.cell.getWorldPosition(new T.Vector3()))
       const open = tag.classList.contains('open')
       const x = T.MathUtils.clamp(at[0] + 190, 175, host.clientWidth - 175)
       const y = T.MathUtils.clamp(at[1] - (open ? 60 : 40), 80, host.clientHeight - (open ? 280 : 130))

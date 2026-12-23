@@ -78,7 +78,7 @@ const outputs = (() => {
     add('产品结构', [pic(40, 104, 720, 576, shots.open), heading('拆开看，它由这几部分组成'),
       ...parts.flatMap(([a, b], i) => { const y = 168 + i * (facts.power ? 98 : 118); return [...(i ? [line(790, y - 18, 418)] : []), text(790, y, 418, a, 25, { bold: true }), text(790, y + 37, 418, b, 18, { color: low })] })])
     if (trail.length) add('改动', [heading('这一版按这些话改过'),
-      ...trail.flatMap((t, i) => { const y = 166 + i * 128; return [...(i ? [line(72, y - 22, 1136)] : []), text(72, y, 440, '「' + flat(t.from.text).slice(0, 44) + '」', 22, { bold: true }), text(560, y, 648, t.what, 20, { color: low })] })])
+      ...trail.flatMap((t, i) => { const y = 166 + i * 128; return [...(i ? [line(72, y - 22, 1136)] : []), text(72, y, 440, '「' + flat(t.from.text).slice(0, 44) + '」', 22, { bold: true }), text(560, y, 648, (t.fix ? '纠正：' : '') + t.what, 20, { color: low })] })])
     const two = list.length > 6
     add('验证', [heading('哪些算过，哪些还没测'),
       ...list.slice(0, 12).flatMap((p, i) => { const x = two && i % 2 ? 664 : 72, w = two ? 544 : 1136, y = 152 + (two ? Math.floor(i / 2) : i) * 80
