@@ -37,6 +37,7 @@ body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, 
 .wbNav .wbPlaces > div > button:first-child { flex: 1; display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; row-gap: 0; align-items: center; justify-items: start; padding: 8px 12px 8px 9px } .wbPlaces .wbMark { grid-row: 1/3; width: 36px; height: 36px }
 .wbPlaces small { grid-column: 2 } .wbPlaces .wbDot { grid-column: 3; grid-row: 1/3 } .wbNav .wbPlaces b { font-size: 15px }
 .wbNav .wbPlaces .wbShut { flex: none; margin: 0 6px 0 0; opacity: 0; color: var(--ink) } .wbPlaces > div:hover .wbShut, .wbNav .wbPlaces .wbShut:focus-visible { opacity: 1 } @media (hover: none) { .wbNav .wbPlaces .wbShut { opacity: .7 } }
+.wbPlaces > .wbSay { align-items: flex-start } .wbNav .wbPlaces > .wbSay > button:first-child { flex: none; display: inline-flex; padding: 0 12px }
 .wbPlaces > p { margin: 8px 9px 7px } .wbSay { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0 7px 7px }
 .wbNav .wbSay button { display: inline-flex; width: auto; min-height: 0; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; font-size: 13px }
 .elCad .pwSaved { top: 16px; left: 18px }
@@ -62,5 +63,4 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 .elCad .stParts button { position: relative; display: flex; width: 100%; height: 40px; padding: 0 2px; border-top: 1px solid var(--rule); border-radius: 0; justify-content: space-between; font-size: 14px }
 .stParts i { position: absolute; left: 0; bottom: -1px; height: 3px; width: var(--w); background: color-mix(in srgb, var(--high) 30%, transparent) } .stParts .thin i { background: #ed3324 } .stParts b { font-weight: 600; font-variant-numeric: tabular-nums } .stParts .thin b { color: #d6402b } body[data-theme='dark'] .stParts .thin b { color: #ff8770 }
 @media (prefers-reduced-motion: reduce) { .wbSide.elRoot { transition: none } }
-/* The frame stays light in the dark theme, so its icons stay dark. */
-body[data-theme='dark'][data-phase='engine'] .wbNav > :not(.wbList) img, body[data-theme='dark'][data-phase='engine'] .wbPlace img { filter: brightness(0) }
+

@@ -7,7 +7,7 @@
 
 /* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
    status bar sit in it and the switcher changes them together. */
-.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 } body[data-theme='dark'] .wbBody { background: #d6d6d5; border-color: #00000024 }
+.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 }
 
 /* 小栈 splits off a colleague. */
 #assistant .splitArt { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6 }

@@ -29,10 +29,6 @@ header #phases .synced.here { --sheet: var(--sync) }
 header #phases .synced:not(.here):not(:hover, :focus-visible) .phaseMark { opacity: .85 }
 header #phases .synced.here[data-ink='light'] :is(.phaseMark, small) { color: #fff; fill: #fff }
 header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
-body[data-theme='dark'] header #phases { --sheet: #e9e9e7; --back: #a9aaae; --line: #0000004d }
-body[data-theme='dark'] header #phases .synced { --back: color-mix(in srgb, var(--sync) 50%, #b4b5b9) }
-body[data-theme='dark'] header #phases .synced.here { --sheet: var(--sync) }
-body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases button, header #phases button.here { flex-basis: 96px } header #phases [data-c='engine'], header #phases [data-c='engine'].here { flex-basis: 136px } header #phases small { display: none } }
 /* A long project name gives way before the tabs do. */
 @media (min-width: 761px) { header #project { max-width: 21vw } header #project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } }
