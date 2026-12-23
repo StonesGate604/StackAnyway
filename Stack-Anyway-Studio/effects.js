@@ -23,64 +23,51 @@ function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 5
   node.querySelector('i').animate([{ width: '0px', opacity: 0 }, { width: Math.min(300, far * .55) + 'px', opacity: .9, offset: .45 }, { width: '0px', opacity: 0 }], { ...set, easing: 'ease-in-out' })
 }
 
-// Event A. AI generates an interface whose colleague is new. 小栈's portrait in the chat
-// stretches sideways, narrows in the middle and parts into two squares like a cell. The new
-// square changes colour, grows the features of its job, then unfolds into a
-// panel stacked on 小栈's. Everything stays inside the chat container. `change` opens the
-// interface at the moment the two separate, so the switcher and the workspace turn with it.
-const splitAt = 2100, splitHold = 1200, splitGrow = 1.5
-// Everything in the conversation except the portrait steps back while it divides.
-const besides = (root, face) => [...root.children].flatMap(n => !n.contains(face) ? n : n === face ? [] : besides(n, face))
-function splitName(run, text, x, y, delay, length) {
-  const tag = document.createElement('span')
-  tag.className = 'splitTag'
-  tag.setAttribute('aria-hidden', 'true')
-  tag.textContent = text
-  tag.style.cssText = `left:${x}px;top:${y}px`
-  $('#assistant').append(tag)
-  run.corners.add(tag)
-  run.animations.push(tag.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: length, delay, fill: 'both' }))
-}
-// With reduced motion nothing travels: the two are shown side by side, then the panel opens.
+// Event A. AI generates an interface whose colleague is new. The title bar is the
+// character's body, so the title bar is what divides: it stretches sideways while a second
+// pair of eyes leaves 小栈's, narrows in the middle and parts into two bars. The new one
+// changes colour, grows the features of its job, then slides in front as the title bar of
+// its own panel, which unrolls below it. 小栈's bar moves to the back of the stack. `change`
+// opens the interface as the two part, so the switcher and the workspace turn with it.
+const splitLead = 220, splitAt = 1900, splitHold = 1200, splitOpen = 760, splitGap = 14, splitFaceGrow = 1.35
+// With reduced motion nothing travels: the two bars are shown side by side, then the panel opens.
 function splitStill(role, change, done) {
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
-  const run = handoff
+  const run = handoff, front = $('#chatCard')
   if (!run) { change(); return done() }
   const art = document.createElement('span')
   art.className = 'splitStill'
   art.setAttribute('aria-hidden', 'true')
-  art.innerHTML = [0, role].map(r => `<b style="--agent-color:${r ? agentColors[r] : '#e6e7eb'}"><svg viewBox="0 0 128 128">${cast.rest(cast.index(r))}</svg>${r ? roles[r] : '小栈'}</b>`).join('')
+  art.style.cssText = `left:${front.offsetLeft}px;top:${front.offsetTop}px;width:${front.offsetWidth}px;height:${front.querySelector('.assistantHead').offsetHeight}px`
+  const tone = r => r ? agentColors[r] : '#e6e7eb'
+  art.innerHTML = [0, role].map(r => `<b style="--agent-color:${tone(r)};background:${tone(r)}${r && benchInk(tone(r)) === 'light' ? ';color:#fff' : ''}"><svg viewBox="0 0 128 128">${cast.rest(cast.index(r))}</svg>${r ? roles[r] : '小栈'}</b>`).join('')
   $('#assistant').append(art)
   run.corners.add(art)
-  run.animations.push(art.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 }), art.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 500, fill: 'both' }))
   let opened = false
   run.onStop = () => { if (!opened) { opened = true; change(); done() } }
-  afterBeat(run, 2100, stopHandoff)
+  afterBeat(run, 1800, stopHandoff)
 }
 function splitOff(role, change, done = () => {}) {
-  const shell = $('#assistant'), front = $('#chatCard'), face = [...thread.querySelectorAll(".portraitBox[data-person='0']")].at(-1)
-  if (activeRoom === 'main') face?.scrollIntoView({ block: 'nearest' })
-  const view = thread.getBoundingClientRect(), at = face?.getBoundingClientRect()
   if (document.hidden || !chatVisible() || activeRoom !== 'main') { change(); return done() }
   if (calm()) return splitStill(role, change, done)
-  if (!at?.width || at.top < view.top - 4 || at.bottom > view.bottom) return handOver(role, change, done)
+  const shell = $('#assistant'), front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), lids = head.querySelector('.headerMark .eyelids')
+  if (!lids) return handOver(role, change, done)
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff
   if (!run) { change(); return done() }
-  const k = at.width * .75 / 36
-  // The conversation can still scroll while the bud grows.
-  const spot = () => {
-    const base = shell.getBoundingClientRect(), b = face.getBoundingClientRect()
-    return { x: b.left + b.width / 2 - base.left - shell.clientLeft, y: b.top + b.height * .53 - base.top - shell.clientTop }
-  }
-  for (const n of besides(thread, face)) movePart(run, n, [{ opacity: 1 }, { opacity: .16 }], 420, 0, 'ease-out', 'both')
-  const ground = getComputedStyle(face.querySelector('svg rect')).fill
+  const base = head.getBoundingClientRect(), pair = lids.getBoundingClientRect()
+  const bar = { x: front.offsetLeft, y: front.offsetTop, w: head.offsetWidth, h: head.offsetHeight }
+  const face = { x: pair.left + pair.width / 2 - base.left, y: pair.top + pair.height / 2 - base.top - bar.h / 2, size: pair.width / 46 }
+  const dark = document.body.dataset.theme === 'dark', body = dark ? '#f0f2f5' : '#e6e7eb', sheet = [front, shell].map(n => getComputedStyle(n).backgroundColor).find(c => c !== 'rgba(0, 0, 0, 0)') || body
+  const mix = (from, to, t) => `color-mix(in srgb, ${from}, ${to} ${Math.round(t * 100)}%)`
+  const early = run.animations.length
+  for (const item of head.children) movePart(run, item, [{ opacity: 1 }, { opacity: 0 }], splitLead, 0, 'ease-out', 'both')
+  movePart(run, thread, [{ opacity: 1 }, { opacity: .35 }], 420, 0, 'ease-out', 'both')
+  // A colleague already waiting behind steps out of sight before the new one arrives.
+  if (!back.hidden) movePart(run, back, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(26px)', opacity: 0 }], 360, 0, 'ease-in', 'both')
   const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   art.setAttribute('class', 'splitArt')
   art.setAttribute('aria-hidden', 'true')
-  shell.append(art)
-  face.style.visibility = 'hidden'
-  run.corners.add(art)
   let opened = false
   const open = () => {
     if (opened) return
@@ -88,39 +75,46 @@ function splitOff(role, change, done = () => {}) {
     switchingSheets = true
     try { change() } finally { switchingSheets = false }
   }
-  run.onStop = () => { face.style.visibility = ''; open(); done() }
+  run.onStop = () => { open(); done() }
   // The switcher feels the same pull before it changes.
   const place = $('.wbPlace')
-  if (place) movePart(run, place, [0, .34, .5, .68, .875, 1].map((offset, i) => ({ offset, transform: ['none', 'none', 'scale(1.05,.9)', 'scale(.96,1.08)', 'none', 'scale(1.04,.94)'][i] })), splitAt)
-  const eyes = (x, size, open) => `<g transform="translate(${x} 0) scale(${size * 36 / 96})" fill="#1c1c24">${[-23, 12].map(e => `<rect x="${e}" y="${-12.5 * open}" width="11" height="${25 * open}" rx="5.5"/>`).join('')}</g>`
-  const began = performance.now()
+  if (place) movePart(run, place, [0, .34, .5, .68, .875, 1].map((offset, i) => ({ offset, transform: ['none', 'none', 'scale(1.05,.9)', 'scale(.96,1.08)', 'none', 'scale(1.04,.94)'][i] })), splitAt, splitLead)
+  const eyes = (x, grow, open, ink) => `<g transform="translate(${x} ${face.y}) scale(${face.size * grow} ${face.size * grow * 1.12})" fill="${ink}">${[-23, 12].map(e => `<rect x="${e}" y="${-12.5 * open}" width="11" height="${25 * open}" rx="5.5"/>`).join('')}</g>`
+  let began
   const draw = now => {
     if (handoff !== run || opened) return
-    const t = Math.min(1, Math.max(0, now - began) / splitAt)
-    const { x: x0, y: y0 } = spot(), grown = k * (1 + (splitGrow - 1) * splitEase(t, 0, .2)), far = splitReach(t)
-    art.innerHTML = `<g transform="translate(${x0} ${y0}) scale(${grown})"><path d="${splitShape(t)}" fill="${ground}"/>
-      ${eyes(3 * splitEase(t, .12, .4) * (1 - splitEase(t, .8, .95)), 1, 1 - .9 * (splitEase(t, .5, .56) - splitEase(t, .6, .68)))}
-      ${t > .56 ? eyes(far - 18, splitEase(t, .56, .7), .1 + .9 * splitEase(t, .64, .78)) : ''}</g>`
+    const t = Math.min(1, Math.max(0, now - began) / splitAt), part = splitEase(t, .22, .62), shift = -splitOut(t)
+    const grow = 1 + (splitFaceGrow - 1) * splitEase(t, .05, .3), ink = mix(dark ? '#fff' : '#1c1c24', '#1c1c24', splitEase(t, 0, .14))
+    const blink = 1 - .9 * (splitEase(t, .14, .2) - splitEase(t, .24, .31))
+    art.innerHTML = `<g transform="translate(${bar.x} ${bar.y + bar.h / 2})"><path d="${splitShape(t, bar.w, bar.h / 2)}" style="fill:${mix(sheet, body, splitEase(t, 0, .2))}"/>
+      ${eyes(face.x + shift, grow, blink, ink)}
+      ${t > .22 ? eyes(face.x + shift * (1 - part) + (bar.w + splitGap) / 2 * part, grow, blink, ink) : ''}</g>`
     if (t < 1) requestAnimationFrame(draw)
   }
-  draw(began)
-  afterBeat(run, splitAt, () => {
-    face.style.visibility = ''
-    const { x: x0, y: y0 } = spot(), old = takeSheet(front)
+  afterBeat(run, splitLead, () => {
+    // From here the drawing stands in for the title bar.
+    front.style.clipPath = `inset(${bar.h}px -24px -24px -24px)`
+    shell.append(art)
+    run.corners.add(art)
+    began = performance.now()
+    draw(began)
+  })
+  const stop = run.onStop
+  run.onStop = () => { front.style.clipPath = ''; stop() }
+  afterBeat(run, splitLead + splitAt, () => {
+    front.style.clipPath = ''
+    const old = takeSheet(front)
+    old.style.clipPath = `inset(${bar.h}px -24px -24px -24px)`
+    old.style.zIndex = -1
+    old.style.background = sheet
+    old.querySelector('.conversation').style.opacity = .35
     run.corners.add(old)
+    for (const a of run.animations.slice(early)) a.cancel()
+    const mine = splitBar(run, 0, head.querySelector('.headerMark'), base, '小栈')
     open()
+    const theirs = splitBar(run, role, head.querySelector('.headerMark'), head.getBoundingClientRect(), roles[role])
+    unfoldPanel(run, role, { bar, face, body, mine, theirs })
     art.remove()
-    // The copy of 小栈's panel keeps the enlarged portrait until the new colleague has arrived.
-    const twin = [...old.querySelectorAll(".portraitBox[data-person='0']")].at(-1), log = old.querySelector('.conversation'), big = k * splitGrow
-    if (twin && log) {
-      for (const n of besides(log, twin)) movePart(run, n, [{ opacity: .16 }, { opacity: 1 }], 400, splitHold, 'ease-out', 'both')
-      movePart(run, twin, [{ transform: `scale(${splitGrow})` }, { transform: 'none' }], 420, splitHold, 'cubic-bezier(.4,0,.2,1)', 'both')
-      twin.style.transformOrigin = '50% 53%'
-    }
-    const x = x0 + (splitReach(1) - 18) * big, foot = y0 + 18 * big + 9
-    splitName(run, '小栈', x0, foot, 0, splitHold)
-    splitName(run, roles[role], x, foot, 200, splitHold - 200)
-    unfoldPanel(run, role, old, { x, y: y0, size: 36 * big, ground })
   })
 }
 const splitEase = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u) }
@@ -128,64 +122,85 @@ function splitKeys(t, ...a) {
   for (let i = 2; i < a.length; i += 2) if (t <= a[i]) return a[i - 1] + (a[i + 1] - a[i - 1]) * splitEase(t, a[i - 2], a[i])
   return a.at(-1)
 }
-// Right edge of the shape, in units where a portrait is 36 wide and centred on 0.
-const splitReach = t => splitKeys(t, 0, 18, .12, 15, .46, 62, .74, 64, 1, 70)
-// One outline all the way: a square, a bar, a bar with a waist, then two squares whose
-// points draw back in. Left and right halves meet at the waist until it reaches zero.
-function splitShape(t) {
-  const left = splitKeys(t, 0, -18, .12, -16.5, .3, -19, 1, -18), right = splitReach(t), mid = (left + right) / 2, r = 6
-  const H = splitKeys(t, 0, 18, .12, 19.5, .46, 15, .74, 17, .88, 18.6, 1, 18)
-  const pinch = splitEase(t, .4, .76), back = splitEase(t, .76, .92)
-  const n = t < .76 ? H * (1 - pinch) + .35 * pinch : .35 + (H - r - .35) * back
-  const half = (edge, side) => {
+// One outline all the way: the title bar draws in, stretches past its panel, gets a waist,
+// then becomes two bars whose points draw back in. The halves meet until the waist is zero.
+const splitOut = t => splitKeys(t, 0, 0, .14, -16, .42, 7, .7, 5, .86, -2, 1, 0)
+function splitShape(t, w, h) {
+  const out = splitOut(t), H = h * splitKeys(t, 0, 1, .14, 1.06, .42, .82, .74, .92, .88, 1.03, 1, 1)
+  const mid = w / 2, r = 14, low = 14 * splitEase(t, 0, .1), pinch = splitEase(t, .4, .76), back = splitEase(t, .76, .94)
+  const n = t < .76 ? H * (1 - pinch) + .4 * pinch : .4 + (H - r - .4) * back
+  const half = side => {
     // `side` is 1 for the left half, whose waist lies to its right.
-    const inner = edge + 36 * side, start = side > 0 ? Math.min(inner - r, mid - 2) : Math.max(inner + r, mid + 2)
-    const tip = mid + (inner - mid) * back, reach = tip - start, c = start + reach * .55
-    const cx = tip - reach * .55 * (1 - back), cy = n + (H - n) * .45 * back
-    return `M${edge + r * side} ${-H}L${start} ${-H}C${c} ${-H} ${cx} ${-cy} ${tip} ${-n}L${tip} ${n}C${cx} ${cy} ${c} ${H} ${start} ${H}L${edge + r * side} ${H}Q${edge} ${H} ${edge} ${H - r}V${-H + r}Q${edge} ${-H} ${edge + r * side} ${-H}Z`
+    const edge = mid - side * (mid + out), tip = mid - side * splitGap / 2 * back, start = tip - side * (74 - (74 - r) * back)
+    const reach = tip - start, c = start + reach * .55, cx = tip - reach * .55 * (1 - back), cy = n + (H - n) * .45 * back
+    return `M${edge + r * side} ${-H}L${start} ${-H}C${c} ${-H} ${cx} ${-cy} ${tip} ${-n}L${tip} ${n}C${cx} ${cy} ${c} ${H} ${start} ${H}L${edge + low * side} ${H}Q${edge} ${H} ${edge} ${H - low}V${-H + r}Q${edge} ${-H} ${edge + r * side} ${-H}Z`
   }
-  return half(left, 1) + half(right, -1)
+  return half(1) + half(-1)
 }
-// The free square becomes the new colleague's title bar, and the panel unrolls below it
-// while 小栈's panel moves back in the same stack.
-function unfoldPanel(run, role, old, bud) {
-  const shell = $('#assistant'), front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), tone = agentColors[role]
-  const body = document.createElement('span'), to = { x: front.offsetLeft, y: front.offsetTop, w: front.offsetWidth, h: head.offsetHeight }
-  body.className = 'splitBody'
-  body.setAttribute('aria-hidden', 'true')
-  body.style.setProperty('--agent-color', tone)
-  body.innerHTML = `<svg viewBox="0 0 128 128">${cast.rest(cast.index(role))}</svg><i></i>`
-  shell.append(body)
-  run.corners.add(body)
-  const s = bud.size, box = (x, y, w, h, r, more) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: r, ...more })
-  const square = (dx, dy, sx, sy, more) => box(bud.x - s * sx / 2 + dx, bud.y - s * sy / 2 + dy, s * sx, s * sy, '12px 12px 12px 12px', more)
-  const fall = 'cubic-bezier(.5,0,.2,1)', open = 800, full = splitHold + open, part = ms => ms / full, whole = full + 485, seen = full / whole, z = s / 37.5
+// A bar with the title bar's own face, at the place it has in the title bar.
+function splitBar(run, role, mark, head, name) {
+  const node = document.createElement('span'), at = mark.getBoundingClientRect(), svg = mark.querySelector('svg').getBoundingClientRect()
+  // A specialist's art is placed from the corner of the title bar, 小栈's from its own box.
+  const edge = !!mark.querySelector('.roleEdge'), spot = edge ? svg : at
+  node.className = 'splitBody'
+  node.setAttribute('aria-hidden', 'true')
+  node.dataset.agent = role
+  node.style.setProperty('--agent-color', agentColors[role])
+  node.style.color = role && benchInk(agentColors[role]) === 'light' ? '#fff' : '#1c1c24'
+  node.innerHTML = '<span class="assistantHead"></span>'
+  const copy = mark.cloneNode(true), text = document.createElement('b')
+  copy.style.cssText = `position:absolute;margin:0;left:${spot.left - head.left}px;top:${spot.top - head.top}px;width:${spot.width}px;height:${spot.height}px;transform-origin:${edge ? '20.5px 26.5px' : '50% 50%'}`
+  text.textContent = name
+  text.style.left = Math.max(at.right, svg.right) - head.left + (edge ? 10 : 14) + 'px'
+  node.firstChild.append(copy, text)
+  $('#assistant').append(node)
+  run.corners.add(node)
+  return node
+}
+// The new bar takes its colour and features, then becomes the title bar of the panel in
+// front while 小栈's bar becomes the one behind.
+function unfoldPanel(run, role, { bar, face, body, mine, theirs }) {
+  const front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), tone = agentColors[role]
+  const box = (x, y, w, h, r, more) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: r, ...more })
+  const half = (bar.w - splitGap) / 2, other = bar.x + half + splitGap, all = '14px 14px 14px 14px'
+  const fall = 'cubic-bezier(.5,0,.2,1)', full = splitHold + splitOpen, part = ms => ms / full
+  const pulse = (x, sx, sy, more) => box(x + half * (1 - sx) / 2, bar.y + bar.h * (1 - sy) / 2, half * sx, bar.h * sy, all, more)
   // Colour first, then a blink, and the features open where the plain eyes closed.
-  movePart(run, body, [
-    square(0, 0, 1, 1, { backgroundColor: bud.ground }), square(0, 0, 1, 1, { backgroundColor: bud.ground, offset: part(120) }),
-    square(0, 0, .94, 1.06, { backgroundColor: tone, offset: part(400) }), square(0, 0, 1.08, .94, { backgroundColor: tone, offset: part(560) }),
-    square(0, 0, 1, 1, { backgroundColor: tone, offset: part(720) }), square(0, 0, 1, 1, { backgroundColor: tone, offset: part(splitHold), easing: fall }),
-    box(to.x, to.y, to.w, to.h, '14px 14px 0px 0px', { backgroundColor: tone }),
+  movePart(run, theirs, [
+    pulse(other, 1, 1, { backgroundColor: body }), pulse(other, 1, 1, { backgroundColor: body, offset: part(100) }),
+    pulse(other, .97, 1.08, { backgroundColor: tone, offset: part(400) }), pulse(other, 1.02, .95, { backgroundColor: tone, offset: part(560) }),
+    pulse(other, 1, 1, { backgroundColor: tone, offset: part(720) }), pulse(other, 1, 1, { backgroundColor: tone, offset: part(splitHold), easing: fall }),
+    box(front.offsetLeft, front.offsetTop, front.offsetWidth, head.offsetHeight, '14px 14px 0px 0px', { backgroundColor: tone }),
   ], full, 0, 'ease-in-out', 'both')
-  const mark = head.querySelector('.headerMark'), slot = centerOf(mark), shellBox = shell.getBoundingClientRect()
-  const art = mark.querySelector('svg')?.getBoundingClientRect().width, land = art ? art / 50 : .8
-  const seat = (sx, sy, more) => ({ left: s / 2 + 'px', top: s / 2 + 'px', transform: `translate(-50%,-50%) scale(${sx * z},${sy * z})`, ...more })
-  movePart(run, body.firstElementChild, [
-    seat(1, .04, { opacity: 0 }), seat(1, .04, { opacity: 0, offset: part(449) }), seat(1, .04, { opacity: 1, offset: part(450) }),
-    seat(1.06, 1.1, { opacity: 1, offset: part(660) }), seat(1, 1, { opacity: 1, offset: part(780) }), seat(1, 1, { opacity: 1, offset: part(splitHold), easing: fall }),
-    { left: slot.x - shellBox.left - to.x + 'px', top: slot.y - shellBox.top - to.y + 'px', transform: `translate(-50%,-50%) scale(${land})`, opacity: 1 },
-  ], full, 0, 'ease-in-out', 'both')
-  movePart(run, body.lastElementChild, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: part(340) }, { transform: 'scaleY(.08)', opacity: 1, offset: part(449) }, { transform: 'scaleY(.08)', opacity: 0, offset: part(450) }, { transform: 'scaleY(.08)', opacity: 0 }], full, 0, 'linear', 'both')
-  const rolled = `inset(-24px -24px calc(100% - ${to.h}px) -24px)`
-  movePart(run, front, [{ clipPath: rolled, opacity: 0 }, { clipPath: rolled, opacity: 0, offset: seen - .01 }, { clipPath: rolled, opacity: 1, offset: seen, easing: 'cubic-bezier(.3,0,.12,1)' }, { clipPath: 'inset(-24px)', opacity: 1 }], whole, 0, 'linear', 'both')
-  for (const item of head.children) if (item !== mark && !item.contains(mark)) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 220, full - 40, 'ease-out', 'backwards')
-  movePart(run, thread, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], 320, full + 120)
-  const rise = old.offsetTop - back.offsetTop
-  old.style.zIndex = 0
-  movePart(run, old, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 1, offset: .7 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 0 }], 1000, splitHold + 80, 'cubic-bezier(.4,0,.2,1)', 'both')
-  for (const item of old.querySelector('.assistantHead').children) movePart(run, item, [{ opacity: 1 }, { opacity: 0 }], 260, splitHold + 200, 'ease-out', 'both')
-  movePart(run, back, [{ opacity: 0 }, { opacity: 1 }], 260, splitHold + 660)
-  afterBeat(run, whole + 120, stopHandoff)
+  const plain = document.createElement('i')
+  plain.style.cssText = `left:${face.x}px;top:${face.y + bar.h / 2}px;width:${46 * face.size}px;height:${28 * face.size}px`
+  theirs.append(plain)
+  const g = splitFaceGrow, still = 'translate(-50%,-50%) '
+  movePart(run, plain, [{ transform: still + `scale(${g})`, opacity: 1 }, { transform: still + `scale(${g})`, opacity: 1, offset: part(340) }, { transform: still + `scale(${g},${g * .08})`, opacity: 1, offset: part(449) }, { transform: still + `scale(${g},${g * .08})`, opacity: 0, offset: part(450) }, { transform: still + `scale(${g},.1)`, opacity: 0 }], full, 0, 'linear', 'both')
+  const seat = (sx, sy, opacity, ms, more) => ({ transform: `scale(${sx},${sy})`, opacity, offset: part(ms), ...more })
+  movePart(run, theirs.querySelector('.headerMark'), [seat(g, .06, 0, 0), seat(g, .06, 0, 449), seat(g, .06, 1, 450), seat(g * 1.06, g * 1.12, 1, 660), seat(g, g, 1, 780), seat(g, g, 1, splitHold, { easing: fall }), seat(1, 1, 1, full)], full, 0, 'ease-in-out', 'both')
+  const rear = Math.max(20, front.offsetTop - back.offsetTop)
+  movePart(run, mine, [
+    pulse(bar.x, 1, 1, { backgroundColor: body }), pulse(bar.x, 1, 1, { backgroundColor: body, offset: part(splitHold), easing: fall }),
+    box(back.offsetLeft, back.offsetTop, back.offsetWidth, rear + 14, '13px 13px 0px 0px', { backgroundColor: '#f0f2f5' }),
+  ], full, 0, 'linear', 'both')
+  const own = mine.querySelector('.headerMark'), from = centerOf(own), rest = centerOf(back.querySelector('.headerMark') || own), corner = back.getBoundingClientRect(), now = mine.getBoundingClientRect()
+  const dx = rest.x - corner.left - (from.x - now.left), dy = rest.y - corner.top - (from.y - now.top)
+  movePart(run, own, [{ transform: `scale(${g})` }, { transform: `scale(${g})`, offset: part(splitHold), easing: fall }, { transform: `translate(${dx}px,${dy}px) scale(1)` }], full, 0, 'linear', 'both')
+  for (const [node, wait] of [[mine, 80], [theirs, 620]]) movePart(run, node.querySelector('b'), [{ opacity: 0 }, { opacity: 1, offset: part(wait + 200) }, { opacity: 1, offset: part(splitHold) }, { opacity: 0, offset: part(splitHold + 200) }, { opacity: 0 }], full, 0, 'linear', 'both')
+  movePart(run, front, [{ opacity: 0 }, { opacity: 0 }], full + 400, 0, 'linear', 'both')
+  movePart(run, back, [{ opacity: 0 }, { opacity: 0 }], full + 400, 0, 'linear', 'both')
+  const hidden = run.animations.slice(-2)
+  afterBeat(run, full, () => {
+    // The real panel takes over under the two bars.
+    for (const a of hidden) a.cancel()
+    theirs.remove()
+    mine.remove()
+    movePart(run, front, [{ clipPath: `inset(-24px -24px calc(100% - ${head.offsetHeight}px) -24px)` }, { clipPath: 'inset(-24px)' }], 485, 0, 'cubic-bezier(.3,0,.12,1)')
+    for (const bar of [head, back]) for (const item of bar.children) if (!item.matches('.headerMark') && !item.querySelector('.headerMark')) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 240)
+    movePart(run, thread, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], 320, 120)
+  })
+  afterBeat(run, full + 600, stopHandoff)
 }
 
 // 小栈 passes a task to a colleague who already has a panel: the panels change places as in
