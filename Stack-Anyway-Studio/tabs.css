@@ -15,9 +15,11 @@ header #phases button.here::before { inset: 5px 0 -8px; background: var(--sheet)
 header #phases :is(.phaseLabel, .here .phaseLabel) { position: absolute; inset: auto 0 0; width: 100px; height: auto; margin: auto; display: block; transform: none }
 header #phases .phaseLabel { bottom: 2px } header #phases .here .phaseLabel { bottom: 7px; width: 110px }
 header #phases .phaseLabel::before { content: none } header #phases .here .phaseLabel::after { content: none }
-header #phases .phaseMark rect { fill: transparent !important }
+header #phases .phaseMark rect { display: none }
 header #phases .phaseMark, header #phases .here .phaseMark { transform: none; opacity: 1 }
-header #phases button:not(.here):not(:hover) .phaseMark { opacity: .68 }
+/* Inactive tabs are de-emphasised, not disabled: greyer sheet, quieter label, full on hover. */
+header #phases button:not(.here):not(:hover, :focus-visible) .phaseMark { opacity: .58 }
+header #phases button:not(.here):not(:hover, :focus-visible)::before { background: linear-gradient(#e9ebef 45%, #dadde3); box-shadow: none }
 header #phases button:focus-visible .phaseMark, header #phases button.here:focus-visible .phaseMark { outline: 2px solid #14171b; outline-offset: -3px }
 header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
 body[data-theme='dark'] header #phases { --sheet: #e9e9e7; --edge: #0000004d; --cast: #0009 }

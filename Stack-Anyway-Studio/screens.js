@@ -17,8 +17,10 @@ const benchScreens = {
 }
 const benchPlaces = Object.keys(benchScreens).filter(k => !benchScreens[k].host)
 const benchPlace = k => benchScreens[k]?.host || k
-// The three pages are white. Yellow is version history and white the assistant.
-const benchColors = ['#ff8a5c', '#45d98b', '#71b5ff', '#a99bff', '#e27fe6', '#35c9cf', '#ff8fbe', '#c6d94f']
+// The three pages are white. Interfaces draw from the brand palette first. Its yellow is kept
+// for version history and its red for conflicts; the blue is its lighter step, so dark text reads.
+const benchPalette = ['#d44fe4', '#ff794d', '#3bd27c', '#3385ff']
+const benchColors = [...benchPalette, '#35c9cf', '#ff8fbe', '#c6d94f', '#a99bff']
 const benchHue = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), top = Math.max(r, g, b), d = top - Math.min(r, g, b)
   return 60 * (top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4)
@@ -82,11 +84,12 @@ function createScreens({ ui, cmd, generated, busy }) {
     const d = desk()
     if (!role) return '#ffffff'
     if (!benchColors.includes(d.paint[role])) {
-      const free = benchColors.filter(c => !Object.values(d.paint).includes(c))
-      // Random, but never next to a hue already in use.
+      const unused = c => !Object.values(d.paint).includes(c)
+      const free = benchPalette.some(unused) ? benchPalette.filter(unused) : benchColors.filter(unused)
+      // Random within the palette. Later colours keep their distance from the hues in use.
       const used = Object.values(d.paint).map(benchHue)
       const room = c => Math.min(180, ...used.map(h => { const gap = Math.abs(h - benchHue(c)); return Math.min(gap, 360 - gap) }))
-      const best = Math.max(...free.map(room)), fits = free.filter(c => room(c) >= best * .6)
+      const best = Math.max(...free.map(room)), fits = free.filter(c => benchPalette.includes(c) || room(c) >= best * .6)
       agentColors[role] = d.paint[role] = fits[Math.floor(Math.random() * fits.length)]
     }
     return d.paint[role]
@@ -101,7 +104,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   function open(keys) {
     const d = desk()
     for (const k of keys) {
-      paint(benchScreens[k].role)
+      paint(benchScreens[benchPlace(k)].role)
       if (!benchScreens[k].host || d.open.includes(k)) continue
       d.open.push(k)
       ;(ui().arriving ||= new Set()).add(k)
@@ -121,7 +124,8 @@ function createScreens({ ui, cmd, generated, busy }) {
     return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
   }
   const mark = icon => `<svg class="wbMark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--tab-hue)"/><g transform="translate(5 5) scale(.583)" fill="none" stroke="#15171c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[icon]}</g></svg>`
-  const hue = k => benchScreens[k].role ? paint(benchScreens[k].role) : 'var(--wb-plain)'
+  // An interface has no colour until it is generated.
+  const hue = k => k === place() && benchScreens[k].role ? paint(benchScreens[k].role) : desk().paint[benchScreens[k].role] || 'var(--wb-plain)'
   const news = k => k !== place() && benchScreens[k].role && agentRooms[benchScreens[k].room]?.unread
   function strip() {
     const u = ui(), now = current(), here = place(), at = benchScreens[here], d = desk(), gen = u.gen?.spec && u.gen.host === now ? u.gen.id : ''
