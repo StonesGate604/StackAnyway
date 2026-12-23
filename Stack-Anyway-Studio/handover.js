@@ -57,7 +57,7 @@ const handover = (() => {
   }
   const steps = k => (k === 'use' ? useSteps : buildSteps)(book()[k])
   const battery = f => f.power ? [[`锂电池 ${powerPlans[f.power].size.join(' × ')} mm`, `${powerPlans[f.power].mAh} mAh，带保护板`, null, '买'], ['充放电芯片 IP5306', '1 颗', S.power?.quotes?.chip ?? 1.05, '买'],
-    ['电感、负载开关、接插件', '1 套', null, '买'], ...(f.power === 'head' ? [['穿轴柔性线', '1 根', null, '买']] : [])] : []
+    ['电感、负载开关、接插件', '1 套', null, '买'], ...(f.power === 'head' ? [[S.power?.rule === 'wire' ? '穿轴柔性线' : '加长电池线', '1 根', null, '买']] : [])] : []
   const bom = f => [...genParts.map(([name, note, price], i) => [name.replace('‑', '-'), note, price, [4, 5].includes(i) ? '做' : '买']), ...battery(f)]
   const ready = () => proofs().filter(p => p.level === 'measured' && !p.bad).length
 
@@ -102,8 +102,8 @@ const handover = (() => {
   const cinema = () => `<div class="hoFilm"><canvas id="hoFilm" width="1280" height="720" aria-label="演示视频"></canvas><button type="button" class="hoPlay" data-c="ho:play" aria-label="播放">${I('Play', 26)}</button><div class="hoReel"><i></i></div></div>`
   // The sentence behind each change, with the way back to where it was said.
   function trail() {
-    const list = (S.trail || []).slice(-3).reverse()
-    return list.length ? `<ul class="hoTrail">${list.map((t, i) => `<li>${t.from.id ? btn('showNote:' + t.from.id, I('StickyNote', 15) + `<q>${esc(t.from.text)}</q>`, '') : `<span>${I('MessageCircle', 15)}<q>${esc(t.from.text)}</q></span>`}<p>${esc(t.what)}</p></li>`).join('')}</ul>` : ''
+    const list = (S.trail || []).slice(-3)
+    return list.length ? `<ul class="hoTrail">${list.map((t, i) => `<li>${t.from.id ? btn('showNote:' + t.from.id, I('StickyNote', 15) + `<q>${esc(t.from.text)}</q>`, '') : `<span>${I('MessageCircle', 15)}<q>${esc(t.from.text)}</q></span>`}<p>${t.fix ? '<b>你的纠正</b>' : ''}${esc(t.what)}</p></li>`).join('')}</ul>` : ''
   }
   function page() {
     const n = proofCount(), v = view(), k = v.open
