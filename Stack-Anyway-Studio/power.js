@@ -301,7 +301,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     if (!plan) return out
     const p = powerPlans[plan], limit = plan === 'head' && flaw() ? p.limit : 160
     if (file === 'Config.h') {
-      out.add[7] = ['constexpr int SERVO_POWER = 4;               // D3，舵机供电开关', `constexpr int BATTERY_MAH = ${p.mAh};`]
+      out.add[7] = ['constexpr int SERVO_POWER = 4;               // D3，舵机供电开关', `constexpr int BATTERY_MAH = ${p.mAh};`.padEnd(45) + '// 电池容量']
       out.add[9] = ['constexpr int MOVING_AXES = 1;               // 每次只动一颗']
       if (limit !== 160) { out.cut.push(12); out.add[12] = [`constexpr int HIGH_DEG[AXES] = {180, 120, ${limit}};  // 避免拉扯电池线`] }
     }
@@ -323,7 +323,9 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     const plan = shown('cost'), quotes = (job() || S.power)?.quotes
     return plan ? { name: '电池与充放电', mAh: powerPlans[plan].mAh, count: parts(plan).length, total: extra(plan, quotes), open: unpriced(plan, quotes) } : null
   }
-  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch, touches,
+  // Battery parts in the applied plan or the draft on screen, for the project search.
+  const pieces = () => { const plan = shown('cost'); return plan ? parts(plan).map(([id, name, note]) => ({ id, name, note: id === 'cell' ? `${note}，放在${powerPlans[plan].name}` : note })) : [] }
+  return { ask, pieces, ruleNow, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch, touches,
     circuit: () => circuit(shown('circuit')), cost: () => cost(shown('cost')) }
 }
 // The delivery page and verification dialog read the same record.

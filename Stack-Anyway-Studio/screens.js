@@ -217,5 +217,5 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     document.body.dataset.ink = benchInk(tone)
     markBench({ key: place(), name: benchScreens[place()].name, icon: benchScreens[place()].icon, tone })
   }
-  return { desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
+  return { bound, desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
 }

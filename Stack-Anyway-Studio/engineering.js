@@ -957,6 +957,57 @@ const rcLab = (() => {
     }[tool.cmd]
     return { ...request, a, cmd:tool.cmd, cta:tool.label }
   }
+  // ── Project search ──
+  // Only what is in the project now. The contents of an interface are found once it exists.
+  function index() {
+    const u = ui(), out = [], made = screens.places(), d = screens.desk()
+    const hue = k => k === 'home' ? '' : screens.bound(k)
+    const add = (place, what, title, note, icon, open, more) => out.push({ kind: `${benchScreens[place].name} · ${what}`, title, note, icon, hue: hue(place), open, ...more })
+    // A code line shows its statement, and its comment moves to the description.
+    const parted = (line, where) => { const [, code, , say] = line.trim().match(/^(.*?)(\s*\/\/\s*(.*))?$/); return code ? [code, where + (say ? ' · ' + say : '')] : [say || line.trim(), where] }
+    // The page may be another one, and a pending change can keep a function closed.
+    const visit = (key, then) => () => { go('engine'); command('lab-screen:' + key); if (screens.current() === key || benchPlace(screens.current()) === key) then?.() }
+    for (const p of powerJob.pieces()) add('home', '选型', p.name, p.note, 'Package', visit('cost', () => finder.flash(() => $(`[data-quote="${p.id}"]`)?.closest('.pwRow'))))
+    cadNames.forEach((name, id) => { if (id && ![11, 13].includes(id)) add('home', '零件', name, cadInfo[id], 'Box', visit('home', () => command('lab-part:' + id))) })
+    for (const k of made) if (k !== 'home') add(k, '界面', benchScreens[k].name, benchScreens[k].about, benchScreens[k].icon, visit(k))
+    const about = { cost: '型号、报价和用料', feed: powerJob.pieces().length ? '电池、充放电芯片和主板怎么接' : '从输入到舵机，电怎么走', check: '把完成提醒跑一遍，看哪步出问题', stress: '推一下头部，看哪里最吃力', clash: '点头时外壳会不会碰到', walls: '哪里太薄，打印不出来' }
+    for (const k of d.open) add(benchPlace(k), '功能', benchScreens[k].name, about[k] || '', benchScreens[k].icon, visit(k, () => finder.flash(() => $(`.wbTabs [data-c="lab-screen:${k}"]`))))
+    for (const g of [...(u.gens || [])]) if (g.spec && made.includes(benchPlace(g.host))) add(benchPlace(g.host), '功能', g.spec.title, g.source ? `因为你说「${g.source}」` : '', 'SlidersHorizontal', () => { go('engine'); command('lab-gnkit:' + g.id) })
+    const rule = S.power && powerJob.ruleNow()
+    if (rule) out.push({ kind: '约束', title: powerRules[rule].text, note: '你定的，之后的修改都要遵守', icon: 'Check', open: visit(made.includes('circuit') ? 'feed' : 'cost', () => finder.flash(() => $('.pwFlow, .pwCost'))) })
+    if (made.includes('firmware')) for (const [i, file] of files.entries()) {
+      const draft = drafted(file)
+      firmware[file].split('\n').forEach((line, n) => {
+        for (const text of draft.add[n + 1] || []) if (text.trim()) add('firmware', '代码', ...parted(text, `${file} · 新加的一行`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); finder.flash(() => $$('.elCode .elAdd').find(e => e.querySelector('code').textContent === text)) }), { code: true })
+        if (!/[\w\u4e00-\u9fff]/.test(line) || draft.cut.includes(n + 1)) return
+        const label = Object.values(genCode).find(c => c[0] === file && c[1] === n + 1)?.[2]
+        add('firmware', '代码', ...parted(line, `${file} · 第 ${n + 1} 行${label ? ' · ' + label : ''}`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); finder.flash(() => $(`[data-c="lab-line:${n + 1}"]`)) }), { code: true })
+      })
+    }
+    if (made.includes('circuit')) pcb.forEach((b, i) => b.chips.forEach(c => add('circuit', '元件', c[0], `${c[1]} · ${i ? '灯板' : '主控板'}`, 'Cpu',
+      visit('circuit', () => { command('lab-board:' + i); command('lab-chip:' + c[0]); finder.flash(() => $(`[data-c="lab-chip:${c[0]}"]`)) }))))
+    return out
+  }
+  // What handing these words to 小栈 would bring, said before the person decides.
+  function foresee(q) {
+    const names = ks => ks.map(k => `「${benchScreens[k].name}」`).join('、')
+    if (powerJob.wants(q)) {
+      if (S.power || ui().power) return '电池已经加过了，小栈会带你去看'
+      const fresh = ['structure', 'circuit', 'firmware'].filter(k => !screens.has(k))
+      return '会改到结构、电路、固件和用料' + (fresh.length ? `，并生成${names(fresh)}界面` : '')
+    }
+    const key = benchAsked(q, 'home'), at = key && benchPlace(key)
+    if (!key || screens.has(key)) return ''
+    const who = benchScreens[at].role ? `需要${roles[benchScreens[at].role]}，` : ''
+    return `${who}会生成${screens.has(at) ? '' : `「${benchScreens[at].name}」界面${key === at ? '' : '和里面的'}`}${key === at ? '' : names([key])}`
+  }
+  // Words handed over from the search start at 小栈 on the whole model.
+  function hear(q) {
+    if (!settled(ui()) || isWorking()) { promptBox.value = q; composer(); chat(); return notify('工作台里还有没应用的修改，先处理完再发送这一条') }
+    show('home')
+    openAI()
+    setTimeout(() => ask(q), 350)
+  }
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
     const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
@@ -1881,6 +1932,7 @@ const rcLab = (() => {
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,
+    index, foresee, hear,
     monitor,
     forget: (key) => {
       if (ui().power) { notify('请先应用或放弃这次修改'); return false }

@@ -14102,6 +14102,46 @@ header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
 @media (max-width: 860px) { header #phases button, header #phases button.here { flex-basis: 96px } header #phases [data-c='engine'], header #phases [data-c='engine'].here { flex-basis: 136px } header #phases small { display: none } }
 /* A long project name gives way before the tabs do. */
 @media (min-width: 761px) { header #project { max-width: 21vw } header #project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } }
+</style><style>/* Project search: the entry in the page header and the panel it opens. */
+#finderOpen { width: clamp(180px, 20vw, 300px); height: 32px; padding: 0 6px 0 12px; gap: 8px; border: 1px solid #1b223326; border-radius: 16px; background: #fff; color: #636872; font-size: 13px; font-weight: 400; display: flex; align-items: center; justify-content: flex-start }
+#finderOpen:hover { border-color: #1b223355; color: #2a2e36 }
+#finderOpen:focus-visible { outline: 2px solid #14171b; outline-offset: 2px }
+#finderOpen kbd, #finder kbd { margin-left: auto; padding: 2px 8px; border-radius: 10px; background: #f1f2f5; color: #636872; font: inherit; font-size: 11px; white-space: nowrap }
+#finder { --ink: #1b1e25; --soft: #636872; --rule: #eceef2; --on: #f1f3f7; width: min(640px, 100vw - 24px); max-width: none; max-height: min(640px, 100vh - 132px); margin: 112px auto auto; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #fff; color: var(--ink); font-size: 14px; box-shadow: 0 0 0 1px #0000000f, 0 24px 60px #14182433 }
+#finder[open] { display: flex; flex-direction: column }
+#finder::backdrop { background: #1418241a }
+.fdTop { flex: none; display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 18px; border-bottom: 1px solid var(--rule) }
+#finder .fdTop input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: var(--ink); font-size: 17px }
+#finder .fdTop input::placeholder { color: var(--soft) }
+#finderList { overflow-y: auto; padding: 8px }
+.fdRow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 10px; border-radius: 12px; cursor: pointer }
+.fdRow[aria-selected='true'] { background: var(--on) }
+.fdIcon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #e4e7ed; color: #15171c }
+.fdText { flex: 1; min-width: 0 }
+.fdText :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.fdText b { font-weight: 600 }
+.fdText .fdCode { font-family: Consolas, 'SF Mono', monospace; font-size: 13px }
+.fdText small { margin-top: 2px; color: var(--soft); font-size: 12.5px }
+.fdRow em { flex: none; color: var(--soft); font-style: normal; font-size: 12.5px }
+.fdRow mark { background: #ffca3d66; color: inherit; border-radius: 3px }
+.fdNote { margin: 0; padding: 12px 10px 14px; color: var(--soft) }
+.fdMore { padding: 6px 10px 12px; font-size: 12.5px }
+.fdAsk:not(:first-child) { position: relative; margin-top: 13px }
+.fdAsk:not(:first-child)::before { content: ''; position: absolute; inset: -7px 0 auto; border-top: 1px solid var(--rule) }
+.fdFound { animation: fdFound 2.4s ease-out; border-radius: 8px }
+@keyframes fdFound { 0%, 55% { box-shadow: 0 0 0 3px #ffca3d; background-color: #ffca3d40 } 100% { box-shadow: 0 0 0 3px #ffca3d00 } }
+@media (max-width: 1180px) { #finderOpen { width: 36px; padding: 0; justify-content: center } #finderOpen :is(span, kbd) { display: none } }
+@media (max-width: 760px) { #finder { margin-top: 60px } }
+body[data-theme='dark'] {
+  & #finderOpen { background: #1d1e22; border-color: #ffffff26; color: #b4b8c2 }
+  & #finderOpen:hover { border-color: #ffffff4d; color: #f1f1f5 }
+  & #finderOpen:focus-visible { outline-color: #f1f1f5 }
+  & :is(#finderOpen, #finder) kbd { background: #ffffff17; color: #b9bbc6 }
+  & #finder { --ink: #f1f1f5; --soft: #a9adb8; --rule: #ffffff17; --on: #ffffff14; background: #2a2b31; box-shadow: 0 0 0 1px #ffffff1f, 0 24px 60px #00000080 }
+  & #finder .fdTop img { filter: brightness(0) invert(1) }
+  & .fdIcon:not([style*='background']) { background: #4a4c55; color: #f1f1f5 }
+  & .fdIcon:not([style*='background']) img { filter: brightness(0) invert(1) }
+}
 </style><style>/* The frame stays white. The current interface shows its colour in the bar under the page
    tabs, in the switcher and in its colleague's title; panels sit in the frame with gutters. */
 .wbScreen, body[data-theme='light'] .wbScreen { background: none }
@@ -14477,6 +14517,7 @@ body[data-theme='dark'] {
 </div>
 <nav id="phases" aria-label="项目空间"></nav>
 <div class="right">
+<button type="button" id="finderOpen" title="搜索这个项目 (Ctrl+K)" aria-label="搜索这个项目" aria-haspopup="dialog" aria-keyshortcuts="Control+K"><i data-i="Search"></i><span>搜索这个项目</span><kbd>Ctrl K</kbd></button>
 <button type="button" id="versionHub" data-c="history" title="版本管理" aria-label="版本管理" aria-haspopup="dialog" aria-controls="modal"><svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="5" cy="15" r="2.3"/><circle cx="15" cy="5" r="2.3"/><path d="M5 12.7V3.2M5.2 12.7C6 8 14.8 12.6 15 7.4"/></svg><span>版本</span></button>
 <button id="avatar" data-menu="profile" title="个人菜单" aria-label="个人菜单" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu">
   <span class="portrait">
@@ -33095,7 +33136,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     if (!plan) return out
     const p = powerPlans[plan], limit = plan === 'head' && flaw() ? p.limit : 160
     if (file === 'Config.h') {
-      out.add[7] = ['constexpr int SERVO_POWER = 4;               // D3，舵机供电开关', `constexpr int BATTERY_MAH = ${p.mAh};`]
+      out.add[7] = ['constexpr int SERVO_POWER = 4;               // D3，舵机供电开关', `constexpr int BATTERY_MAH = ${p.mAh};`.padEnd(45) + '// 电池容量']
       out.add[9] = ['constexpr int MOVING_AXES = 1;               // 每次只动一颗']
       if (limit !== 160) { out.cut.push(12); out.add[12] = [`constexpr int HIGH_DEG[AXES] = {180, 120, ${limit}};  // 避免拉扯电池线`] }
     }
@@ -33117,7 +33158,9 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     const plan = shown('cost'), quotes = (job() || S.power)?.quotes
     return plan ? { name: '电池与充放电', mAh: powerPlans[plan].mAh, count: parts(plan).length, total: extra(plan, quotes), open: unpriced(plan, quotes) } : null
   }
-  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch, touches,
+  // Battery parts in the applied plan or the draft on screen, for the project search.
+  const pieces = () => { const plan = shown('cost'); return plan ? parts(plan).map(([id, name, note]) => ({ id, name, note: id === 'cell' ? `${note}，放在${powerPlans[plan].name}` : note })) : [] }
+  return { ask, pieces, ruleNow, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch, touches,
     circuit: () => circuit(shown('circuit')), cost: () => cost(shown('cost')) }
 }
 // The delivery page and verification dialog read the same record.
@@ -35477,7 +35520,7 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     document.body.dataset.ink = benchInk(tone)
     markBench({ key: place(), name: benchScreens[place()].name, icon: benchScreens[place()].icon, tone })
   }
-  return { desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
+  return { bound, desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
 }
 </script><script>// RoboCam engineering review. Transient selection and viewport state are local to each project.
 const rcLab = (() => {
@@ -36438,6 +36481,57 @@ const rcLab = (() => {
     }[tool.cmd]
     return { ...request, a, cmd:tool.cmd, cta:tool.label }
   }
+  // ── Project search ──
+  // Only what is in the project now. The contents of an interface are found once it exists.
+  function index() {
+    const u = ui(), out = [], made = screens.places(), d = screens.desk()
+    const hue = k => k === 'home' ? '' : screens.bound(k)
+    const add = (place, what, title, note, icon, open, more) => out.push({ kind: `${benchScreens[place].name} · ${what}`, title, note, icon, hue: hue(place), open, ...more })
+    // A code line shows its statement, and its comment moves to the description.
+    const parted = (line, where) => { const [, code, , say] = line.trim().match(/^(.*?)(\s*\/\/\s*(.*))?$/); return code ? [code, where + (say ? ' · ' + say : '')] : [say || line.trim(), where] }
+    // The page may be another one, and a pending change can keep a function closed.
+    const visit = (key, then) => () => { go('engine'); command('lab-screen:' + key); if (screens.current() === key || benchPlace(screens.current()) === key) then?.() }
+    for (const p of powerJob.pieces()) add('home', '选型', p.name, p.note, 'Package', visit('cost', () => finder.flash(() => $(`[data-quote="${p.id}"]`)?.closest('.pwRow'))))
+    cadNames.forEach((name, id) => { if (id && ![11, 13].includes(id)) add('home', '零件', name, cadInfo[id], 'Box', visit('home', () => command('lab-part:' + id))) })
+    for (const k of made) if (k !== 'home') add(k, '界面', benchScreens[k].name, benchScreens[k].about, benchScreens[k].icon, visit(k))
+    const about = { cost: '型号、报价和用料', feed: powerJob.pieces().length ? '电池、充放电芯片和主板怎么接' : '从输入到舵机，电怎么走', check: '把完成提醒跑一遍，看哪步出问题', stress: '推一下头部，看哪里最吃力', clash: '点头时外壳会不会碰到', walls: '哪里太薄，打印不出来' }
+    for (const k of d.open) add(benchPlace(k), '功能', benchScreens[k].name, about[k] || '', benchScreens[k].icon, visit(k, () => finder.flash(() => $(`.wbTabs [data-c="lab-screen:${k}"]`))))
+    for (const g of [...(u.gens || [])]) if (g.spec && made.includes(benchPlace(g.host))) add(benchPlace(g.host), '功能', g.spec.title, g.source ? `因为你说「${g.source}」` : '', 'SlidersHorizontal', () => { go('engine'); command('lab-gnkit:' + g.id) })
+    const rule = S.power && powerJob.ruleNow()
+    if (rule) out.push({ kind: '约束', title: powerRules[rule].text, note: '你定的，之后的修改都要遵守', icon: 'Check', open: visit(made.includes('circuit') ? 'feed' : 'cost', () => finder.flash(() => $('.pwFlow, .pwCost'))) })
+    if (made.includes('firmware')) for (const [i, file] of files.entries()) {
+      const draft = drafted(file)
+      firmware[file].split('\n').forEach((line, n) => {
+        for (const text of draft.add[n + 1] || []) if (text.trim()) add('firmware', '代码', ...parted(text, `${file} · 新加的一行`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); finder.flash(() => $$('.elCode .elAdd').find(e => e.querySelector('code').textContent === text)) }), { code: true })
+        if (!/[\w\u4e00-\u9fff]/.test(line) || draft.cut.includes(n + 1)) return
+        const label = Object.values(genCode).find(c => c[0] === file && c[1] === n + 1)?.[2]
+        add('firmware', '代码', ...parted(line, `${file} · 第 ${n + 1} 行${label ? ' · ' + label : ''}`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); finder.flash(() => $(`[data-c="lab-line:${n + 1}"]`)) }), { code: true })
+      })
+    }
+    if (made.includes('circuit')) pcb.forEach((b, i) => b.chips.forEach(c => add('circuit', '元件', c[0], `${c[1]} · ${i ? '灯板' : '主控板'}`, 'Cpu',
+      visit('circuit', () => { command('lab-board:' + i); command('lab-chip:' + c[0]); finder.flash(() => $(`[data-c="lab-chip:${c[0]}"]`)) }))))
+    return out
+  }
+  // What handing these words to 小栈 would bring, said before the person decides.
+  function foresee(q) {
+    const names = ks => ks.map(k => `「${benchScreens[k].name}」`).join('、')
+    if (powerJob.wants(q)) {
+      if (S.power || ui().power) return '电池已经加过了，小栈会带你去看'
+      const fresh = ['structure', 'circuit', 'firmware'].filter(k => !screens.has(k))
+      return '会改到结构、电路、固件和用料' + (fresh.length ? `，并生成${names(fresh)}界面` : '')
+    }
+    const key = benchAsked(q, 'home'), at = key && benchPlace(key)
+    if (!key || screens.has(key)) return ''
+    const who = benchScreens[at].role ? `需要${roles[benchScreens[at].role]}，` : ''
+    return `${who}会生成${screens.has(at) ? '' : `「${benchScreens[at].name}」界面${key === at ? '' : '和里面的'}`}${key === at ? '' : names([key])}`
+  }
+  // Words handed over from the search start at 小栈 on the whole model.
+  function hear(q) {
+    if (!settled(ui()) || isWorking()) { promptBox.value = q; composer(); chat(); return notify('工作台里还有没应用的修改，先处理完再发送这一条') }
+    show('home')
+    openAI()
+    setTimeout(() => ask(q), 350)
+  }
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
     const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
@@ -37362,6 +37456,7 @@ const rcLab = (() => {
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,
+    index, foresee, hear,
     monitor,
     forget: (key) => {
       if (ui().power) { notify('请先应用或放弃这次修改'); return false }
@@ -40390,5 +40485,136 @@ function countDemoTokens(question, answer) {
   )
   window.addEventListener('resize', () => dismiss())
   window.addEventListener('blur', () => dismiss())
+})()
+</script><script>// One search for the whole project. It only finds what the project already holds, so it never
+// turns into a menu of features. Words that find nothing become a request to 小栈, which
+// makes the interface they need. Each result says where it lives and wears that colour.
+const finder = (() => {
+  const box = document.createElement('dialog'), most = 4
+  box.id = 'finder'
+  box.setAttribute('aria-label', '搜索这个项目')
+  box.innerHTML = `<div class="fdTop">${I('Search', 19)}<input type="text" id="finderText" placeholder="搜索这个项目" role="combobox" aria-expanded="true" aria-controls="finderList" aria-autocomplete="list" aria-label="搜索这个项目" autocomplete="off" spellcheck="false" maxlength="80"><kbd>Esc</kbd></div><div id="finderList" role="listbox" aria-label="搜索结果"></div>`
+  document.body.append(box)
+  const input = box.querySelector('input'), list = box.querySelector('#finderList')
+  let rows = [], at = 0, all = []
+
+  const flat = s => String(s || '').replace(/\s*\n\s*/g, '')
+  const gather = () => [
+    ...(isRobo() ? rcLab.index() : []),
+    ...(isRobo() ? (S.trail || []).slice(-3).map((t, i) => ({ kind: '修改记录', title: t.what, note: `因为你说「${flat(t.from?.text)}」`, icon: 'History', hue: '#ffca3d',
+      open: () => { go('ship'); flash(() => $$('.hoTrail > li')[i]) } })) : []),
+    ...snaps.map(s => ({ kind: '版本', title: s.label || '未命名版本', note: `#${s.seq} · ${s.name || '旧记录'} · ${s.time || ''}`, icon: 'GitBranch', hue: '#ffca3d',
+      open: () => { history(); flash(() => panel.querySelector(`[data-c="compare:${s.seq}"]`)?.closest('.vhRow')) } })),
+    ...S.nodes.filter(n => n.title || n.text).map(n => ({ kind: '白板', title: flat(n.title || n.text), note: n.title && flat(n.text) !== flat(n.title) ? flat(n.text) : '', icon: n.type === 'picture' || n.type === 'image' ? 'Image' : n.type === 'shape' ? 'Workflow' : 'StickyNote',
+      open: () => showNote(n.id) })),
+  ]
+  // Every word has to appear. A match in the title comes first.
+  function match(q) {
+    const words = q.toLowerCase().split(/\s+/)
+    const found = all.filter(r => words.every(w => (r.title + '\n' + (r.note || '') + '\n' + (r.also || '')).toLowerCase().includes(w)))
+    const score = r => r.title.toLowerCase() === words.join(' ') ? 0 : words.every(w => r.title.toLowerCase().includes(w)) ? 1 : 2
+    // Kinds keep their order, except that an exact name puts its kind first.
+    const exact = found.filter(r => !score(r))
+    const kinds = [...new Set([...exact, ...found].map(r => r.kind))]
+    const shown = kinds.flatMap(k => found.filter(r => r.kind === k).sort((a, b) => score(a) - score(b)).slice(0, most))
+    return { shown, more: found.length - shown.length }
+  }
+  function mark(text, q) {
+    const words = q.split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    return text.split(new RegExp(`(${words.join('|')})`, 'i')).map((s, i) => i % 2 ? `<mark>${esc(s)}</mark>` : esc(s)).join('')
+  }
+  // Keep the match in sight when a long note is cut off.
+  function clip(text, q) {
+    const i = text.toLowerCase().indexOf(q.toLowerCase().split(/\s+/)[0])
+    return i > 26 ? '…' + text.slice(i - 12) : text
+  }
+  const face = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="4" width="3" height="10" rx="1.5" fill="currentColor"/><rect x="11.5" y="4" width="3" height="10" rx="1.5" fill="currentColor"/></svg>'
+  function draw() {
+    const q = input.value.trim()
+    if (!q) {
+      rows = []
+      list.innerHTML = '<p class="fdNote">零件、便签、代码、约束、修改记录，只要项目里有，就能找到。</p>'
+      input.removeAttribute('aria-activedescendant')
+      return
+    }
+    const { shown, more } = match(q), hint = isRobo() ? rcLab.foresee(q) : ''
+    rows = [...shown, { ask: true, open: () => hand(q) }]
+    at = 0
+    list.innerHTML = (shown.length ? '' : `<p class="fdNote">这个项目里还没有「${esc(q)}」。</p>`) + rows.map((r, i) => r.ask
+      ? `${more ? `<p class="fdNote fdMore">还有 ${more} 条，多打几个字可以缩小范围。</p>` : ''}<div class="fdRow fdAsk" role="option" id="fd${i}" data-at="${i}"><span class="fdIcon">${face}</span><span class="fdText"><b>${shown.length ? '都不是？' : ''}把「${esc(q)}」交给小栈</b><small>${esc(hint || '小栈会先看看能不能做，需要谁来做')}</small></span><kbd>${shown.length ? 'Ctrl Enter' : 'Enter'}</kbd></div>`
+      : `<div class="fdRow" role="option" id="fd${i}" data-at="${i}"><span class="fdIcon" style="${r.hue ? `background:${r.hue};color:${r.hue === '#055aff' ? '#fff' : '#15171c'}` : ''}">${I(r.icon, 18)}</span><span class="fdText"><b class="${r.code ? 'fdCode' : ''}">${mark(clip(r.title, q), q)}</b>${r.note ? `<small>${mark(clip(r.note, q), q)}</small>` : ''}</span><em>${esc(r.kind)}</em></div>`).join('')
+    choose(0)
+  }
+  function choose(i) {
+    at = (i + rows.length) % rows.length
+    list.querySelectorAll('.fdRow').forEach((e, j) => e.setAttribute('aria-selected', String(j === at)))
+    const row = list.querySelector('#fd' + at)
+    row?.scrollIntoView({ block: 'nearest' })
+    input.setAttribute('aria-activedescendant', 'fd' + at)
+  }
+  function take(i) {
+    const row = rows[i]
+    if (!row) return
+    box.close()
+    row.open()
+  }
+  // The words go to 小栈 exactly as typed.
+  function hand(q) {
+    if (isWorking()) { promptBox.value = q; composer(); return chat() }
+    if (!isRobo()) { openAI(); return ask(q) }
+    go('engine')
+    rcLab.hear(q)
+  }
+  // Show where the result is once its page has been drawn.
+  function flash(find, tries = 20) {
+    const e = find()
+    if (!e) return tries ? void setTimeout(() => flash(find, tries - 1), 60) : undefined
+    e.scrollIntoView({ block: 'center', inline: 'nearest' })
+    e.classList.remove('fdFound')
+    void e.offsetWidth
+    e.classList.add('fdFound')
+    setTimeout(() => e.classList.remove('fdFound'), 2400)
+  }
+  function open() {
+    if (box.open || D.open) return
+    hideMenus()
+    all = gather()
+    input.value = ''
+    draw()
+    box.showModal()
+    input.focus()
+  }
+  input.addEventListener('input', draw)
+  list.addEventListener('pointermove', e => {
+    const row = e.target.closest('.fdRow')
+    if (row && +row.dataset.at !== at) choose(+row.dataset.at)
+  })
+  box.addEventListener('click', e => {
+    if (e.target === box) return box.close()
+    const row = e.target.closest('.fdRow')
+    if (row) take(+row.dataset.at)
+  })
+  $('#finderOpen').addEventListener('click', open)
+  // Runs before the page's own shortcuts, which must not react to typing here.
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      box.open ? box.close() : open()
+      return
+    }
+    if (!box.open) return
+    e.stopImmediatePropagation()
+    if (e.isComposing) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (rows.length) choose(at + (e.key === 'ArrowDown' ? 1 : -1))
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      take(e.ctrlKey || e.metaKey ? rows.length - 1 : at)
+    }
+  }, true)
+  return { open, flash }
 })()
 </script></body></html>
