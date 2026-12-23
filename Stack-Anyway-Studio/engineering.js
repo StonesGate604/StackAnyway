@@ -129,6 +129,7 @@ const rcLab = (() => {
     '</div>'
   // Each interface's description names the panels under its canvas.
   const bottoms = () => (benchScreens[screens.place()].bottom || []).map(k => ({ scope: monitor, output: consolePane, checks: faces.checks, debug: software.debug })[k]()).join('')
+  const changeBar = () => ui().power ? powerJob.dock(ui()) : ''
   const frame = (head, tree, center, footer) =>
     '<section class="elRoot ' +
     (ui().tree ? '' : 'narrow') +
@@ -138,7 +139,7 @@ const rcLab = (() => {
     tree +
     '</div></aside><div class="elMain">' +
     center + bottoms() +
-    '</div><div class="elStatus">' +
+    '</div>' + changeBar() + '<div class="elStatus">' +
     I('GitBranch', 14) +
     ' RoboCam <b>/</b> ' +
     footer +
@@ -210,7 +211,7 @@ const rcLab = (() => {
     else return false
     return true
   }
-  const flow = () => powerJob.active() && ui().flow !== false
+  const flow = () => screens.current() === 'feed'
   // The layout uses native board coordinates. Draw both traces and pads on selection.
   const netPads = () =>
     board().chips.flatMap((chip) => chip[5].filter((p) => p[6] === ui().net).map((p) => chip[0] + '.' + p[0]))
@@ -221,7 +222,6 @@ const rcLab = (() => {
     const tree =
       group(
         '电路板',
-        (powerJob.active() ? item('flow', 'Workflow', '供电路径', flow(), '<em>有改动</em>') : '') +
         ['Main_Control', 'LED'].map((s, i) => item('board:' + i, 'Cpu', s, !flow() && u.board === i)).join(''),
       ) +
       group(
@@ -253,7 +253,7 @@ const rcLab = (() => {
       '<select aria-label="高亮网络" id="elNet"><option value="">全部网络</option>' +
       nets.map((t) => '<option ' + (u.net === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('') +
       '</select>'
-    if (flow()) return frame('硬件资源', tree, toolbar('Workflow', '供电路径') + '<div class="pwFlow">' + powerJob.circuit() + '</div>', '供电路径示意 · 电池方案')
+    if (flow()) return frame('硬件资源', tree, toolbar('Workflow', '供电路径') + '<div class="pwFlow">' + powerJob.circuit() + '</div>', '供电路径示意 · ' + (powerJob.active() ? '电池方案' : '外接供电'))
     return frame(
       '硬件资源',
       tree,
@@ -615,7 +615,7 @@ const rcLab = (() => {
     ;[u.face, u.custom] = kept
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
-  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
+  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k), touches: () => powerJob.touches() })
   const generator = createGenerator({ ui, show, ripple: v => screens.ripple(v), screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
@@ -1252,7 +1252,10 @@ const rcLab = (() => {
       '<div class="pvRoot" data-mode="system"><div class="vxContent">' + costs().page() + '</div></div></div>'
   }
   function show(key) {
-    const u = ui(), to = benchScreens[key]
+    const u = ui()
+    // A pending change is seen on the path it changes.
+    if (key === 'circuit' && u.power && screens.has('feed')) key = 'feed'
+    const to = benchScreens[key]
     if (!to) return
     const leaving = eng !== to.eng, look = benchPlace(key) !== screens.place() && switchLook()
     u.menu = u.places = false
@@ -1270,23 +1273,85 @@ const rcLab = (() => {
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
     screens.open([key])
     if (u.gen?.host === key && u.gen.spec) closeCadPanels(u)
-    else if (key === 'structure' && !u.power) { closeCadPanels(u); u.parts = true }
+    else if (key === 'structure' && (!u.power || u.built === key)) { closeCadPanels(u); u.parts = true }
     else if (to.host || key === 'home') u.parts = false
     eng = to.eng
     structureJob.stage(u)
     pause()
     if (leaving) redraw()
-    else if (eng === 3) repaintCad()
+    else if (eng === 3) { repaintCad(); assemble() }
     else repaint()
     syncChrome()
     if (look) morphSwitch(look)
     save()
   }
+  // The whole model and 结构 share one 3D view, so only the panels over it are put together.
+  function assemble() {
+    const box = $('.wbScreen')
+    if (!box || !built()) return
+    box.classList.add('wbFresh')
+    setTimeout(() => box.classList.remove('wbFresh'), 1500)
+  }
+  // ── A request makes the interfaces it needs, one after another ──
+  // 小栈 has decided who takes part. Each interface that does not exist yet is made in task
+  // order: the first at full length, the others with the same beats played faster. One that
+  // exists is left alone. The view then returns to where the request was made.
+  const growFirst = 2500, growNext = 2100, growBack = 900, growRate = 1.6
+  let growth = null
+  const wanted = f => f.tasks.map(t => Object.keys(benchScreens).find(k => benchScreens[k].room === t.key && !(benchScreens[k].host && k !== 'cost')))
+  // The functions of this request: the battery's supply path, and its share of the price list.
+  const lends = { circuit: ['circuit', 'feed'] }
+  function growAll(f) {
+    const all = wanted(f).flatMap(k => lends[k] || [k]).filter(k => !screens.has(k))
+    if (!all.length) return
+    screens.open(all)
+    ui().built = null
+  }
+  function grow(f) {
+    const missing = wanted(f).filter(k => k !== 'cost' && !screens.has(k)), from = screens.current(), project = pid
+    if (!missing.length) return growAll(f)
+    f.grow = growFirst + growNext * (missing.length - 1) + growBack + 1500
+    const here = () => growth === job && active() && pid === project
+    const job = growth = {
+      skip() {
+        if (growth !== job) return
+        growth = null
+        stopHandoff()
+        if (pid === project) growAll(f)
+        startWork(project, f)
+      },
+    }
+    const next = i => {
+      if (!here()) return job.skip()
+      const rate = i ? growRate : 1
+      if (i === missing.length) return stackSwap(() => {
+        show(from)
+        if (f.source !== 'main') { roleOverride = 0; syncChrome() }
+        growAll(f)
+        repaintFrame()
+      }, true, rate), setTimeout(() => { if (here()) { growth = null; startWork(project, f) } }, relayTiming.swap / rate)
+      const key = missing[i]
+      const open = () => {
+        if (!here()) return
+        screens.open(lends[key] || [key])
+        ui().quick = i > 0
+        show(key)
+      }
+      const split = () => here() ? splitOff(benchScreens[key].role, open, () => setTimeout(next, i ? 260 : 420, i + 1), rate) : job.skip()
+      if (!i) return split()
+      // 小栈 comes back to the front, because every colleague parts from its title bar.
+      stackSwap(() => { roleOverride = 0; syncChrome() }, true, 2)
+      setTimeout(split, relayTiming.swap / 2 + 40)
+    }
+    setTimeout(next, 30, 0)
+  }
   // Called for each step of a delegated change.
   function onPlan(f) {
     const u = ui()
     if (stage !== 'engine' || u.power?.f !== f) return
-    if (f.phase === 'dispatch' || f.phase === 'work') screens.open(['structure', 'circuit', 'firmware', 'cost'])
+    if (f.phase === 'dispatch') grow(f)
+    // Late or in the background: whatever is missing is added at once.
+    else if (f.phase === 'work') { if (growth) { growth = null; stopHandoff() } growAll(f) }
     if (f.phase === 'review' || f.phase === 'report') return
     if (eng === 3) repaintCad()
     else repaint()
@@ -1297,16 +1362,20 @@ const rcLab = (() => {
   })[eng === 6 ? '' : activeRoom] || (eng === 6 ? '想加内容、改数值，直接告诉我。' : '') || '想看什么，直接告诉我。'
   let disposeView = () => {}
   function renderLab() {
+    const f = ui().power?.f
+    // The work may have begun while another page or project was open.
+    if (f && ['work', 'collect', 'done'].includes(f.phase)) growAll(f)
     screens.tint()
     const page = [null, layout, ide, cad, software.page, costPage, faces.page][eng]()
     const html = toolPanel(ui())
-    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div>${ui().power && eng !== 3 ? powerJob.dock(ui()) : ''}</div>`
+    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}${eng === 5 ? changeBar() : ''}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div></div>`
   }
   // The panels of a new interface arrive one after another, once.
   function built() {
     const u = ui(), fresh = u.built && u.built === screens.place()
-    if (fresh) u.built = null
-    return fresh ? 'wbFresh' : ''
+    if (!fresh) return ''
+    u.built = null
+    return 'wbFresh' + (u.quick ? ' wbQuick' : '')
   }
   function addLog(text) {
     const u = ui()
@@ -1453,7 +1522,13 @@ const rcLab = (() => {
     if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
     if (boardWork.command(k, arg)) return true
-    if (k === 'screen') { show(arg); return true }
+    if (k === 'screen') {
+      // The other functions change the model themselves, so they wait for the pending change.
+      if (u.power && benchScreens[arg]?.host && !benchShared.includes(arg)) { notify('请先应用或放弃这次修改'); return true }
+      growth?.skip()
+      show(arg)
+      return true
+    }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
     if (k === 'idea') {
       u.menu = false
@@ -1588,11 +1663,8 @@ const rcLab = (() => {
       case 'wall':
         run(k)
         return true
-      case 'flow':
-        u.flow = true
-        break
       case 'board':
-        u.flow = false
+        if (flow()) u.screen = 'circuit'
         u.board = n
         u.chip = 'CN1'
         u.net = ''
@@ -1604,12 +1676,12 @@ const rcLab = (() => {
         u.layer[n] = !u.layer[n]
         break
       case 'probe':
-        u.flow = false
+        if (flow()) u.screen = 'circuit'
         closePanel()
         $('#elFind').value = ''
         u.zoom = 2
       case 'chip': {
-        if (flow()) { u.flow = false; u.zoom = 1; u.pan = [0, 0] }
+        if (flow()) { u.screen = 'circuit'; u.zoom = 1; u.pan = [0, 0] }
         u.net = ''
         u.chip = arg
         const b = board(),

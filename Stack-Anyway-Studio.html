@@ -13907,15 +13907,23 @@ body[data-theme='light'] .wbScreen { background: #fff }
 .wbScreen > .wbNav { flex: none; height: 58px; padding: 0 12px; border-bottom: 1px solid var(--line); z-index: 5 }
 .wbScreen > :is(.elRoot,.wbCost) { flex: 1; min-height: 0; height: auto }
 .wbScreen > .elRoot .elStatus { white-space: nowrap; overflow: hidden }
-.wbScreen .pwDock { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; z-index: 6; white-space: nowrap;
-  --paper: #fff; --rule: #dfe3e8; --high: #1d2431; --low: #636b79; --em: #1d5fb8; --warm: #e5f0ff; background: var(--paper); border: 1px solid var(--rule); border-radius: 15px; padding: 6px; box-shadow: 0 8px 26px #1118271c; font-size: 14px }
+/* The bar that compares and applies a change is a row of its own at the foot of the canvas,
+   in every interface, so it never lies over the content. */
+.wbScreen .pwDock { flex: none; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px; white-space: nowrap; font-size: 14px;
+  --paper: #fff; --rule: #dfe3e8; --high: #1d2431; --low: #636b79; --em: #1d5fb8; --warm: #e5f0ff; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px }
+.wbScreen .pwDock .pwActs { flex: 1; min-width: 0 } .wbScreen .pwDock .pwActs i { flex: 1; width: auto; height: auto; margin: 0; background: none }
+.wbMain > .pwDock { margin-top: var(--gutter) }
+.wbMain > .elRoot:has(> .pwDock) { grid-template-rows: minmax(0, 1fr) auto 29px } .elRoot > .pwDock { grid-column: 1 / -1 }
+.wbScreen .elCad .cadOverlay > .cadBottom:is(.pwDock, .cadReview) { inset: auto 0 0; transform: none; width: auto; max-width: none; min-height: 56px; padding: 8px 10px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; flex-wrap: nowrap }
+.cadReview > strong { padding-left: 8px } .cadReview > i:last-of-type { flex: 1; height: 0 }
+.elCad:has(.pwDock, .cadReview) :is(.elViewport, .elInk, .cadMeasure) { height: calc(100% - 56px) }
+.elCad:has(.pwDock, .cadReview) .cadPanel { max-height: calc(100% - 140px) }
 body[data-theme='dark'] .wbScreen .pwDock { --paper: #26272c; --rule: #3a3b42; --high: #f3f4f9; --low: #a7a8b2; --em: #8fbfff; --warm: #2b3f58 }
 .wbScreen .pwDock button { height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--high); font: inherit; cursor: pointer }
 .wbScreen .pwDock button.chosen { background: var(--warm); color: var(--em) }
 .wbScreen .pwDock .cadPrimary { background: #24262b; color: #fff; font-weight: 600 }
 body[data-theme='dark'] .wbScreen .pwDock .cadPrimary { background: #f0f1f4; color: #17181b }
 .wbScreen .pwDock button:disabled { opacity: .4 }
-.wbScreen:has(.pwDock) :is(.elCode,.wbCost,.pwFlow) { padding-bottom: 84px }
 .pwBrief { display: grid; padding: 0 14px 0 12px; line-height: 1.35 }
 .pwBrief b { font-size: 13px; color: var(--high) } .pwBrief small { font-size: 12px; color: var(--low) }
 .pwActs i { width: 1px; height: 20px; background: var(--rule); margin: 0 6px }
@@ -13954,7 +13962,6 @@ body[data-phase='engine'] #assistant [fill='#18955E'] { fill: color-mix(in srgb,
 @media (prefers-reduced-motion: reduce) { .wbTab.wbNew, .wbTab.wbBusy .wbMark { animation: none } }
 
 .wbTab.wbMail .wbMark { filter: none } .wbTab.wbMail::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-left: -1px }
-.wbScreen:has(.elScopeToggle) .pwDock { bottom: 82px }
 body[data-phase='engine'] .elRoot .wbNav .wbTab.chosen { color: var(--ink); background: color-mix(in srgb, var(--tab-hue) 34%, var(--phase-surface, #fff)) }
 body[data-phase='engine'] .wbCost .pvRoot[data-mode='system'] { --axRed: color-mix(in srgb, var(--accent) 72%, var(--accent-ink)); --axInk: var(--accent-ink) }
 body[data-phase='engine'] #prompts .vxChip { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--ink); font-size: 13px; cursor: pointer }
@@ -14195,6 +14202,7 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 .lightSquare b { position: absolute; width: var(--size); height: var(--size); left: calc(var(--size) / -2); top: calc(var(--size) / -2); border-radius: 30%; background: var(--tone); display: flex; align-items: center; justify-content: center; gap: 22% }
 .lightSquare i { position: absolute; right: 0; top: calc(var(--size) * -.36); height: calc(var(--size) * .72); border-radius: 99px; background: linear-gradient(90deg, transparent, var(--tone)) }
 .wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
+.wbPlaces .wbNews .glyph, .wbPlaces .wbNews svg { vertical-align: -2px; margin-right: 3px } .wbPlaces .wbWait { animation: wbPulse 1.3s ease-in-out infinite } @media (prefers-reduced-motion: reduce) { .wbPlaces .wbWait { animation: none } }
 
 /* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
    status bar sit in it and the switcher changes them together. */
@@ -14223,6 +14231,12 @@ body[data-theme][data-phase] #assistant .splitBody :is(.assistantHead, b) { colo
 </style><style>/* Generated interfaces. A new one is put together in front of the user, panel by panel. */
 .wbFresh .wbMain > .elRoot > *, .wbFresh .elMain > *, .wbFresh .wbMain > :not(.elRoot) { animation: gnIn .46s cubic-bezier(.2,.7,.2,1) both }
 .wbFresh .elMain > :nth-child(-n+3) { animation-delay: .14s } .wbFresh .elMain > :nth-child(n+4) { animation-delay: .3s } .wbFresh .elStatus { animation-delay: .4s }
+/* Over the 3D view only the panels arrive; the model stays where it is. */
+.wbFresh .cadWorkspace > .elMain, .wbFresh .cadWorkspace > .elMain > .elCad { animation: none }
+.wbFresh .cadOverlay > * { animation: gnIn .46s .14s cubic-bezier(.2,.7,.2,1) both } .wbFresh .cadOverlay > .elPanel { animation: bwSide .55s .35s cubic-bezier(.2,.7,.2,1) both }
+/* The second and later interfaces of one request are put together faster. */
+.wbQuick .wbMain > .elRoot > aside, .wbQuick .elMain > * { animation-duration: .4s !important; animation-delay: .1s !important }
+.wbQuick .elMain > :nth-child(2) { animation-delay: .24s !important } .wbQuick .elMain > :nth-child(n+3), .wbQuick .elStatus { animation-delay: .38s !important }
 @media (prefers-reduced-motion: reduce) { .wbFresh .wbMain * { animation: none } }
 
 .ifCanvas { flex: 1; min-height: 0; overflow: auto; display: grid; align-items: center; padding: 26px }
@@ -17913,11 +17927,13 @@ const relayTiming = {
 function nextStep(f) {
   if (f.phase === 'reply') return relayTiming.report
   const skip = f.source === 'main' ? relayTiming.review - relayTiming.report : 0
+  // Interfaces that a request still needs are made before the work in them starts.
+  const grown = f.grow || 0
   if (f.phase === 'report') return relayTiming.review
   if (f.phase === 'review') return relayTiming.dispatch - skip
-  if (f.phase === 'dispatch') return relayTiming.work - skip
-  if (f.phase === 'work') return relayTiming.returned(f.count) - skip
-  if (f.phase === 'collect') return relayTiming.done(f.tasks.length) - skip
+  if (f.phase === 'dispatch') return relayTiming.work - skip + grown
+  if (f.phase === 'work') return relayTiming.returned(f.count) - skip + grown
+  if (f.phase === 'collect') return relayTiming.done(f.tasks.length) - skip + grown
   return Infinity
 }
 function schedulePlan(project, f) {
@@ -17942,6 +17958,15 @@ function schedulePlan(project, f) {
     schedulePlan(project, f)
   }
   planTimers.set(tag, setTimeout(tick, Math.max(0, f.start + nextStep(f) - Date.now())))
+}
+// The interfaces are ready, so the work starts now instead of at the latest time allowed.
+function startWork(project, f, wait = 260) {
+  const tag = project + ':' + f.id
+  if (f.phase !== 'dispatch') return
+  f.grow += Math.min(0, Date.now() + wait - f.start - nextStep(f))
+  clearTimeout(planTimers.get(tag))
+  planTimers.delete(tag)
+  schedulePlan(project, f)
 }
 function resumePlans() {
   for (const [project, p] of Object.entries(library)) {
@@ -17993,7 +18018,8 @@ function publishPlan(project, p, f) {
           : teamStatus(f)),
       f.phase === 'done',
     )
-  if (['work', 'collect', 'done'].includes(f.phase)) {
+  // In the workbench the task card is there when its panel first opens.
+  if (['work', 'collect', 'done'].includes(f.phase) || f.bench && f.phase === 'dispatch') {
     f.tasks.forEach((t, i) =>
       emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : f.bench ? '正在处理' : '正在复核', i < f.count),
     )
@@ -18080,7 +18106,7 @@ function relayLabel(f) {
     reply: '正在接收',
     report: roomTitle(f.source) + '正在汇报',
     review: '正在判断影响范围',
-    dispatch: '发送至' + targetNames(f),
+    dispatch: f.grow ? '正在生成要用的界面' : '发送至' + targetNames(f),
     work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + ' / ' + f.tasks.length,
     collect: '小栈正在汇总',
     done: '已汇总 ' + f.tasks.length + ' 项反馈',
@@ -18169,12 +18195,13 @@ function afterBeat(run, delay, fn) {
   run.timers.push(
     setTimeout(() => {
       if (run === handoff && chatVisible() && !document.hidden) fn()
-    }, delay),
+    }, delay / (run.rate || 1)),
   )
 }
 function movePart(run, node, frames, duration, delay = 0, easing = 'cubic-bezier(.22,.78,.26,1)', fill = 'backwards') {
   if (!node || reducedMotion.matches) return
-  const a = node.animate(frames, { duration, delay, easing, fill })
+  const rate = run.rate || 1
+  const a = node.animate(frames, { duration: duration / rate, delay: delay / rate, easing, fill })
   run.animations.push(a)
 }
 function centerOf(el) {
@@ -18221,7 +18248,7 @@ function takeSheet(front) {
 
 const exchangeSheets = (target,automatic) => stackSwap(() => { roleOverride=target; syncChrome() }, automatic)
 // Any change that puts another conversation in front.
-function stackSwap(change,automatic) {
+function stackSwap(change,automatic,rate=1) {
   finishExchange()
   const shell=$('#assistant'), front=$('#chatCard'), back=$('#agentBack')
   const animate=!reducedMotion.matches && chatVisible()
@@ -18233,7 +18260,7 @@ function stackSwap(change,automatic) {
     if (automatic) scrollLatest()
   } finally { switchingSheets=false }
   if(!old) return
-  const run=sheetMotion={outgoing:old,animations:[]}
+  const run=sheetMotion={outgoing:old,animations:[],rate}
   if (back.hidden) return finishExchange()
   const step=front.offsetTop-back.offsetTop, rise=old.offsetTop-back.offsetTop
   const room=shell.getBoundingClientRect().left
@@ -18272,7 +18299,7 @@ function stackSwap(change,automatic) {
     {transform:'none',filter:'none'}
   ],duration,0,soft)
   movePart(run,thread,[{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],duration*.34,duration*.53)
-  run.timer=setTimeout(finishExchange,duration)
+  run.timer=setTimeout(finishExchange,duration/rate)
 }
 const bodyIsLight = () => document.body.dataset.theme === 'light'
 
@@ -32862,8 +32889,8 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     m.planId = m.at + '-' + source
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
-      summary: '四项都改好了。点上方那一排可以逐个查看，满意再应用。' }
-    Object.assign(u, { file: 'Config.h', line: 5, end: 5, flow: true })
+      summary: '四项都改好了。点左上角切换界面，可以逐个查看，成本在整机的「选型」里。满意再应用。' }
+    Object.assign(u, { file: 'Config.h', line: 5, end: 5 })
     const fix = plan === 'clip' && old ? { q, what: '电池从头部移到背夹' + (why === 'wire' ? '，电池线不再穿过转轴' : why === 'weight' ? '，转动的部分不再变重' : '') + '。结构、电路、固件和用料一起重算。' } : null
     u.power = track({ m, f, plan, rule, fix, compare: innerWidth > 1250, before: false, draft: (old?.draft || 0) + 1,
       quotes: { ...old?.quotes }, camera: old?.camera, last: old?.plan })
@@ -33079,11 +33106,18 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     return out
   }
   const active = () => !!(job() || S.power)
+  // Which interfaces the pending change reaches, for the switcher's list.
+  function touches() {
+    const j = job()
+    if (!j) return {}
+    const text = brief(j.peek || j.plan)
+    return Object.fromEntries(order.map(k => [k === 'cost' ? 'home' : k, { busy: !ready(k), note: text[part[k]] }]))
+  }
   powerExtra = () => {
     const plan = shown('cost'), quotes = (job() || S.power)?.quotes
     return plan ? { name: '电池与充放电', mAh: powerPlans[plan].mAh, count: parts(plan).length, total: extra(plan, quotes), open: unpriced(plan, quotes) } : null
   }
-  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch,
+  return { ask, overlay, dock, bind, command, prompts, wants, busy: () => busy(job()), ready, active, patch, touches,
     circuit: () => circuit(shown('circuit')), cost: () => cost(shown('cost')) }
 }
 // The delivery page and verification dialog read the same record.
@@ -34012,10 +34046,11 @@ function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 5
 // thinnest, snaps apart and springs back. Neighbouring steps overlap; none share a length.
 const splitLead = 110, splitAt = 920, splitHold = 640, splitOpen = 400, splitRoll = 420, splitGap = 14, splitFaceGrow = 1.35
 // With reduced motion nothing travels: the two bars are shown side by side, then the panel opens.
-function splitStill(role, change, done) {
+function splitStill(role, change, done, rate) {
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff, front = $('#chatCard')
   if (!run) { change(); return done() }
+  run.rate = rate
   const art = document.createElement('span')
   art.className = 'splitStill'
   art.setAttribute('aria-hidden', 'true')
@@ -34028,14 +34063,16 @@ function splitStill(role, change, done) {
   run.onStop = () => { if (!opened) { opened = true; change(); done() } }
   afterBeat(run, 1800, stopHandoff)
 }
-function splitOff(role, change, done = () => {}) {
+// `rate` plays the same beats faster, for the second and later interfaces of one request.
+function splitOff(role, change, done = () => {}, rate = 1) {
   if (document.hidden || !chatVisible() || activeRoom !== 'main') { change(); return done() }
-  if (calm()) return splitStill(role, change, done)
+  if (calm()) return splitStill(role, change, done, rate)
   const shell = $('#assistant'), front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), lids = head.querySelector('.headerMark .eyelids')
   if (!lids) return handOver(role, change, done)
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff
   if (!run) { change(); return done() }
+  run.rate = rate
   const base = head.getBoundingClientRect(), pair = lids.getBoundingClientRect()
   const bar = { x: front.offsetLeft, y: front.offsetTop, w: head.offsetWidth, h: head.offsetHeight }
   const face = { x: pair.left + pair.width / 2 - base.left, y: pair.top + pair.height / 2 - base.top - bar.h / 2, size: pair.width / 46 }
@@ -34065,7 +34102,7 @@ function splitOff(role, change, done = () => {}) {
   let began
   const draw = now => {
     if (handoff !== run || opened) return
-    const t = Math.min(splitAt, Math.max(0, now - began)), part = splitKeys(t, [190, 0], [470, 1.05, 'inOut'], [600, 1, 'inOut']), out = splitOut(t)
+    const t = Math.min(splitAt, Math.max(0, (now - began) * rate)), part = splitKeys(t, [190, 0], [470, 1.05, 'inOut'], [600, 1, 'inOut']), out = splitOut(t)
     const grow = 1 + (splitFaceGrow - 1) * splitKeys(t, [40, 0], [200, 1, 'back']), ink = mix(dark ? '#fff' : '#1c1c24', '#1c1c24', splitKeys(t, [0, 0], [110, 1]))
     const blink = splitKeys(t, [110, 1], [170, .1], [200, .1], [290, 1, 'back'], [600, 1], [650, .72], [690, .72], [780, 1, 'back'])
     art.innerHTML = `<g transform="translate(${bar.x} ${bar.y + bar.h / 2})"><path d="${splitShape(t, bar.w, bar.h / 2)}" style="fill:${mix(sheet, body, splitKeys(t, [0, 0], [170, 1]))}"/>
@@ -35234,10 +35271,13 @@ const benchScreens = {
   stress: { name: '应力', icon: 'Activity', eng: 3, role: 4, room: 'structure', host: 'structure' },
   clash: { name: '干涉', icon: 'Layers', eng: 3, role: 4, room: 'structure', host: 'structure' },
   walls: { name: '壁厚', icon: 'Box', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  feed: { name: '供电路径', icon: 'Workflow', eng: 1, role: 2, room: 'hardware', host: 'circuit' },
   mood: { name: '表情', icon: 'Grid2X2', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
   timing: { name: '提醒时机', icon: 'Timer', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
   popup: { name: '窗口样式', icon: 'Monitor', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
 }
+// Functions that show a pending change, so they stay open to it.
+const benchShared = ['cost', 'feed']
 const benchPlace = k => benchScreens[k]?.host || k
 // The three pages are white. A colour is bound when an interface is made. Interfaces use the exact colours of the logo and no others. Its
 // yellow belongs to version history. Its red reads as an error, so it is given out last, and
@@ -35251,6 +35291,7 @@ const benchInk = hue => hue === '#055aff' ? 'light' : 'dark'
 const benchAsked = (q, here) => {
   if (/不用|不要|别打开|先不|关掉|关闭/.test(q)) return ''
   if (/跑一遍|跑一次|试运行|仿真|验证|实测/.test(q)) return 'check'
+  if (/(打开|进入|切到|切换到|调出|看).{0,6}供电路径|^供电路径[。！!]?$/.test(q)) return 'feed'
   const tool = structureAsked(q)
   if (tool) return tool
   const soft = softAsked(q, here)
@@ -35269,6 +35310,7 @@ const benchReplies = {
   check: '我按固件的步进规则跑一遍，电流超过上限就停下。跑不出来的项目列在下面，拿到实物后把结果记进来。',
   structure: '结构工程师来负责，在现在这版外壳上改。可以在装配树里选零件，也可以圈出要改的地方。',
   circuit: '硬件工程师来负责。两块板都已经画好，想看是怎么画出来的，就说“从头画一遍电路板”。',
+  feed: '供电路径画好了，从输入到舵机，电怎么走都在这张图上。',
   firmware: '固件工程师来负责。选中代码行就可以提问。',
   produce: '交付专家来负责。步骤是按现有零件排的草稿，还没有真正装过一台。',
   energy: '硬件工程师来负责。拖动左边的数值，能看到续航怎么变。',
@@ -35299,7 +35341,7 @@ const benchIdeas = [
   { at: 'desktop', title: '换窗口样式', about: '位置、样子和停留时间', q: '换个提醒窗口的样式', screen: 'popup' },
 ]
 
-function createScreens({ ui, cmd, generated, busy }) {
+function createScreens({ ui, cmd, generated, busy, touches }) {
   const desks = new Map()
   // Colours and open screens belong to the project, outside its undo history.
   function desk() {
@@ -35322,6 +35364,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   // What is saved with the project. Composed interfaces keep their description.
   const pack = () => { const d = desk(); return { ...d, made: d.made.map(k => benchRecipes[k] ? k : { key: k, spec: benchScreens[k] }) } }
   const places = () => ['home', ...desk().made]
+  const has = k => places().includes(k) || desk().open.includes(k)
   // Colours are drawn at random from the logo and never shared.
   function bind(key) {
     const d = desks.get(pid)
@@ -35385,18 +35428,30 @@ function createScreens({ ui, cmd, generated, busy }) {
     const working = u.work?.on || u.power && places().some(busy)
     const tab = (command, label, icon, on, cls = '', extra = '') => `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" ${on ? 'aria-current="true"' : ''} ${extra}>${I(icon, 16)}<span>${esc(label)}</span></button>`
     const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
-    let tools
-    // During a delegated change the row lists what it touches, in every place.
-    if (u.power) tools = ['structure', 'circuit', 'firmware', 'cost'].map(k => tab('screen:' + k, k === 'cost' ? '成本' : benchScreens[k].name, busy(k) ? 'Activity' : 'Check', now === k || k === 'structure' && now === 'home', busy(k) ? 'wbBusy' : '', `data-room="${benchScreens[k].room}"`)).join('')
-    else tools = d.open.filter(k => benchPlace(k) === here).map(k => tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, now === k && !gen, u.arriving?.has(k) ? 'wbNew' : '') + (now === k ? shut('shut:' + k, benchScreens[k].name) : '')).join('')
+    // The row holds the functions generated for this interface and nothing else, also while a
+    // change is pending. What the change touches is marked in the switcher's list.
+    const isOn = k => now === k && !gen && !(u.power && benchScreens[k].host && !benchShared.includes(k))
+    const tools = d.open.filter(k => benchPlace(k) === here).map(k => {
+      const wait = u.power && k === 'cost' && busy(k)
+      return tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, isOn(k), (u.arriving?.has(k) ? 'wbNew ' : '') + (wait ? 'wbBusy' : ''), `data-room="${benchScreens[k].room}"`) + (isOn(k) && !u.power ? shut('shut:' + k, benchScreens[k].name) : '')
+    }).join('')
       + generated().filter(g => benchPlace(g.host) === here).map(g => tab('gnkit:' + g.id, g.spec.title, 'SlidersHorizontal', g.id === gen) + (g.id === gen ? shut('gnclose', g.spec.title) : '')).join('')
+    const touched = u.power && !u.power.before ? touches() : {}
+    // 整机 takes part through the price list, so it is marked once that function exists.
+    if (!d.open.includes('cost')) delete touched.home
+    const share = now === 'cost' ? 'home' : here
+    if (touched[share] && !touched[share].busy && (here !== 'home' || now === 'cost')) (u.power.seen ||= new Set()).add(share)
+    // The selection page belongs to the whole product, so its share of a change is marked there.
+    const about = k => touched[k] && !touched[k].busy ? (k === 'home' ? '选型 · ' : '') + touched[k].note : benchScreens[k].about
+    const badge = k => touched[k] ? touched[k].busy ? '<em class="wbNews wbWait">修改中</em>' : `<em class="wbNews">${I('Check', 13)}有改动</em>`
+      : u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''
     u.arriving = null
     const next = u.menu ? ideas() : []
     return `<div class="wbNav" role="navigation" aria-label="工作台界面" style="${tone(here)}"><div class="wbWhere">
-        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power ? '<i class="wbDot"></i>' : ''}</button>
-        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(benchScreens[k].about)}</small>${u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''}</button>${k === 'home' ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
-          <p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div></div>` : ''}</div>
-      <i class="wbCut"></i><div class="wbTabs">${tools}</div>
+        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power || Object.keys(touched).some(k => k !== here && !touched[k].busy && !u.power.seen?.has(k)) ? '<i class="wbDot"></i>' : ''}</button>
+        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(about(k))}</small>${badge(k)}</button>${k === 'home' || u.power ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
+          ${u.power ? '' : `<p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div>`}</div>` : ''}</div>
+      ${tools || !u.power ? '<i class="wbCut"></i>' : ''}<div class="wbTabs">${tools}</div>
       ${u.power ? '' : `<div class="wbAdd"><button type="button" class="wbMenu" data-c="lab-menu" aria-haspopup="true" aria-expanded="${!!u.menu}" aria-label="添加功能" title="添加功能">${I('Plus', 17)}${tools ? '' : '<span>添加功能</span>'}</button>
       ${u.menu ? `<div class="wbList" role="group" aria-label="${at.name}里可以做">${next.map(i => `<button type="button" data-c="lab-idea:${benchIdeas.indexOf(i)}"><b>${i.title}</b><small>${i.about}</small></button>`).join('')}
         <p>${next.length ? '想要别的，直接在对话里说。' : '这里能做的都加上了。想要别的，直接在对话里说。'}</p></div>` : ''}</div>`}</div>`
@@ -35422,7 +35477,7 @@ function createScreens({ ui, cmd, generated, busy }) {
     document.body.dataset.ink = benchInk(tone)
     markBench({ key: place(), name: benchScreens[place()].name, icon: benchScreens[place()].icon, tone })
   }
-  return { desk, pack, places, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
+  return { desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
 }
 </script><script>// RoboCam engineering review. Transient selection and viewport state are local to each project.
 const rcLab = (() => {
@@ -35555,6 +35610,7 @@ const rcLab = (() => {
     '</div>'
   // Each interface's description names the panels under its canvas.
   const bottoms = () => (benchScreens[screens.place()].bottom || []).map(k => ({ scope: monitor, output: consolePane, checks: faces.checks, debug: software.debug })[k]()).join('')
+  const changeBar = () => ui().power ? powerJob.dock(ui()) : ''
   const frame = (head, tree, center, footer) =>
     '<section class="elRoot ' +
     (ui().tree ? '' : 'narrow') +
@@ -35564,7 +35620,7 @@ const rcLab = (() => {
     tree +
     '</div></aside><div class="elMain">' +
     center + bottoms() +
-    '</div><div class="elStatus">' +
+    '</div>' + changeBar() + '<div class="elStatus">' +
     I('GitBranch', 14) +
     ' RoboCam <b>/</b> ' +
     footer +
@@ -35636,7 +35692,7 @@ const rcLab = (() => {
     else return false
     return true
   }
-  const flow = () => powerJob.active() && ui().flow !== false
+  const flow = () => screens.current() === 'feed'
   // The layout uses native board coordinates. Draw both traces and pads on selection.
   const netPads = () =>
     board().chips.flatMap((chip) => chip[5].filter((p) => p[6] === ui().net).map((p) => chip[0] + '.' + p[0]))
@@ -35647,7 +35703,6 @@ const rcLab = (() => {
     const tree =
       group(
         '电路板',
-        (powerJob.active() ? item('flow', 'Workflow', '供电路径', flow(), '<em>有改动</em>') : '') +
         ['Main_Control', 'LED'].map((s, i) => item('board:' + i, 'Cpu', s, !flow() && u.board === i)).join(''),
       ) +
       group(
@@ -35679,7 +35734,7 @@ const rcLab = (() => {
       '<select aria-label="高亮网络" id="elNet"><option value="">全部网络</option>' +
       nets.map((t) => '<option ' + (u.net === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('') +
       '</select>'
-    if (flow()) return frame('硬件资源', tree, toolbar('Workflow', '供电路径') + '<div class="pwFlow">' + powerJob.circuit() + '</div>', '供电路径示意 · 电池方案')
+    if (flow()) return frame('硬件资源', tree, toolbar('Workflow', '供电路径') + '<div class="pwFlow">' + powerJob.circuit() + '</div>', '供电路径示意 · ' + (powerJob.active() ? '电池方案' : '外接供电'))
     return frame(
       '硬件资源',
       tree,
@@ -36041,7 +36096,7 @@ const rcLab = (() => {
     ;[u.face, u.custom] = kept
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
-  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
+  const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k), touches: () => powerJob.touches() })
   const generator = createGenerator({ ui, show, ripple: v => screens.ripple(v), screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
@@ -36678,7 +36733,10 @@ const rcLab = (() => {
       '<div class="pvRoot" data-mode="system"><div class="vxContent">' + costs().page() + '</div></div></div>'
   }
   function show(key) {
-    const u = ui(), to = benchScreens[key]
+    const u = ui()
+    // A pending change is seen on the path it changes.
+    if (key === 'circuit' && u.power && screens.has('feed')) key = 'feed'
+    const to = benchScreens[key]
     if (!to) return
     const leaving = eng !== to.eng, look = benchPlace(key) !== screens.place() && switchLook()
     u.menu = u.places = false
@@ -36696,23 +36754,85 @@ const rcLab = (() => {
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
     screens.open([key])
     if (u.gen?.host === key && u.gen.spec) closeCadPanels(u)
-    else if (key === 'structure' && !u.power) { closeCadPanels(u); u.parts = true }
+    else if (key === 'structure' && (!u.power || u.built === key)) { closeCadPanels(u); u.parts = true }
     else if (to.host || key === 'home') u.parts = false
     eng = to.eng
     structureJob.stage(u)
     pause()
     if (leaving) redraw()
-    else if (eng === 3) repaintCad()
+    else if (eng === 3) { repaintCad(); assemble() }
     else repaint()
     syncChrome()
     if (look) morphSwitch(look)
     save()
   }
+  // The whole model and 结构 share one 3D view, so only the panels over it are put together.
+  function assemble() {
+    const box = $('.wbScreen')
+    if (!box || !built()) return
+    box.classList.add('wbFresh')
+    setTimeout(() => box.classList.remove('wbFresh'), 1500)
+  }
+  // ── A request makes the interfaces it needs, one after another ──
+  // 小栈 has decided who takes part. Each interface that does not exist yet is made in task
+  // order: the first at full length, the others with the same beats played faster. One that
+  // exists is left alone. The view then returns to where the request was made.
+  const growFirst = 2500, growNext = 2100, growBack = 900, growRate = 1.6
+  let growth = null
+  const wanted = f => f.tasks.map(t => Object.keys(benchScreens).find(k => benchScreens[k].room === t.key && !(benchScreens[k].host && k !== 'cost')))
+  // The functions of this request: the battery's supply path, and its share of the price list.
+  const lends = { circuit: ['circuit', 'feed'] }
+  function growAll(f) {
+    const all = wanted(f).flatMap(k => lends[k] || [k]).filter(k => !screens.has(k))
+    if (!all.length) return
+    screens.open(all)
+    ui().built = null
+  }
+  function grow(f) {
+    const missing = wanted(f).filter(k => k !== 'cost' && !screens.has(k)), from = screens.current(), project = pid
+    if (!missing.length) return growAll(f)
+    f.grow = growFirst + growNext * (missing.length - 1) + growBack + 1500
+    const here = () => growth === job && active() && pid === project
+    const job = growth = {
+      skip() {
+        if (growth !== job) return
+        growth = null
+        stopHandoff()
+        if (pid === project) growAll(f)
+        startWork(project, f)
+      },
+    }
+    const next = i => {
+      if (!here()) return job.skip()
+      const rate = i ? growRate : 1
+      if (i === missing.length) return stackSwap(() => {
+        show(from)
+        if (f.source !== 'main') { roleOverride = 0; syncChrome() }
+        growAll(f)
+        repaintFrame()
+      }, true, rate), setTimeout(() => { if (here()) { growth = null; startWork(project, f) } }, relayTiming.swap / rate)
+      const key = missing[i]
+      const open = () => {
+        if (!here()) return
+        screens.open(lends[key] || [key])
+        ui().quick = i > 0
+        show(key)
+      }
+      const split = () => here() ? splitOff(benchScreens[key].role, open, () => setTimeout(next, i ? 260 : 420, i + 1), rate) : job.skip()
+      if (!i) return split()
+      // 小栈 comes back to the front, because every colleague parts from its title bar.
+      stackSwap(() => { roleOverride = 0; syncChrome() }, true, 2)
+      setTimeout(split, relayTiming.swap / 2 + 40)
+    }
+    setTimeout(next, 30, 0)
+  }
   // Called for each step of a delegated change.
   function onPlan(f) {
     const u = ui()
     if (stage !== 'engine' || u.power?.f !== f) return
-    if (f.phase === 'dispatch' || f.phase === 'work') screens.open(['structure', 'circuit', 'firmware', 'cost'])
+    if (f.phase === 'dispatch') grow(f)
+    // Late or in the background: whatever is missing is added at once.
+    else if (f.phase === 'work') { if (growth) { growth = null; stopHandoff() } growAll(f) }
     if (f.phase === 'review' || f.phase === 'report') return
     if (eng === 3) repaintCad()
     else repaint()
@@ -36723,16 +36843,20 @@ const rcLab = (() => {
   })[eng === 6 ? '' : activeRoom] || (eng === 6 ? '想加内容、改数值，直接告诉我。' : '') || '想看什么，直接告诉我。'
   let disposeView = () => {}
   function renderLab() {
+    const f = ui().power?.f
+    // The work may have begun while another page or project was open.
+    if (f && ['work', 'collect', 'done'].includes(f.phase)) growAll(f)
     screens.tint()
     const page = [null, layout, ide, cad, software.page, costPage, faces.page][eng]()
     const html = toolPanel(ui())
-    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div>${ui().power && eng !== 3 ? powerJob.dock(ui()) : ''}</div>`
+    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}${eng === 5 ? changeBar() : ''}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div></div>`
   }
   // The panels of a new interface arrive one after another, once.
   function built() {
     const u = ui(), fresh = u.built && u.built === screens.place()
-    if (fresh) u.built = null
-    return fresh ? 'wbFresh' : ''
+    if (!fresh) return ''
+    u.built = null
+    return 'wbFresh' + (u.quick ? ' wbQuick' : '')
   }
   function addLog(text) {
     const u = ui()
@@ -36879,7 +37003,13 @@ const rcLab = (() => {
     if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
     if (boardWork.command(k, arg)) return true
-    if (k === 'screen') { show(arg); return true }
+    if (k === 'screen') {
+      // The other functions change the model themselves, so they wait for the pending change.
+      if (u.power && benchScreens[arg]?.host && !benchShared.includes(arg)) { notify('请先应用或放弃这次修改'); return true }
+      growth?.skip()
+      show(arg)
+      return true
+    }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
     if (k === 'idea') {
       u.menu = false
@@ -37014,11 +37144,8 @@ const rcLab = (() => {
       case 'wall':
         run(k)
         return true
-      case 'flow':
-        u.flow = true
-        break
       case 'board':
-        u.flow = false
+        if (flow()) u.screen = 'circuit'
         u.board = n
         u.chip = 'CN1'
         u.net = ''
@@ -37030,12 +37157,12 @@ const rcLab = (() => {
         u.layer[n] = !u.layer[n]
         break
       case 'probe':
-        u.flow = false
+        if (flow()) u.screen = 'circuit'
         closePanel()
         $('#elFind').value = ''
         u.zoom = 2
       case 'chip': {
-        if (flow()) { u.flow = false; u.zoom = 1; u.pan = [0, 0] }
+        if (flow()) { u.screen = 'circuit'; u.zoom = 1; u.pan = [0, 0] }
         u.net = ''
         u.chip = arg
         const b = board(),

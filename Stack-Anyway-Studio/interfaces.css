@@ -1,6 +1,12 @@
 /* Generated interfaces. A new one is put together in front of the user, panel by panel. */
 .wbFresh .wbMain > .elRoot > *, .wbFresh .elMain > *, .wbFresh .wbMain > :not(.elRoot) { animation: gnIn .46s cubic-bezier(.2,.7,.2,1) both }
 .wbFresh .elMain > :nth-child(-n+3) { animation-delay: .14s } .wbFresh .elMain > :nth-child(n+4) { animation-delay: .3s } .wbFresh .elStatus { animation-delay: .4s }
+/* Over the 3D view only the panels arrive; the model stays where it is. */
+.wbFresh .cadWorkspace > .elMain, .wbFresh .cadWorkspace > .elMain > .elCad { animation: none }
+.wbFresh .cadOverlay > * { animation: gnIn .46s .14s cubic-bezier(.2,.7,.2,1) both } .wbFresh .cadOverlay > .elPanel { animation: bwSide .55s .35s cubic-bezier(.2,.7,.2,1) both }
+/* The second and later interfaces of one request are put together faster. */
+.wbQuick .wbMain > .elRoot > aside, .wbQuick .elMain > * { animation-duration: .4s !important; animation-delay: .1s !important }
+.wbQuick .elMain > :nth-child(2) { animation-delay: .24s !important } .wbQuick .elMain > :nth-child(n+3), .wbQuick .elStatus { animation-delay: .38s !important }
 @media (prefers-reduced-motion: reduce) { .wbFresh .wbMain * { animation: none } }
 
 .ifCanvas { flex: 1; min-height: 0; overflow: auto; display: grid; align-items: center; padding: 26px }
