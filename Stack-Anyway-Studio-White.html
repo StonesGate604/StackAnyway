@@ -14072,7 +14072,7 @@ header #phases button:focus-visible .phaseMark, header #phases button.here:focus
 /* The workbench tab wears the open interface's colour. In front it is solid and meets the
    accent bar; behind it, a wash of the colour with a solid icon, quieter than the open tab. */
 header #phases .synced { --mark: #15171c } header #phases .synced[data-ink='light'] { --mark: #fff }
-header #phases button.synced.here::before { background: var(--sync); border-color: transparent; transition: inset .22s cubic-bezier(.22,.8,.24,1), background .3s }
+header #phases button.synced.here::before { background: var(--sync); border-color: transparent }
 header #phases .synced.here .phaseMark { color: var(--mark); fill: var(--mark) }
 header #phases button.synced:not(.here)::before, header #phases button.synced:not(.here):not(:hover, :focus-visible)::before { background: linear-gradient(color-mix(in srgb, var(--sync) 34%, #eef0f3) 45%, color-mix(in srgb, var(--sync) 34%, #dadde3)) }
 header #phases button.synced:not(.here) .phaseMark, header #phases button.synced:not(.here):not(:hover, :focus-visible) .phaseMark { opacity: 1; color: var(--mark) }
@@ -14185,9 +14185,19 @@ body[data-theme='dark'][data-phase='engine'] .wbNav > :not(.wbList) img, body[da
 .benchFlight { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden }
 .lightSquare { position: absolute; width: 0; height: 0 }
 .lightSquare b { position: absolute; width: var(--size); height: var(--size); left: calc(var(--size) / -2); top: calc(var(--size) / -2); border-radius: 30%; background: var(--tone); display: flex; align-items: center; justify-content: center; gap: 22% }
-.lightSquare u { width: 13%; height: 36%; border-radius: 9px; background: #15171c }
 .lightSquare i { position: absolute; right: 0; top: calc(var(--size) * -.36); height: calc(var(--size) * .72); border-radius: 99px; background: linear-gradient(90deg, transparent, var(--tone)) }
 .wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
+
+/* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
+   status bar sit in it and the switcher changes them together. */
+.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 } body[data-theme='dark'] .wbBody { background: #d6d6d5; border-color: #00000024 }
+
+/* 小栈 splits off a colleague. */
+#assistant .splitArt { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6 }
+#assistant .departingSheet .assistantHead > * { white-space: nowrap !important; flex-shrink: 0 !important; width: auto !important }
+#assistant .splitBody { position: absolute; z-index: 6; pointer-events: none; box-shadow: 0 5px 16px #1b223333 }
+#assistant .splitBody svg { position: absolute; width: 50px; height: 50px; overflow: visible }
+#assistant .splitBody i { position: absolute; inset: 0; margin: auto; width: 47%; height: 26%; background: linear-gradient(#1c1c24, #1c1c24) 0 0/24% 100% no-repeat, linear-gradient(#1c1c24, #1c1c24) 100% 0/24% 100% no-repeat }
 </style><style>/* Generated interfaces. A new one is put together in front of the user, panel by panel. */
 .wbFresh .wbMain > .elRoot > *, .wbFresh .elMain > *, .wbFresh .wbMain > :not(.elRoot) { animation: gnIn .46s cubic-bezier(.2,.7,.2,1) both }
 .wbFresh .elMain > :nth-child(-n+3) { animation-delay: .14s } .wbFresh .elMain > :nth-child(n+4) { animation-delay: .3s } .wbFresh .elStatus { animation-delay: .4s }
@@ -17280,6 +17290,7 @@ function thinkLabel(m){
   })[m?.guideTurn]|| (m?.area?'正在查看圈选的模型区域':'')
 }
 function pace(m,project,key){
+  if(m.quick)return 900
   if(m.planId||m.applied||!(stage==='canvas'||stage==='design'&&isRobo()))return m.planId?relayTiming.report:2040
   const wait=thinkLabel(m)?(m.guideTurn===7||m.guideTurn===8?3880:2870):Math.min(2540,1230+m.q.length*29)
   if(reducedMotion.matches)return wait
@@ -17468,6 +17479,7 @@ function postTurn(m) {
   m.name = roles[r]
   m.speaker = r
   if (rcLab.carried()) m.brief = rcLab.carried()
+  if (rcLab.passed() !== null) m.from = rcLab.passed()
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
   const jobStage = prd.active() ? 'canvas' : r && stage !== 'engine' ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
@@ -17982,6 +17994,7 @@ function stopHandoff() {
   const run = handoff
   if (!run) return
   handoff = null
+  const ending = run.onStop
   run.timers.forEach(clearTimeout)
   run.animations.forEach((a) => a.cancel())
   run.layer?.remove()
@@ -17989,9 +18002,11 @@ function stopHandoff() {
   for (const el of document.querySelectorAll('.replayWorking')) el.classList.remove('replayWorking')
   $('#assistant').classList.remove('sortingSheets')
   if (run.replay && run.card?.isConnected) run.card.innerHTML = run.saved
+  ending?.()
 }
-function startHandoff(f, card = null) {
-  stopHandoff()
+function startHandoff(f, card = null, swapping = false) {
+  // A letter may be queued while the panels are still changing places.
+  if (!swapping) stopHandoff()
   if (!chatVisible() || document.hidden) return
   handoff = {
     f,
@@ -18058,21 +18073,23 @@ function takeSheet(front) {
   return copy
 }
 
-function exchangeSheets(target,automatic) {
+const exchangeSheets = (target,automatic) => stackSwap(() => { roleOverride=target; syncChrome() }, automatic)
+// Any change that puts another conversation in front.
+function stackSwap(change,automatic) {
   finishExchange()
   const shell=$('#assistant'), front=$('#chatCard'), back=$('#agentBack')
-  const animate=!reducedMotion.matches && chatVisible() && !back.hidden
+  const animate=!reducedMotion.matches && chatVisible()
   const old=animate ? takeSheet(front) : null
   if (animate) shell.classList.add('sortingSheets')
   switchingSheets=true
   try {
-    roleOverride=target
-    syncChrome()
+    change()
     if (automatic) scrollLatest()
   } finally { switchingSheets=false }
   if(!old) return
   const run=sheetMotion={outgoing:old,animations:[]}
-  const step=front.offsetTop-back.offsetTop
+  if (back.hidden) return finishExchange()
+  const step=front.offsetTop-back.offsetTop, rise=old.offsetTop-back.offsetTop
   const room=shell.getBoundingClientRect().left
   const slide=Math.min(76,Math.max(12,room*.58))
   const angle=room>100? -2.8:-.7
@@ -18090,9 +18107,9 @@ function exchangeSheets(target,automatic) {
     {transform:'none',opacity:1,filter:'none'},
     {transform:`translate(${-.38*slide}px,13px) scale(.996) rotate(${angle*.32}deg)`,opacity:1,offset:.22},
     {transform:`translate(${-slide}px,6px) scale(.965) rotate(${angle}deg)`,opacity:1,filter:'brightness(.86)',offset:.43},
-    {transform:`translate(${-slide*.76}px,${-step*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
-    {transform:`translate(${-slide*.22}px,${-step}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
-    {transform:`translateY(${-step}px) scale(.92)`,filter:under,opacity:0}
+    {transform:`translate(${-slide*.76}px,${-rise*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
+    {transform:`translate(${-slide*.22}px,${-rise}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
+    {transform:`translateY(${-rise}px) scale(.92)`,filter:under,opacity:0}
   ],duration,0,soft)
   movePart(run,back,[
     {transform:`translate(${-slide}px,20px) scale(.92)`,opacity:0},
@@ -24433,7 +24450,7 @@ function updateAssistant(force = false, view = null) {
           )
         const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '来自白板：' + esc(m.brief.text), 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
-          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + esc(m.q)) +
+          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + esc(m.q), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
           (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))
         )
       })
@@ -33021,6 +33038,10 @@ function genCheck(raw) {
   return { title: text(raw.title, 14) || '项目视图', reply: text(raw.reply, 220) || '界面已经准备好了。', focus: Object.hasOwn(genFocus, raw.focus) ? raw.focus : 'none',
     open: !!raw.open, blocks, set: values(raw.set), next: (Array.isArray(raw.next) ? raw.next : []).map(s => text(s, 22)).filter(Boolean).slice(0, 2) }
 }
+// Which colleagues can take a topic, and where its owner works.
+const genRemit = { light: [3, 2], face: [6, 3], power: [2], runtime: [2], cost: [1], tilt: [4, 3], bore: [4], inside: [4], code: [3], board: [2] }
+const genPlaces = { 2: 'circuit', 3: 'firmware', 4: 'structure', 6: 'desktop' }
+const genSubjects = q => Object.keys(genTopics).filter(k => genRemit[k] && genTopics[k].test.test(q))
 // Which specialist answers for a panel.
 function genOwner({ blocks }) {
   const has = t => blocks.some(b => b.type === t), uses = k => blocks.some(b => b.params?.includes(k))
@@ -33740,9 +33761,9 @@ function createStructure({ ui, cmd, screen, paint, refreshModel }) {
   }
   return { overlay, bind, command, stage }
 }
-</script><script>// V1's motion in the workbench. Each effect stands for one thing that has just happened:
-// 小栈 splits when an interface and its colleague are generated, a letter carries the task
-// over, and a light trail shows an applied change reaching other interfaces. Idle is still.
+</script><script>// V1's motion mapped to V2's system events. Nothing moves unless one of these happens:
+// an interface is generated, a task changes hands, the workspace switches, or an applied
+// change reaches other interfaces.
 const calm = () => reducedMotion.matches || document.hidden
 const flightLayer = () => {
   const layer = document.createElement('div')
@@ -33752,43 +33773,185 @@ const flightLayer = () => {
   return layer
 }
 // The logo's gesture: a square leaves its plane, stretches into light and lands as a square.
-function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 560, face = false }) {
+function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 560 }) {
   const node = document.createElement('span'), dx = to.x - from.x, dy = to.y - from.y
   const angle = Math.atan2(dy, dx) * 180 / Math.PI, far = Math.hypot(dx, dy)
   node.className = 'lightSquare'
   node.style.cssText = `--tone:${tone};--size:${size}px;left:${from.x}px;top:${from.y}px;rotate:${angle}deg`
-  node.innerHTML = `<i></i><b style="rotate:${-angle}deg">${face ? '<u></u><u></u>' : ''}</b>`
+  node.innerHTML = `<i></i><b style="rotate:${-angle}deg"></b>`
   layer.append(node)
   const ease = 'cubic-bezier(.5,.02,.18,1)', set = { duration, delay, easing: ease, fill: 'both' }
   node.animate([{ transform: 'none' }, { transform: `translateX(${far}px)` }], set)
   node.querySelector('b').animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .12 }, { transform: 'none', opacity: 1, offset: .9 }, { transform: 'scale(1.1)', opacity: 0 }], { ...set, easing: 'linear' })
   node.querySelector('i').animate([{ width: '0px', opacity: 0 }, { width: Math.min(300, far * .55) + 'px', opacity: .9, offset: .45 }, { width: '0px', opacity: 0 }], { ...set, easing: 'ease-in-out' })
 }
-const landing = (node, delay) => node?.animate([{ transform: 'scale(.55)' }, { transform: 'scale(1.16)', offset: .55 }, { transform: 'none' }], { duration: 380, delay, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'backwards' })
 
-// `fresh` is a new interface; otherwise the task goes to a colleague who already has one.
-function introduce(tone, fresh) {
-  const rear = $('#agentBack'), place = $('.wbPlace')
-  if (calm() || !chatVisible() || rear.hidden || !place || stage !== 'engine') return
+// Event A. AI generates an interface whose colleague is new. 小栈's portrait in the chat
+// stretches, a bud parts from it, takes the new colour and features, then unfolds into a
+// panel stacked on 小栈's. Everything stays inside the chat container. `change` opens the
+// interface at the moment the two separate, so the switcher and the workspace turn with it.
+const splitAt = 900
+function splitOff(role, change, done = () => {}) {
+  const shell = $('#assistant'), front = $('#chatCard'), face = [...thread.querySelectorAll(".portraitBox[data-person='0']")].at(-1)
+  const view = thread.getBoundingClientRect(), at = face?.getBoundingClientRect()
+  if (calm() || !chatVisible() || activeRoom !== 'main') { change(); return done() }
+  if (!at?.width || at.top < view.top - 4 || at.bottom > view.bottom) return handOver(role, change, done)
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff
-  if (!run) return
-  const { peek, letter } = relayTiming, lead = fresh ? 640 : 0, received = lead + peek + letter
-  if (fresh) {
-    const from = centerOf(rear.querySelector('.headerMark') || rear), mark = place.querySelector('.wbMark')
-    const layer = run.layer = flightLayer()
-    movePart(run, rear.querySelector('.headerMark'), [{ transform: 'none' }, { transform: 'scale(1.35,.8)', offset: .4 }, { transform: 'scale(.86,1.12)', offset: .7 }, { transform: 'none' }], 420)
-    lightSquare(layer, from, centerOf(mark), { tone, delay: 150, duration: 600, face: true })
-    landing(mark, 690)
-    // The colour arrives with the square, then runs along the bar.
-    run.animations.push(document.body.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], { pseudoElement: '::before', duration: 620, delay: 660, easing: 'cubic-bezier(.3,0,.1,1)', fill: 'backwards' }))
-    const tab = $('#phases [data-c=engine] .phaseMark')
-    movePart(run, tab, [{ opacity: .2 }, { opacity: 1 }], 320, 900)
-    afterBeat(run, 800, () => { layer.remove(); run.layer = null })
+  if (!run) { change(); return done() }
+  const k = at.width * .75 / 36
+  // The conversation can still scroll while the bud grows.
+  const spot = () => {
+    const base = shell.getBoundingClientRect(), b = face.getBoundingClientRect()
+    return { x: b.left + b.width / 2 - base.left - shell.clientLeft, y: b.top + b.height * .53 - base.top - shell.clientTop }
   }
-  const hub = unfurl(run, true, lead, received + 80), friend = unfurl(run, false, lead + 65, received + 420)
-  if (hub && friend) afterBeat(run, lead, () => exchangeLetter(run, hub, friend, tone, 'specialist'))
-  afterBeat(run, received + 880, stopHandoff)
+  const ground = getComputedStyle(face.querySelector('svg rect')).fill
+  const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  art.setAttribute('class', 'splitArt')
+  art.setAttribute('aria-hidden', 'true')
+  shell.append(art)
+  face.style.visibility = 'hidden'
+  run.corners.add(art)
+  let opened = false
+  const open = () => {
+    if (opened) return
+    opened = true
+    switchingSheets = true
+    try { change() } finally { switchingSheets = false }
+  }
+  run.onStop = () => { face.style.visibility = ''; open(); done() }
+  // The switcher feels the same pull before it changes.
+  const place = $('.wbPlace')
+  if (place) movePart(run, place, [0, .34, .5, .68, .875, 1].map((offset, i) => ({ offset, transform: ['none', 'none', 'scale(1.05,.9)', 'scale(.96,1.08)', 'none', 'scale(1.04,.94)'][i] })), splitAt)
+  const eyes = (x, size, alpha, blink = 1) => `<g opacity="${alpha}" transform="translate(${x} 0) scale(${size / 96})" fill="#1c1c24">${[-23, 12].map(e => `<rect x="${e}" y="${-12.5 * blink}" width="11" height="${25 * blink}" rx="5.5"/>`).join('')}</g>`
+  const began = performance.now()
+  const draw = now => {
+    if (handoff !== run || opened) return
+    const t = Math.min(1.12, Math.max(0, now - began) / splitAt * 1.12)
+    // It gathers, stretches towards the bud and settles once the neck lets go.
+    const w = splitKeys(t, 0, 36, .3, 33, .62, 42, .95, 39, 1.12, 35), h = splitKeys(t, 0, 36, .3, 38, .62, 32, .95, 34.5, 1.12, 37)
+    const { x: x0, y: y0 } = spot(), look = 4 * splitEase(t, .3, .6), edge = w - 18
+    art.innerHTML = `<g transform="translate(${x0} ${y0}) scale(${k})"><rect x="-18" y="${-h / 2}" width="${w}" height="${h}" rx="6" fill="${ground}"/>
+      <g transform="translate(${edge} 0) rotate(90)">${sprout(t, 0, ground)}</g>${eyes(w / 2 - 18 + look, 36, 1, 1 - .9 * (splitEase(t, .5, .56) - splitEase(t, .6, .68)))}
+      ${t > .74 ? eyes(edge - budMiddle(t), 30, splitEase(t, .74, .89)) : ''}</g>`
+    if (t < 1.12) requestAnimationFrame(draw)
+  }
+  draw(began)
+  afterBeat(run, splitAt, () => {
+    face.style.visibility = ''
+    const { x: x0, y: y0 } = spot(), old = takeSheet(front)
+    run.corners.add(old)
+    open()
+    art.remove()
+    unfoldPanel(run, role, old, { x: x0 + (17 - budMiddle(1.12)) * k, y: y0, size: 30 * k, ground })
+  })
+}
+const splitEase = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u) }
+function splitKeys(t, ...a) {
+  for (let i = 2; i < a.length; i += 2) if (t <= a[i]) return a[i - 1] + (a[i + 1] - a[i - 1]) * splitEase(t, a[i - 2], a[i])
+  return a.at(-1)
+}
+const budSize = t => splitKeys(t, 0, 0, .46, 0, .68, 13, .89, 23, 1.12, 30)
+const budMiddle = t => -48 * splitEase(t, .46, 1.1) + budSize(t) / 2
+// V1's bud: a neck between the title bar and the new square, thinning until it parts.
+function sprout(t, top, fill) {
+  if (t <= .46) return ''
+  const mix = (a, b, u) => a + (b - a) * u, bud = splitEase(t, .46, .8), pinch = splitEase(t, .79, 1.12)
+  const h = -48 * splitEase(t, .46, 1.1), size = budSize(t), w = (12 + 3 * splitEase(t, .82, 1.09)) * bud
+  const foot = h + size, mid = (foot + top) / 2, thin = mix(6.8 * bud, .28, pinch), a = 12 * bud - pinch * 5, r = Math.min(w * .56, size * .4, 5.4)
+  return `<path fill="${fill}" d="M${-a} ${top + 1}V${top}C${-(a * .38 + thin * .62)} ${top} ${-thin} ${mid + 3 * pinch} ${-thin} ${mid}C${-thin} ${foot} ${-w + r} ${foot} ${-w + r} ${foot}Q${-w} ${foot} ${-w} ${foot - r}V${h + r}Q${-w} ${h} ${-w + r} ${h}H${w - r}Q${w} ${h} ${w} ${h + r}V${foot - r}Q${w} ${foot} ${w - r} ${foot}C${w - r} ${foot} ${thin} ${foot} ${thin} ${mid}C${thin} ${mid + 3 * pinch} ${a * .38 + thin * .62} ${top} ${a} ${top}V${top + 1}Z"/>`
+}
+// The free square becomes the new colleague's title bar, and the panel unrolls below it
+// while 小栈's panel moves back in the same stack.
+function unfoldPanel(run, role, old, bud) {
+  const shell = $('#assistant'), front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), tone = agentColors[role]
+  const body = document.createElement('span'), to = { x: front.offsetLeft, y: front.offsetTop, w: front.offsetWidth, h: head.offsetHeight }
+  body.className = 'splitBody'
+  body.setAttribute('aria-hidden', 'true')
+  body.style.setProperty('--agent-color', tone)
+  body.innerHTML = `<svg viewBox="0 0 128 128">${cast.rest(cast.index(role))}</svg><i></i>`
+  shell.append(body)
+  run.corners.add(body)
+  const s = bud.size, box = (x, y, w, h, r, more) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: r, ...more })
+  const square = (dx, dy, sx, sy, more) => box(bud.x - s * sx / 2 + dx, bud.y - s * sy / 2 + dy, s * sx, s * sy, '7px 7px 7px 7px', more)
+  const fall = 'cubic-bezier(.5,0,.2,1)', full = 900
+  movePart(run, body, [
+    square(0, 0, 1, 1, { backgroundColor: bud.ground }), square(6, -6, .92, 1.1, { backgroundColor: bud.ground, offset: .12 }),
+    square(8, 2, 1.12, .9, { backgroundColor: tone, offset: .3 }), square(8, 0, 1, 1, { backgroundColor: tone, offset: .52, easing: fall }),
+    box(to.x, to.y, to.w, to.h, '14px 14px 0px 0px', { backgroundColor: tone }),
+  ], full, 0, 'ease-in-out', 'both')
+  // The portrait has a square of its own, a little larger than its body.
+  const mark = head.querySelector('.headerMark'), slot = centerOf(mark), shellBox = shell.getBoundingClientRect()
+  movePart(run, body.firstElementChild, [
+    { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }, { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 0, offset: .14 },
+    { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1.08)', opacity: 1, offset: .34 }, { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .52, easing: fall },
+    { left: slot.x - shellBox.left - to.x + 'px', top: slot.y - shellBox.top - to.y + 'px', transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 },
+  ], full, 0, 'ease-in-out', 'both')
+  movePart(run, body.lastElementChild, [{ opacity: 1 }, { opacity: 1, offset: .16 }, { opacity: 0, offset: .3 }, { opacity: 0 }], full, 0, 'linear', 'both')
+  const rolled = `inset(-24px -24px calc(100% - ${to.h}px) -24px)`
+  movePart(run, front, [{ clipPath: rolled, opacity: 0 }, { clipPath: rolled, opacity: 0, offset: .64 }, { clipPath: rolled, opacity: 1, offset: .65, easing: 'cubic-bezier(.3,0,.12,1)' }, { clipPath: 'inset(-24px)', opacity: 1 }], full / .65, 0, 'linear', 'both')
+  for (const item of head.children) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 220, full - 40, 'ease-out', 'backwards')
+  movePart(run, thread, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], 320, full + 120)
+  const rise = old.offsetTop - back.offsetTop
+  old.style.zIndex = 0
+  movePart(run, old, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 1, offset: .7 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 0 }], 1000, 180, 'cubic-bezier(.4,0,.2,1)', 'both')
+  for (const item of old.querySelector('.assistantHead').children) movePart(run, item, [{ opacity: 1 }, { opacity: 0 }], 260, 300, 'ease-out', 'both')
+  movePart(run, back, [{ opacity: 0 }, { opacity: 1 }], 260, 760)
+  afterBeat(run, 1500, stopHandoff)
+}
+
+// 小栈 passes a task to a colleague who already has a panel: the panels change places as in
+// V1, then the letter follows.
+function handOver(role, change, done = () => {}) {
+  if (calm() || !chatVisible() || activeRoom !== 'main') { change(); return done() }
+  stackSwap(change, true)
+  if (stage !== 'engine' || activeRoom === 'main') return done()
+  startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' }, null, true)
+  const run = handoff
+  if (!run) return done()
+  run.onStop = done
+  afterBeat(run, relayTiming.swap, () => { finishExchange(); passLetter(run, true, agentColors[role], stopHandoff) })
+}
+// Event B. A request beyond the colleague's remit goes back to 小栈, who decides.
+function reportUp(then) {
+  if (calm() || !chatVisible() || $('#agentBack').hidden || activeRoom === 'main') { roleOverride = 0; syncChrome(); return then() }
+  const role = getRole()
+  startHandoff({ source: activeRoom, tasks: [], count: 0, phase: 'dispatch' })
+  const run = handoff
+  if (!run) return then()
+  // Leaving early skips the motion, never the task.
+  run.onStop = () => { if (stage === 'engine' && !document.hidden) { roleOverride = 0; syncChrome(); then() } }
+  passLetter(run, false, agentColors[role], () => {
+    run.onStop = null
+    stopHandoff()
+    exchangeSheets(0, true)
+    setTimeout(() => { if (stage === 'engine' && activeRoom === 'main') then() }, relayTiming.swap + 60)
+  })
+}
+function passLetter(run, down, tone, done) {
+  const { peek, letter } = relayTiming, received = peek + letter
+  const rear = unfurl(run, true, down ? 0 : 65, received + (down ? 60 : 200)), front = unfurl(run, false, down ? 65 : 0, received + (down ? 200 : 60))
+  if (rear && front) exchangeLetter(run, down ? rear : front, down ? front : rear, tone, down ? 'specialist' : 'main')
+  afterBeat(run, received + (rear && front ? 640 : 0), done)
+}
+
+// The switcher, the accent bar and the page tab turn from one interface to the next, and the
+// workspace container changes as a whole.
+function switchLook() {
+  const place = $('.wbPlace')
+  if (!place || calm()) return null
+  const color = (node, part) => getComputedStyle(node, part).backgroundColor
+  return { width: place.offsetWidth, tone: color(place), bar: color(document.body, '::before'), tab: color($('#phases [data-c=engine]'), '::before') }
+}
+function morphSwitch(from) {
+  const place = $('.wbPlace')
+  if (!from || !place) return
+  const time = { duration: 560, easing: 'cubic-bezier(.4,0,.16,1)' }, to = switchLook()
+  place.animate([{ width: from.width + 'px', backgroundColor: from.tone, borderRadius: '12px' }, { borderRadius: '21px', transform: 'scale(1.03,.93)', offset: .45 }, { width: to.width + 'px', backgroundColor: to.tone, borderRadius: '12px' }], time)
+  for (const part of place.children) part.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 0, transform: 'scale(.7)', offset: .3 }, { opacity: 1, transform: 'none' }], time)
+  document.body.animate([{ backgroundColor: from.bar }, { backgroundColor: to.bar }], { ...time, pseudoElement: '::before' })
+  $('#phases [data-c=engine]').animate([{ backgroundColor: from.tab }, { backgroundColor: to.tab }], { ...time, pseudoElement: '::before' })
+  if (!$('.wbFresh')) $('.wbBody')?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.2,1)' })
 }
 
 // An applied change travels from its button to the switcher, once per interface it reaches.
@@ -35453,15 +35616,20 @@ const rcLab = (() => {
   }
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
-    const u = ui(), here = screens.place(), key = benchAsked(q, here)
+    const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
+    // A question without a tool of its own is asked again once its colleague is in front.
+    const later = !benchAsked(q, here) && home, key = benchAsked(q, here) || later
     if (u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
     if (!key) return benchWants(q) && composeScreen(q)
     if (key === 'structure' && here === 'structure') return false
     const at = benchPlace(key), fresh = !screens.places().includes(at), soft = at === 'desktop' && key !== at
     // Say which tool ran and what it was made from, then what to do there.
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
-    const m = { q, a: made + (soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
+    const say = soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`
+    // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
+    const owner = benchScreens[at].role, assign = !r && owner && (key !== at || passed !== null)
+    const m = { q, a: made + (assign ? fresh ? `这件事由${roles[owner]}来做。` : `这件事归${roles[owner]}，我转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -35497,8 +35665,32 @@ const rcLab = (() => {
       carried = null
     }, 350)
   }
+  // Requests outside a colleague's remit: another colleague's interface or tool, one that
+  // does not exist yet, or a change that touches several. Naming an open interface only
+  // switches to it.
+  let passed = null
+  function beyond(q) {
+    const u = ui(), here = screens.place(), role = getRole()
+    if (!role || role !== screens.role() || u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
+    if (powerJob.wants(q)) return !S.power
+    const key = benchAsked(q, here), at = key && benchPlace(key)
+    if (!key) {
+      const about = genSubjects(q)
+      if (u.gen?.spec && /也|加上|去掉/.test(q)) return false
+      return benchWants(q) || about.length > 0 && !about.some(k => genRemit[k].includes(role))
+    }
+    if (at === here || key === 'home' || benchScreens[at].role === role) return false
+    return !(key === at && screens.places().includes(at) && /^(请|帮我)?(打开|切换?到|回到|去|看看?|进入)/.test(q))
+  }
+  function handUp(q) {
+    const m = { q, a: '这件事不归我管，我交给小栈安排。', ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true, quick: true }
+    ui().joining = { m, up: { q, role: getRole() } }
+    postTurn(m)
+    return true
+  }
   function askCad(q) {
     if (!active()) return false
+    if (beyond(q)) return handUp(q)
     if (settled(ui())) ui().from = carried || { text: q }
     ui().menu = ui().places = false
     if (askScreen(q)) return true
@@ -35556,17 +35748,30 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft } = u.joining
+      const { key, run, spec, soft, up, say, later, m } = u.joining
       u.joining = null
+      if (up) {
+        queueMicrotask(() => reportUp(() => {
+          passed = up.role
+          try { if (!askCad(up.q)) postTurn(workbenchReply(up.q)) } finally { passed = null }
+        }))
+        return
+      }
       if (!key) return
+      const staff = screens.places().map(k => benchScreens[k].role), fresh = spec || !screens.places().includes(benchPlace(key))
       if (spec) screens.make(key, spec)
       if (soft) software.take(key, soft)
-      const from = activeRoom, fresh = spec || !screens.places().includes(benchPlace(key))
       queueMicrotask(() => {
-        show(key)
-        if (run) verifier.start()
-        // 小栈 passed the request on, so the colleague is seen receiving it.
-        if (from === 'main' && activeRoom !== 'main') requestAnimationFrame(() => introduce(agentColors[roleOf(activeRoom)], !!fresh))
+        const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
+        if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        const next = () => {
+          if (!later || !active() || getRole() !== role) return
+          passed = 0
+          try { generator.ask(later) } finally { passed = null }
+        }
+        if (activeRoom !== 'main' || !role) { open(); next() }
+        else if (fresh && !staff.includes(role)) splitOff(role, open, next)
+        else handOver(role, open, next)
       })
       return
     }
@@ -35694,7 +35899,7 @@ const rcLab = (() => {
   function show(key) {
     const u = ui(), to = benchScreens[key]
     if (!to) return
-    const leaving = eng !== to.eng
+    const leaving = eng !== to.eng, look = benchPlace(key) !== screens.place() && switchLook()
     u.menu = u.places = false
     if (key !== 'home') {
       if (u.gen && u.gen.host !== key && !u.gen.wait) generator.close(u, false)
@@ -35719,6 +35924,7 @@ const rcLab = (() => {
     else if (eng === 3) repaintCad()
     else repaint()
     syncChrome()
+    if (look) morphSwitch(look)
     save()
   }
   // Called for each step of a delegated change.
@@ -36243,7 +36449,7 @@ const rcLab = (() => {
     show,
     assembly,
     cadInitial,
-    bring, from: () => ui().from, carried: () => carried,
+    bring, from: () => ui().from, carried: () => carried, passed: () => passed,
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,
@@ -37787,6 +37993,8 @@ function go(next) {
   if (next === 'engine' && !isRobo()) eng = 3
   const changed = stage !== next
   if (changed) {
+    // An interface being generated is finished before the page is left.
+    if (stage === 'engine') stopHandoff()
     guide.resetUI()
     stopApprovalCue()
     closeIdeas()

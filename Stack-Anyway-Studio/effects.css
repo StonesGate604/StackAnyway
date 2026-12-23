@@ -2,6 +2,16 @@
 .benchFlight { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden }
 .lightSquare { position: absolute; width: 0; height: 0 }
 .lightSquare b { position: absolute; width: var(--size); height: var(--size); left: calc(var(--size) / -2); top: calc(var(--size) / -2); border-radius: 30%; background: var(--tone); display: flex; align-items: center; justify-content: center; gap: 22% }
-.lightSquare u { width: 13%; height: 36%; border-radius: 9px; background: #15171c }
 .lightSquare i { position: absolute; right: 0; top: calc(var(--size) * -.36); height: calc(var(--size) * .72); border-radius: 99px; background: linear-gradient(90deg, transparent, var(--tone)) }
 .wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
+
+/* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
+   status bar sit in it and the switcher changes them together. */
+.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 } body[data-theme='dark'] .wbBody { background: #d6d6d5; border-color: #00000024 }
+
+/* 小栈 splits off a colleague. */
+#assistant .splitArt { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6 }
+#assistant .departingSheet .assistantHead > * { white-space: nowrap !important; flex-shrink: 0 !important; width: auto !important }
+#assistant .splitBody { position: absolute; z-index: 6; pointer-events: none; box-shadow: 0 5px 16px #1b223333 }
+#assistant .splitBody svg { position: absolute; width: 50px; height: 50px; overflow: visible }
+#assistant .splitBody i { position: absolute; inset: 0; margin: auto; width: 47%; height: 26%; background: linear-gradient(#1c1c24, #1c1c24) 0 0/24% 100% no-repeat, linear-gradient(#1c1c24, #1c1c24) 100% 0/24% 100% no-repeat }

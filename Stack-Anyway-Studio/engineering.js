@@ -906,15 +906,20 @@ const rcLab = (() => {
   }
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
-    const u = ui(), here = screens.place(), key = benchAsked(q, here)
+    const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
+    // A question without a tool of its own is asked again once its colleague is in front.
+    const later = !benchAsked(q, here) && home, key = benchAsked(q, here) || later
     if (u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
     if (!key) return benchWants(q) && composeScreen(q)
     if (key === 'structure' && here === 'structure') return false
     const at = benchPlace(key), fresh = !screens.places().includes(at), soft = at === 'desktop' && key !== at
     // Say which tool ran and what it was made from, then what to do there.
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
-    const m = { q, a: made + (soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
+    const say = soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`
+    // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
+    const owner = benchScreens[at].role, assign = !r && owner && (key !== at || passed !== null)
+    const m = { q, a: made + (assign ? fresh ? `这件事由${roles[owner]}来做。` : `这件事归${roles[owner]}，我转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -950,8 +955,32 @@ const rcLab = (() => {
       carried = null
     }, 350)
   }
+  // Requests outside a colleague's remit: another colleague's interface or tool, one that
+  // does not exist yet, or a change that touches several. Naming an open interface only
+  // switches to it.
+  let passed = null
+  function beyond(q) {
+    const u = ui(), here = screens.place(), role = getRole()
+    if (!role || role !== screens.role() || u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
+    if (powerJob.wants(q)) return !S.power
+    const key = benchAsked(q, here), at = key && benchPlace(key)
+    if (!key) {
+      const about = genSubjects(q)
+      if (u.gen?.spec && /也|加上|去掉/.test(q)) return false
+      return benchWants(q) || about.length > 0 && !about.some(k => genRemit[k].includes(role))
+    }
+    if (at === here || key === 'home' || benchScreens[at].role === role) return false
+    return !(key === at && screens.places().includes(at) && /^(请|帮我)?(打开|切换?到|回到|去|看看?|进入)/.test(q))
+  }
+  function handUp(q) {
+    const m = { q, a: '这件事不归我管，我交给小栈安排。', ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true, quick: true }
+    ui().joining = { m, up: { q, role: getRole() } }
+    postTurn(m)
+    return true
+  }
   function askCad(q) {
     if (!active()) return false
+    if (beyond(q)) return handUp(q)
     if (settled(ui())) ui().from = carried || { text: q }
     ui().menu = ui().places = false
     if (askScreen(q)) return true
@@ -1009,17 +1038,30 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft } = u.joining
+      const { key, run, spec, soft, up, say, later, m } = u.joining
       u.joining = null
+      if (up) {
+        queueMicrotask(() => reportUp(() => {
+          passed = up.role
+          try { if (!askCad(up.q)) postTurn(workbenchReply(up.q)) } finally { passed = null }
+        }))
+        return
+      }
       if (!key) return
+      const staff = screens.places().map(k => benchScreens[k].role), fresh = spec || !screens.places().includes(benchPlace(key))
       if (spec) screens.make(key, spec)
       if (soft) software.take(key, soft)
-      const from = activeRoom, fresh = spec || !screens.places().includes(benchPlace(key))
       queueMicrotask(() => {
-        show(key)
-        if (run) verifier.start()
-        // 小栈 passed the request on, so the colleague is seen receiving it.
-        if (from === 'main' && activeRoom !== 'main') requestAnimationFrame(() => introduce(agentColors[roleOf(activeRoom)], !!fresh))
+        const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
+        if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        const next = () => {
+          if (!later || !active() || getRole() !== role) return
+          passed = 0
+          try { generator.ask(later) } finally { passed = null }
+        }
+        if (activeRoom !== 'main' || !role) { open(); next() }
+        else if (fresh && !staff.includes(role)) splitOff(role, open, next)
+        else handOver(role, open, next)
       })
       return
     }
@@ -1147,7 +1189,7 @@ const rcLab = (() => {
   function show(key) {
     const u = ui(), to = benchScreens[key]
     if (!to) return
-    const leaving = eng !== to.eng
+    const leaving = eng !== to.eng, look = benchPlace(key) !== screens.place() && switchLook()
     u.menu = u.places = false
     if (key !== 'home') {
       if (u.gen && u.gen.host !== key && !u.gen.wait) generator.close(u, false)
@@ -1172,6 +1214,7 @@ const rcLab = (() => {
     else if (eng === 3) repaintCad()
     else repaint()
     syncChrome()
+    if (look) morphSwitch(look)
     save()
   }
   // Called for each step of a delegated change.
@@ -1696,7 +1739,7 @@ const rcLab = (() => {
     show,
     assembly,
     cadInitial,
-    bring, from: () => ui().from, carried: () => carried,
+    bring, from: () => ui().from, carried: () => carried, passed: () => passed,
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
     render: renderLab,

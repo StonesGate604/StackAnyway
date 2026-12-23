@@ -25,7 +25,7 @@ header #phases button:focus-visible .phaseMark, header #phases button.here:focus
 /* The workbench tab wears the open interface's colour. In front it is solid and meets the
    accent bar; behind it, a wash of the colour with a solid icon, quieter than the open tab. */
 header #phases .synced { --mark: #15171c } header #phases .synced[data-ink='light'] { --mark: #fff }
-header #phases button.synced.here::before { background: var(--sync); border-color: transparent; transition: inset .22s cubic-bezier(.22,.8,.24,1), background .3s }
+header #phases button.synced.here::before { background: var(--sync); border-color: transparent }
 header #phases .synced.here .phaseMark { color: var(--mark); fill: var(--mark) }
 header #phases button.synced:not(.here)::before, header #phases button.synced:not(.here):not(:hover, :focus-visible)::before { background: linear-gradient(color-mix(in srgb, var(--sync) 34%, #eef0f3) 45%, color-mix(in srgb, var(--sync) 34%, #dadde3)) }
 header #phases button.synced:not(.here) .phaseMark, header #phases button.synced:not(.here):not(:hover, :focus-visible) .phaseMark { opacity: 1; color: var(--mark) }

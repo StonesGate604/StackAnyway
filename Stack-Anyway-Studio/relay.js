@@ -88,6 +88,7 @@ function stopHandoff() {
   const run = handoff
   if (!run) return
   handoff = null
+  const ending = run.onStop
   run.timers.forEach(clearTimeout)
   run.animations.forEach((a) => a.cancel())
   run.layer?.remove()
@@ -95,9 +96,11 @@ function stopHandoff() {
   for (const el of document.querySelectorAll('.replayWorking')) el.classList.remove('replayWorking')
   $('#assistant').classList.remove('sortingSheets')
   if (run.replay && run.card?.isConnected) run.card.innerHTML = run.saved
+  ending?.()
 }
-function startHandoff(f, card = null) {
-  stopHandoff()
+function startHandoff(f, card = null, swapping = false) {
+  // A letter may be queued while the panels are still changing places.
+  if (!swapping) stopHandoff()
   if (!chatVisible() || document.hidden) return
   handoff = {
     f,
@@ -164,21 +167,23 @@ function takeSheet(front) {
   return copy
 }
 
-function exchangeSheets(target,automatic) {
+const exchangeSheets = (target,automatic) => stackSwap(() => { roleOverride=target; syncChrome() }, automatic)
+// Any change that puts another conversation in front.
+function stackSwap(change,automatic) {
   finishExchange()
   const shell=$('#assistant'), front=$('#chatCard'), back=$('#agentBack')
-  const animate=!reducedMotion.matches && chatVisible() && !back.hidden
+  const animate=!reducedMotion.matches && chatVisible()
   const old=animate ? takeSheet(front) : null
   if (animate) shell.classList.add('sortingSheets')
   switchingSheets=true
   try {
-    roleOverride=target
-    syncChrome()
+    change()
     if (automatic) scrollLatest()
   } finally { switchingSheets=false }
   if(!old) return
   const run=sheetMotion={outgoing:old,animations:[]}
-  const step=front.offsetTop-back.offsetTop
+  if (back.hidden) return finishExchange()
+  const step=front.offsetTop-back.offsetTop, rise=old.offsetTop-back.offsetTop
   const room=shell.getBoundingClientRect().left
   const slide=Math.min(76,Math.max(12,room*.58))
   const angle=room>100? -2.8:-.7
@@ -196,9 +201,9 @@ function exchangeSheets(target,automatic) {
     {transform:'none',opacity:1,filter:'none'},
     {transform:`translate(${-.38*slide}px,13px) scale(.996) rotate(${angle*.32}deg)`,opacity:1,offset:.22},
     {transform:`translate(${-slide}px,6px) scale(.965) rotate(${angle}deg)`,opacity:1,filter:'brightness(.86)',offset:.43},
-    {transform:`translate(${-slide*.76}px,${-step*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
-    {transform:`translate(${-slide*.22}px,${-step}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
-    {transform:`translateY(${-step}px) scale(.92)`,filter:under,opacity:0}
+    {transform:`translate(${-slide*.76}px,${-rise*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
+    {transform:`translate(${-slide*.22}px,${-rise}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
+    {transform:`translateY(${-rise}px) scale(.92)`,filter:under,opacity:0}
   ],duration,0,soft)
   movePart(run,back,[
     {transform:`translate(${-slide}px,20px) scale(.92)`,opacity:0},

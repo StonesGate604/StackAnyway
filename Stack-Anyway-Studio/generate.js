@@ -155,6 +155,10 @@ function genCheck(raw) {
   return { title: text(raw.title, 14) || '项目视图', reply: text(raw.reply, 220) || '界面已经准备好了。', focus: Object.hasOwn(genFocus, raw.focus) ? raw.focus : 'none',
     open: !!raw.open, blocks, set: values(raw.set), next: (Array.isArray(raw.next) ? raw.next : []).map(s => text(s, 22)).filter(Boolean).slice(0, 2) }
 }
+// Which colleagues can take a topic, and where its owner works.
+const genRemit = { light: [3, 2], face: [6, 3], power: [2], runtime: [2], cost: [1], tilt: [4, 3], bore: [4], inside: [4], code: [3], board: [2] }
+const genPlaces = { 2: 'circuit', 3: 'firmware', 4: 'structure', 6: 'desktop' }
+const genSubjects = q => Object.keys(genTopics).filter(k => genRemit[k] && genTopics[k].test.test(q))
 // Which specialist answers for a panel.
 function genOwner({ blocks }) {
   const has = t => blocks.some(b => b.type === t), uses = k => blocks.some(b => b.params?.includes(k))

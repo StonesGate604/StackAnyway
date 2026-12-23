@@ -316,6 +316,8 @@ function go(next) {
   if (next === 'engine' && !isRobo()) eng = 3
   const changed = stage !== next
   if (changed) {
+    // An interface being generated is finished before the page is left.
+    if (stage === 'engine') stopHandoff()
     guide.resetUI()
     stopApprovalCue()
     closeIdeas()

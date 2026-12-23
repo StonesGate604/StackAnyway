@@ -125,6 +125,7 @@ function thinkLabel(m){
   })[m?.guideTurn]|| (m?.area?'正在查看圈选的模型区域':'')
 }
 function pace(m,project,key){
+  if(m.quick)return 900
   if(m.planId||m.applied||!(stage==='canvas'||stage==='design'&&isRobo()))return m.planId?relayTiming.report:2040
   const wait=thinkLabel(m)?(m.guideTurn===7||m.guideTurn===8?3880:2870):Math.min(2540,1230+m.q.length*29)
   if(reducedMotion.matches)return wait
@@ -313,6 +314,7 @@ function postTurn(m) {
   m.name = roles[r]
   m.speaker = r
   if (rcLab.carried()) m.brief = rcLab.carried()
+  if (rcLab.passed() !== null) m.from = rcLab.passed()
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
   const jobStage = prd.active() ? 'canvas' : r && stage !== 'engine' ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
