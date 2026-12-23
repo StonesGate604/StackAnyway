@@ -1,8 +1,7 @@
-/* One skeleton for the three pages: a light frame, a row of page controls, one container
+/* One skeleton for the three pages: a frame, a row of page controls, one container
    for the page, and the conversation floating beside it. Changing pages only changes what
    the container holds. Measures: 66px of controls, an 8px gutter, 17px corners. */
 body[data-phase] { --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > header { box-shadow: none !important } }
-body[data-theme='dark'][data-phase] { --frame: #e9e9e7 }
 
 @media (min-width: 901px) {
   /* 白板: the canvas keeps its full size, and the frame is laid over its edge. Nothing in

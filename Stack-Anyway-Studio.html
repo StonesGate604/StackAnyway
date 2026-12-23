@@ -14078,10 +14078,6 @@ header #phases .synced.here { --sheet: var(--sync) }
 header #phases .synced:not(.here):not(:hover, :focus-visible) .phaseMark { opacity: .85 }
 header #phases .synced.here[data-ink='light'] :is(.phaseMark, small) { color: #fff; fill: #fff }
 header:has(#phases) { overflow: clip; overflow-clip-margin: 0px }
-body[data-theme='dark'] header #phases { --sheet: #e9e9e7; --back: #a9aaae; --line: #0000004d }
-body[data-theme='dark'] header #phases .synced { --back: color-mix(in srgb, var(--sync) 50%, #b4b5b9) }
-body[data-theme='dark'] header #phases .synced.here { --sheet: var(--sync) }
-body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases button, header #phases button.here { flex-basis: 96px } header #phases [data-c='engine'], header #phases [data-c='engine'].here { flex-basis: 136px } header #phases small { display: none } }
 /* A long project name gives way before the tabs do. */
 @media (min-width: 761px) { header #project { max-width: 21vw } header #project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } }
@@ -14124,6 +14120,7 @@ body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, 
 .wbNav .wbPlaces > div > button:first-child { flex: 1; display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; row-gap: 0; align-items: center; justify-items: start; padding: 8px 12px 8px 9px } .wbPlaces .wbMark { grid-row: 1/3; width: 36px; height: 36px }
 .wbPlaces small { grid-column: 2 } .wbPlaces .wbDot { grid-column: 3; grid-row: 1/3 } .wbNav .wbPlaces b { font-size: 15px }
 .wbNav .wbPlaces .wbShut { flex: none; margin: 0 6px 0 0; opacity: 0; color: var(--ink) } .wbPlaces > div:hover .wbShut, .wbNav .wbPlaces .wbShut:focus-visible { opacity: 1 } @media (hover: none) { .wbNav .wbPlaces .wbShut { opacity: .7 } }
+.wbPlaces > .wbSay { align-items: flex-start } .wbNav .wbPlaces > .wbSay > button:first-child { flex: none; display: inline-flex; padding: 0 12px }
 .wbPlaces > p { margin: 8px 9px 7px } .wbSay { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0 7px 7px }
 .wbNav .wbSay button { display: inline-flex; width: auto; min-height: 0; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; font-size: 13px }
 .elCad .pwSaved { top: 16px; left: 18px }
@@ -14149,8 +14146,7 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 .elCad .stParts button { position: relative; display: flex; width: 100%; height: 40px; padding: 0 2px; border-top: 1px solid var(--rule); border-radius: 0; justify-content: space-between; font-size: 14px }
 .stParts i { position: absolute; left: 0; bottom: -1px; height: 3px; width: var(--w); background: color-mix(in srgb, var(--high) 30%, transparent) } .stParts .thin i { background: #ed3324 } .stParts b { font-weight: 600; font-variant-numeric: tabular-nums } .stParts .thin b { color: #d6402b } body[data-theme='dark'] .stParts .thin b { color: #ff8770 }
 @media (prefers-reduced-motion: reduce) { .wbSide.elRoot { transition: none } }
-/* The frame stays light in the dark theme, so its icons stay dark. */
-body[data-theme='dark'][data-phase='engine'] .wbNav > :not(.wbList) img, body[data-theme='dark'][data-phase='engine'] .wbPlace img { filter: brightness(0) }
+
 </style><style>/* The conversation. It stays where it is when the page changes. */
 @media (min-width: 901px) {
   #assistant, body[data-theme] #assistant { --inset: 0px; top: var(--bar); right: 0; bottom: 0; width: var(--chat-width); border: 0; border-radius: 0; box-shadow: none; background: var(--sheet) }
@@ -14188,7 +14184,7 @@ body[data-theme='dark'][data-phase='engine'] .wbNav > :not(.wbList) img, body[da
 
 /* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
    status bar sit in it and the switcher changes them together. */
-.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 } body[data-theme='dark'] .wbBody { background: #d6d6d5; border-color: #00000024 }
+.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 }
 
 /* 小栈 splits off a colleague. */
 #assistant .splitArt { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6 }
@@ -14327,11 +14323,10 @@ body[data-ink='light'] .bwSteps .done i { color: #fff }
 .wbFresh .wbMain > .elRoot > .elStatus { animation-delay: 1.8s }
 @keyframes bwSide { from { opacity: 0; transform: translateX(-26px) } }
 @media (prefers-reduced-motion: reduce) { .wbFresh .wbMain .elRoot * , .wbFresh .wbMain > .elRoot > aside { animation: none } }
-</style><style>/* One skeleton for the three pages: a light frame, a row of page controls, one container
+</style><style>/* One skeleton for the three pages: a frame, a row of page controls, one container
    for the page, and the conversation floating beside it. Changing pages only changes what
    the container holds. Measures: 66px of controls, an 8px gutter, 17px corners. */
 body[data-phase] { --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > header { box-shadow: none !important } }
-body[data-theme='dark'][data-phase] { --frame: #e9e9e7 }
 
 @media (min-width: 901px) {
   /* 白板: the canvas keeps its full size, and the frame is laid over its edge. Nothing in
@@ -14359,6 +14354,50 @@ body[data-theme='dark'][data-phase] { --frame: #e9e9e7 }
 }
 @media (min-width: 901px) and (max-width: 1240px) { .hoRow .hoTrust button { padding: 0 7px } .hoPage .hoRow .hoTab svg, .hoPage .hoRow .hoTab img { display: none } }
 @media (max-width: 900px) { .hoRow { display: flex; flex-direction: column-reverse; gap: 12px } .hoRow .hoTabs { width: 100% } }
+</style><style>/* The dark theme. The frame, the tab that runs into it and the row of page controls are
+   dark too. Four steps, each a little lighter: page header, panels, container, frame. */
+body[data-theme='dark'][data-phase] { --frame: #34353c }
+body[data-theme='dark'] {
+  & .wbBody { background: #2a2b31; border-color: #ffffff14 }
+
+  /* Page tabs */
+  & header #phases { --sheet: #34353c; --back: #232429; --line: #ffffff1f }
+  & header #phases .phaseMark, & header #phases small { color: #f1f1f5 !important; fill: #f1f1f5 !important }
+  & header #phases button.here::before { box-shadow: none }
+  & header #phases button:not(.here):not(:hover) .phaseMark { opacity: .72 }
+  & header #phases .synced { --back: color-mix(in srgb, var(--sync) 34%, #232429) }
+  & header #phases .synced.here:not([data-ink='light']) :is(.phaseMark, small) { color: #15171c !important; fill: #15171c !important }
+  & header #phases button:focus-visible .phaseMark { outline-color: #f1f1f5 }
+
+  /* Switcher and functions in 工作台 */
+  & .wbScreen > .wbNav { --on: #f1f1f5; --wb-plain: #4a4c55 }
+  &[data-phase='engine'] .wbNav > :not(.wbList) img { filter: brightness(0) invert(1) }
+  &[data-phase='engine'] .wbNav .wbPlace img { filter: brightness(0) }
+  &[data-place='home'] .wbNav .wbPlace { background: #4a4c55; color: #f1f1f5 }
+  &[data-phase='engine'][data-place='home'] .wbNav .wbPlace img { filter: brightness(0) invert(1) }
+  &[data-place='home'] .wbNav .wbPlace .wbMark, & .wbNav [style*='wb-plain'] .wbMark { --mark-ink: #f1f1f5 }
+  &[data-place='home'] .wbNav .wbPlace[aria-expanded='true'] { background: #4a4c55 !important }
+  & .wbNav .wbPlace:hover { box-shadow: 0 0 0 2px #ffffff33 }
+  & .wbDot { box-shadow: 0 0 0 2px var(--frame) }
+}
+@media (min-width: 901px) {
+  body[data-theme='dark'] {
+    /* 白板 */
+    & #board::after { box-shadow: 0 0 0 90px var(--frame), inset 0 0 0 1px #ffffff14 }
+    & #board #ideaHead { background: #4a4c55 }
+    & #board :is(#ideaHead, #guideBar) { --ink: #f1f1f5; --ifg: #f1f1f5; --secondary: #b9bbc6; --surface: #26272d; --border: #ffffff26; color: #f1f1f5; & button:hover { background: #ffffff1a } & #inspectAI svg { color: #f1f1f5 } & img { filter: brightness(0) invert(1) } }
+    & #board #guideBar > button:not(.mapOpen) span { color: #f1f1f5 }
+    /* 交付 */
+    & .hoPage .hoRow { --high: #f1f1f5; --soft: #ffffff17; --low: #b9bbc6; color: #f1f1f5 }
+    & .hoPage .hoRow .hoTab, & .hoPage .hoRow .hoTab:is(:hover, .open, :first-child) { color: #f1f1f5 }
+    &[data-theme] .hoPage .hoRow .hoTab:not(.open):hover { background: #ffffff14 }
+    & .hoPage .hoRow .hoTab.open { background: #4a4c55 }
+    & .hoRow :is(.hoTab, .hoTrust) img { filter: brightness(0) invert(1) }
+    & #workspace.ship .hoSheet { border-color: #ffffff14 }
+    /* Panels need an edge of light, a shadow alone is lost on a dark frame. */
+    &[data-phase] #assistant :is(#chatCard, .departingSheet), &[data-phase] #assistant.hasStack #chatCard { box-shadow: 0 0 0 1px #ffffff1f, 0 6px 18px #0000004d }
+  }
+}
 </style></head>
 <body data-phase="canvas"><header>
 <script>// Apply the palette before the first paint, independent of the open project or stage.

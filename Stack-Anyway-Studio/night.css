@@ -1,0 +1,44 @@
+/* The dark theme. The frame, the tab that runs into it and the row of page controls are
+   dark too. Four steps, each a little lighter: page header, panels, container, frame. */
+body[data-theme='dark'][data-phase] { --frame: #34353c }
+body[data-theme='dark'] {
+  & .wbBody { background: #2a2b31; border-color: #ffffff14 }
+
+  /* Page tabs */
+  & header #phases { --sheet: #34353c; --back: #232429; --line: #ffffff1f }
+  & header #phases .phaseMark, & header #phases small { color: #f1f1f5 !important; fill: #f1f1f5 !important }
+  & header #phases button.here::before { box-shadow: none }
+  & header #phases button:not(.here):not(:hover) .phaseMark { opacity: .72 }
+  & header #phases .synced { --back: color-mix(in srgb, var(--sync) 34%, #232429) }
+  & header #phases .synced.here:not([data-ink='light']) :is(.phaseMark, small) { color: #15171c !important; fill: #15171c !important }
+  & header #phases button:focus-visible .phaseMark { outline-color: #f1f1f5 }
+
+  /* Switcher and functions in 工作台 */
+  & .wbScreen > .wbNav { --on: #f1f1f5; --wb-plain: #4a4c55 }
+  &[data-phase='engine'] .wbNav > :not(.wbList) img { filter: brightness(0) invert(1) }
+  &[data-phase='engine'] .wbNav .wbPlace img { filter: brightness(0) }
+  &[data-place='home'] .wbNav .wbPlace { background: #4a4c55; color: #f1f1f5 }
+  &[data-phase='engine'][data-place='home'] .wbNav .wbPlace img { filter: brightness(0) invert(1) }
+  &[data-place='home'] .wbNav .wbPlace .wbMark, & .wbNav [style*='wb-plain'] .wbMark { --mark-ink: #f1f1f5 }
+  &[data-place='home'] .wbNav .wbPlace[aria-expanded='true'] { background: #4a4c55 !important }
+  & .wbNav .wbPlace:hover { box-shadow: 0 0 0 2px #ffffff33 }
+  & .wbDot { box-shadow: 0 0 0 2px var(--frame) }
+}
+@media (min-width: 901px) {
+  body[data-theme='dark'] {
+    /* 白板 */
+    & #board::after { box-shadow: 0 0 0 90px var(--frame), inset 0 0 0 1px #ffffff14 }
+    & #board #ideaHead { background: #4a4c55 }
+    & #board :is(#ideaHead, #guideBar) { --ink: #f1f1f5; --ifg: #f1f1f5; --secondary: #b9bbc6; --surface: #26272d; --border: #ffffff26; color: #f1f1f5; & button:hover { background: #ffffff1a } & #inspectAI svg { color: #f1f1f5 } & img { filter: brightness(0) invert(1) } }
+    & #board #guideBar > button:not(.mapOpen) span { color: #f1f1f5 }
+    /* 交付 */
+    & .hoPage .hoRow { --high: #f1f1f5; --soft: #ffffff17; --low: #b9bbc6; color: #f1f1f5 }
+    & .hoPage .hoRow .hoTab, & .hoPage .hoRow .hoTab:is(:hover, .open, :first-child) { color: #f1f1f5 }
+    &[data-theme] .hoPage .hoRow .hoTab:not(.open):hover { background: #ffffff14 }
+    & .hoPage .hoRow .hoTab.open { background: #4a4c55 }
+    & .hoRow :is(.hoTab, .hoTrust) img { filter: brightness(0) invert(1) }
+    & #workspace.ship .hoSheet { border-color: #ffffff14 }
+    /* Panels need an edge of light, a shadow alone is lost on a dark frame. */
+    &[data-phase] #assistant :is(#chatCard, .departingSheet), &[data-phase] #assistant.hasStack #chatCard { box-shadow: 0 0 0 1px #ffffff1f, 0 6px 18px #0000004d }
+  }
+}
