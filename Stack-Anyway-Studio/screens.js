@@ -32,9 +32,10 @@ const benchAsked = (q, here) => {
   if (tool) return tool
   const soft = softAsked(q, here)
   if (soft) return soft
+  if (boardAsked(q)) return 'circuit'
   const recipe = Object.keys(benchRecipes).find(k => benchRecipes[k].test.test(q) || benchRecipes[k].say === q)
   if (recipe) return recipe
-  if (/选型|换型号/.test(q)) return 'cost'
+  if (/选型|换型号|便宜.{0,5}(零件|型号)|(零件|型号).{0,6}(便宜|划算)/.test(q)) return 'cost'
   const names = { desktop: '软件|桌面软件|桌面端|桌面客户端', circuit: '电路|PCB|硬件界面', firmware: '固件|代码', cost: '报价表|价格表', structure: '结构|装配树', home: '整机' }
   return Object.keys(names).find(k => new RegExp(`(打开|进入|切到|切换到|调出).{0,6}(${names[k]})|^(${names[k]})(界面|页面)?[。！!]?$`, 'i').test(q)
     || k === 'desktop' && /(加|做|新增|创建|开发).{0,6}(桌面软件|桌面端)/.test(q)) || ''
@@ -43,8 +44,8 @@ const benchReplies = {
   ...Object.fromEntries(Object.entries(structureTools).map(([k, t]) => [k, t.reply])),
   home: '回到整机了。',
   check: '我按固件的步进规则跑一遍，电流超过上限就停下。跑不出来的项目列在下面，拿到实物后把结果记进来。',
-  structure: '结构工程师来负责。可以在装配树里选零件，也可以圈出要改的地方。',
-  circuit: '硬件工程师来负责。两块板的走线和元件都在里面。',
+  structure: '结构工程师来负责，在现在这版外壳上改。可以在装配树里选零件，也可以圈出要改的地方。',
+  circuit: '硬件工程师来负责。两块板都已经画好，想看是怎么画出来的，就说“从头画一遍电路板”。',
   firmware: '固件工程师来负责。选中代码行就可以提问。',
   produce: '交付专家来负责。步骤是按现有零件排的草稿，还没有真正装过一台。',
   energy: '硬件工程师来负责。拖动左边的数值，能看到续航怎么变。',
@@ -55,10 +56,11 @@ const benchReplies = {
 // five steps and follows the work: later ones wait for the topic that leads to them.
 const benchIdeas = [
   { at: 'home', title: '跑一遍提醒', about: '从任务完成到亮眼，看哪步出问题', q: '把完成提醒跑一遍', screen: 'check' },
+  { at: 'home', title: '设计电路板', about: '看工程师一步步画出来', q: '能帮我设计一下电路板吗？', screen: 'circuit' },
   { at: 'home', title: '加电池', about: '不连电脑也能用', q: '加电池，不连电脑也能用', topic: 'battery' },
   { at: 'home', title: '算成本', about: '做 50 台要多少钱', q: '做 50 台要多少钱？', topic: 'cost' },
   { at: 'home', title: '估算续航', about: '电池容量和待机电流', q: '续航能有多久？', topic: 'runtime', after: ['battery'] },
-  { at: 'home', title: '比选型', about: '换型号，填写报价', q: '打开选型表', screen: 'cost', after: ['cost'] },
+  { at: 'home', title: '比选型', about: '换型号，填写报价', q: '有没有更便宜的零件型号？', screen: 'cost', after: ['cost'] },
   { at: 'home', title: '看内部', about: '拆开外壳，看零件怎么装', q: '看看里面怎么装的', topic: 'inside' },
   { at: 'structure', title: '查应力', about: '推一下头部，会不会断', q: '推一下头部，颈座会不会断？', screen: 'stress' },
   { at: 'structure', title: '查干涉', about: '点头时外壳会不会碰到', q: '点头的时候会不会碰到？', screen: 'clash' },
@@ -148,7 +150,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   }
   function ideas() {
     const d = desk(), known = k => d.asked.includes(k) || d.open.includes(k)
-    return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
+    return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) && !d.made.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
   }
   const mark = icon => `<svg class="wbMark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--tab-hue)"/><g transform="translate(5 5) scale(.583)" fill="none" style="stroke:var(--mark-ink,#15171c)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[icon]}</g></svg>`
   const hue = k => k === 'home' ? 'var(--wb-plain)' : bound(k)
@@ -157,7 +159,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   const sayOrder = ['desktop', 'produce', 'circuit', 'structure', 'firmware']
   function strip() {
     const u = ui(), now = current(), here = place(), at = benchScreens[here], d = desk(), gen = u.gen?.spec && u.gen.host === now ? u.gen.id : ''
-    const working = u.power && places().some(busy)
+    const working = u.work?.on || u.power && places().some(busy)
     const tab = (command, label, icon, on, cls = '', extra = '') => `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" ${on ? 'aria-current="true"' : ''} ${extra}>${I(icon, 16)}<span>${esc(label)}</span></button>`
     const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
     let tools

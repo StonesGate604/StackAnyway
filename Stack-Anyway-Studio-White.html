@@ -4746,7 +4746,8 @@ header {
   height: var(--main-bar);
   padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The page tabs follow the project name, above the workbench's own switcher. */
+  grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-rows: var(--app-height) var(--project-height);
   gap: 0;
   align-items: center;
@@ -4920,7 +4921,8 @@ header nav {
   position: static;
   transform: none;
   align-self: end;
-  justify-self: center;
+  justify-self: start;
+  margin-left: clamp(10px, 2.2vw, 34px);
   display: flex;
   align-items: center;
   gap: 0;
@@ -14086,12 +14088,16 @@ body[data-theme='dark'] header #phases button:not(.here)::before { background: l
 body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases { width: min(360px, 46vw) } header #phases button, header #phases button.here { margin: 0 -7px } header #phases .phaseLabel, header #phases .here .phaseLabel { width: min(92%, 100px) } }
 @media (prefers-reduced-motion: reduce) { header #phases button::before { transition: none } }
+/* A long project name gives way before the tabs do. */
+@media (min-width: 761px) { header #project { max-width: 21vw } header #project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } }
 </style><style>/* The frame stays white. The current interface shows its colour in the bar under the page
    tabs, in the switcher and in its colleague's title; panels sit in the frame with gutters. */
 .wbScreen, body[data-theme='light'] .wbScreen { background: none }
 body[data-phase='engine'] { --frame: #fff; --gutter: 8px; background: var(--frame);
   &::before { content: ''; position: fixed; inset: 91px 0 auto; height: 6px; z-index: 5; background: var(--place-hue) }
   &[data-place='home'] { --place-hue: #aeb4bf !important }
+  /* The whole product has no colour of its own, so its white tab runs straight into the frame. */
+  &[data-place='home']::before { background: transparent }
   & > header { box-shadow: none !important }
   & #workspace.engine { background: none }
   & .wbScreen > .wbNav { margin-top: 6px }
@@ -14279,6 +14285,42 @@ body[data-theme='dark'] .sfMonitor { border-color: #0c0d10; background: #39414f 
 @container tools (max-width: 620px) { .elTools > strong, .elTools > strong ~ .glyph { display: none } #sfDevice { max-width: 92px } }
 @container tools (max-width: 440px) { #sfDevice, .elTools > img, .elTools > .glyph { display: none } }
 @media (prefers-reduced-motion: reduce) { .elRoot .sfPop, .sfScene { transition: none } }
+</style><style>/* The circuit engineer at work on the canvas. */
+.bwBar { margin-left: 14px; display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; white-space: nowrap }
+.bwBar > div { display: flex; gap: 10px; min-width: 0; margin-right: 10px; overflow: hidden }
+.bwBar > div span { color: var(--low); overflow: hidden; text-overflow: ellipsis }
+.bwBar button { display: flex; align-items: center; gap: 5px; width: auto; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer }
+.bwBar button:hover { background: #8b919d2e } .bwBar button:disabled { opacity: .4; cursor: default }
+.elTools:has(.bwBar) { position: relative } .elTools .bwLine { position: absolute; inset: auto 0 0; width: auto; height: 3px; margin: 0; background: #0001; z-index: 1 } .bwLine i { display: block; height: 100%; width: 0; background: var(--place-hue) }
+.bwTag { position: absolute; right: 16px; bottom: 11px; color: #a7bdd3; font-size: 12px; font-style: normal; pointer-events: none }
+.bwHand { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform }
+.bwHand path { fill: var(--place-hue); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round }
+.bwHand span { position: absolute; left: 15px; top: 16px; padding: 3px 8px; border-radius: 3px 9px 9px; background: var(--place-hue); color: #15171c; font-size: 12px; white-space: nowrap }
+body[data-ink='light'] .bwHand span { color: #fff }
+
+.bwSteps, .bwFound { list-style: none; margin: 0; padding: 0; white-space: normal }
+.bwSteps li { display: grid; grid-template-columns: 18px 48px 1fr; gap: 0 8px; align-items: start; padding: 5px 0; line-height: 1.5; opacity: .45 }
+.bwSteps li:is(.done, .now, .held) { opacity: 1 }
+.bwSteps b { font-weight: 600 } .bwSteps span { color: var(--low) }
+.bwSteps i { display: grid; place-items: center; width: 16px; height: 16px; margin-top: 3px; border: 1.5px solid currentColor; border-radius: 50%; opacity: .4 }
+.bwSteps .done i { opacity: 1; border-color: transparent; background: var(--place-hue, #8b919d); color: #15171c }
+body[data-ink='light'] .bwSteps .done i { color: #fff }
+.bwSteps .now i { opacity: 1; border-color: var(--place-hue); border-right-color: transparent; animation: bwTurn .9s linear infinite }
+@keyframes bwTurn { to { transform: rotate(1turn) } }
+.bwSum { margin: 12px 0 4px } .bwFound li { position: relative; padding: 3px 0 3px 14px; line-height: 1.55 }
+.bwFound li::before { content: ''; position: absolute; left: 2px; top: 13px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .5 }
+.bwNext { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+@media (prefers-reduced-motion: reduce) { .bwSteps .now i { animation: none } }
+
+/* A new interface arrives region by region: toolbar, resources, canvas, properties, debug panel, status. */
+.wbFresh .wbMain > .elRoot > aside { animation: bwSide .55s .35s cubic-bezier(.2,.7,.2,1) both }
+.wbFresh .elMain > .elTools { animation-delay: .1s }
+.wbFresh .elMain > :nth-child(2) { animation-delay: .75s }
+.wbFresh .elMain > .elInfo { animation-delay: 1.15s }
+.wbFresh .elMain > :is(.elScope, .elConsole) { animation-delay: 1.5s }
+.wbFresh .wbMain > .elRoot > .elStatus { animation-delay: 1.8s }
+@keyframes bwSide { from { opacity: 0; transform: translateX(-26px) } }
+@media (prefers-reduced-motion: reduce) { .wbFresh .wbMain .elRoot * , .wbFresh .wbMain > .elRoot > aside { animation: none } }
 </style></head>
 <body data-start-light data-phase="canvas"><header>
 <script>// Apply the palette before the first paint, independent of the open project or stage.
@@ -24430,6 +24472,7 @@ function updateAssistant(force = false, view = null) {
     const log = messages
       .map((m, i) => {
         if(m.prdIntro)return prd.intro(m)
+        if (m.board != null) return response(boardNotes(m), '', m.speaker)
         const plan = plans[m.planId]
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =
@@ -32296,7 +32339,7 @@ const demoDeck = (() => {
       'RoboCam · 演示目录',
       resume +
         group('白板', 'var(--ink)', chapters) +
-        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
+        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('circuit', '设计电路板，从头生成') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
         group('交付', 'var(--ink)', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
@@ -32340,6 +32383,12 @@ const demoDeck = (() => {
     if (key === 'battery') {
       command('deck:eng3')
       if (!S.power) ask(powerQuestion)
+      return true
+    }
+    // The interface is taken away first, so the colleague and its page are made again.
+    if (key === 'circuit') {
+      command('deck:eng3')
+      if (rcLab.forget('circuit')) ask('能帮我设计一下电路板吗？')
       return true
     }
     if (key === 'check') {
@@ -33975,11 +34024,11 @@ const benchKit = {
 }
 const benchRecipes = {
   circuit: { name: '电路', about: '两块板的走线和供电', icon: 'Cpu', role: 2, canvas: { type: 'pcb' }, left: { type: 'layers' }, bottom: ['scope'],
-    say: '看看电路走线', test: /(看|查|改).{0,3}(电路|走线|PCB|板子)$|(看|查|改).{0,3}(电路|PCB)(走线|板)/i },
-  structure: { name: '结构', about: '零件、受力和间隙', icon: 'Layers', role: 4, canvas: { type: 'cad' }, bottom: [], say: '看看结构怎么装的', test: /(看|查|改).{0,3}结构/ },
+    say: '能帮我设计一下电路板吗', test: /(看|查|改).{0,3}(电路|走线|PCB|板子)$|(看|查|改).{0,3}(电路|PCB)(走线|板)/i },
+  structure: { name: '结构', about: '零件、受力和间隙', icon: 'Layers', role: 4, canvas: { type: 'cad' }, bottom: [], say: '能帮我改一下外壳吗', test: /(看|查|改).{0,3}结构|(设计|改|调整)(一下|一个)?(外壳|结构)(吗|吧|呢)?[？?。]?$/ },
   desktop: { name: '软件', about: '电脑上怎么提醒你', icon: 'Monitor', role: 6, canvas: { type: 'app' }, left: { type: 'parts' }, bottom: ['debug'],
-    say: '看看电脑上怎么提醒我', test: /电脑上.{0,4}提醒|(看|改).{0,3}(桌面)?软件/ },
-  firmware: { name: '固件', about: '动作、亮度和协议', icon: 'CodeXml', role: 3, canvas: { type: 'firmware' }, left: { type: 'files' }, bottom: ['output', 'scope'], say: '看看固件代码', test: /(看|查|改).{0,3}固件(代码)?$/ },
+    say: '能帮我做电脑上的提醒吗', test: /(做|设计).{0,4}电脑上.{0,3}提醒|电脑上.{0,4}提醒|(看|改).{0,3}(桌面)?软件/ },
+  firmware: { name: '固件', about: '动作、亮度和协议', icon: 'CodeXml', role: 3, canvas: { type: 'firmware' }, left: { type: 'files' }, bottom: ['output', 'scope'], say: '能帮我写一下固件吗', test: /(写|做|设计)(一下|一个)?固件(吗|吧|呢)?[？?。]?$|(看|查|改).{0,3}固件(代码)?$/ },
   produce: { name: '生产', about: '小批量怎么一步步做出来', icon: 'Package', role: 5, bottom: ['checks'], say: '帮我安排小批量生产',
     test: /(安排|规划|准备|组织).{0,8}(生产|量产|制作)|生产(界面|流程|安排|计划)|小批量/,
     left: { type: 'list', title: '要准备的东西', items: [['外壳和背夹打印件', 1], ['主控板和灯板', 2], ['主控模组', 3], ['舵机和摄像头', 4], ['电源和线材', 5], ['包装和说明书', 7]] },
@@ -34507,6 +34556,360 @@ function createDesktop({ ui, cmd, icon, screen, frame, toolbar, syntax, repaint,
   const context = () => { const s = st(), tool = titles[screen()]; return s.view === 'code' ? s.file + (s.line ? ' · 第 ' + s.line + ' 行' : '') : tool || '完成提醒' }
   return { page, debug, overlay, bind, bindMain, command, reply, take, context, stop: () => { cancelAnimationFrame(timer); if (st().run) st().run.on = false }, dirty: () => changes().length > 0 }
 }
+</script><script>// The circuit engineer at work. RoboCam's boards are already designed, so this rebuilds the
+// real layout in the order a person would draw it: outline, parts, traces, then checks that
+// are computed from the same data. It is a replay and says so.
+const boardGoal = /(设计|画|做|布|重画|开发).{0,8}(电路板|线路板|主控板|灯板|PCB|板子)(?!.{0,4}(界面|页面|多少|成本|价))|(电路板|线路板|PCB|板子).{0,4}(设计|画|做)(一下|出来|好)/i
+const boardAsked = q => boardGoal.test(q) && !/不用|不要|多少钱|成本|报价|几块钱|生产|采购/.test(q)
+const boardNames = ['主控板', '灯板']
+const boardSizes = ['60.83 × 54.74', '85 × 40']
+const boardPhases = ['画板框', '摆元件', '走线', '检查']
+const boardPower = /^(DC_FUSED_5V|VCC|VBUS_IN|V5|3V3|LED_1 5V|\$1N(33|125|129|132))$/
+const boardMm = mil => (mil * .0254).toFixed(2)
+
+// Everything the checks say is worked out here from pads, traces and vias.
+const boardFacts = (() => {
+  const cache = new Map()
+  const near = (x, y, s) => {
+    const dx = s[4] - s[2], dy = s[5] - s[3], l = dx * dx + dy * dy
+    const k = l ? Math.max(0, Math.min(1, ((x - s[2]) * dx + (y - s[3]) * dy) / l)) : 0
+    return Math.hypot(x - s[2] - k * dx, y - s[3] - k * dy)
+  }
+  const side = (s, x, y) => (s[4] - s[2]) * (y - s[3]) - (s[5] - s[3]) * (x - s[2]) > 0
+  const apart = (a, b) => side(a, b[2], b[3]) !== side(a, b[4], b[5]) && side(b, a[2], a[3]) !== side(b, a[4], a[5]) ? 0
+    : Math.min(near(a[2], a[3], b), near(a[4], a[5], b), near(b[2], b[3], a), near(b[4], b[5], a))
+  // A trace reaches a pad when its line crosses the pad's own rectangle.
+  const touches = (t, p) => {
+    const cos = Math.cos(-p.turn), sin = Math.sin(-p.turn), n = Math.max(1, Math.ceil(Math.hypot(t[4] - t[2], t[5] - t[3]) / 4))
+    for (let i = 0; i <= n; i++) {
+      const dx = t[2] + (t[4] - t[2]) * i / n - p.x, dy = t[3] + (t[5] - t[3]) * i / n - p.y
+      if (Math.abs(dx * cos - dy * sin) <= p.w / 2 + t[6] / 2 && Math.abs(dx * sin + dy * cos) <= p.h / 2 + t[6] / 2) return true
+    }
+    return false
+  }
+  function measure(b) {
+    const pads = b.chips.flatMap(([ref, , x, y, angle, list]) => list.map(([pin, px, py, w, h, tilt, net]) => {
+      const r = angle * Math.PI / 180
+      return { ref, pin, net, w, h, turn: (angle - tilt) * Math.PI / 180, x: x + px * Math.cos(r) - py * Math.sin(r), y: y + px * Math.sin(r) + py * Math.cos(r) }
+    }))
+    const nets = [...new Set(pads.map(p => p.net).filter(Boolean))], open = []
+    for (const net of nets) {
+      const T = b.tracks.filter(t => t[0] === net), V = b.vias.filter(v => v[3] === net), P = pads.filter(p => p.net === net)
+      const root = [...Array(T.length + V.length + P.length).keys()]
+      const find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i }
+      const join = (i, j) => { root[find(i)] = find(j) }
+      T.forEach((t, i) => {
+        // The export leaves out the short arcs at corners, so ends this close count as joined.
+        for (let j = i + 1; j < T.length; j++) if (T[j][1] === t[1] && apart(t, T[j]) <= Math.max(26, (t[6] + T[j][6]) / 2)) join(i, j)
+        V.forEach((v, j) => { if (near(v[0], v[1], t) <= v[2] / 2 + t[6] / 2) join(i, T.length + j) })
+        P.forEach((p, j) => { if (touches(t, p)) join(i, T.length + V.length + j) })
+      })
+      if (new Set(P.map((p, j) => find(T.length + V.length + j))).size > 1) open.push(net)
+    }
+    let gap = { mil: Infinity }
+    b.tracks.forEach((t, i) => {
+      for (let j = i + 1; j < b.tracks.length; j++) {
+        const o = b.tracks[j]
+        if (o[1] !== t[1] || o[0] === t[0] || !o[0] || !t[0]) continue
+        const mil = apart(t, o) - (t[6] + o[6]) / 2
+        if (mil < gap.mil) {
+          const [x, y] = [[t[2], t[3], o], [t[4], t[5], o], [o[2], o[3], t], [o[4], o[5], t]].sort((a, c) => near(...a) - near(...c))[0]
+          gap = { mil, x, y, nets: [t[0], o[0]], layer: t[1] }
+        }
+      }
+    })
+    const inside = (x, y) => b.outline.reduce((odd, [x1, y1], i) => {
+      const [x2, y2] = b.outline[(i + 1) % b.outline.length]
+      return y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !odd : odd
+    }, false)
+    return { pads, nets, open, gap, outside: b.chips.filter(c => !inside(c[2], c[3])).map(c => c[0]) }
+  }
+  return b => { if (!cache.has(b)) cache.set(b, measure(b)); return cache.get(b) }
+})()
+
+// The order of work and when each piece starts, in milliseconds.
+function boardPlan(b) {
+  const facts = boardFacts(b), big = b.chips.length > 60
+  const plan = { chips: new Map(), tracks: [], notes: [], marks: [], links: [] }
+  let t = 0
+  const say = (phase, text, focus) => plan.notes.push({ at: t, phase, text, focus })
+  say(0, big ? '灯板要放两只眼睛，先定外形' : '先看要装哪些东西，再定外形'); t += 1300
+  plan.outline = [t, 1500]; say(0, `画外形 ${big ? boardSizes[1] : boardSizes[0]} mm`); t += 1900
+
+  const kind = ([ref]) => /^H/.test(ref) ? 0 : /^(J|CN)/.test(ref) ? 1 : /^(U|Q|Y)/.test(ref) ? 2 : 3
+  const groups = [
+    ['先定安装孔', '固定位置最先占住'],
+    [big ? '放接口' : '放电源、USB、灯板和舵机接口', '线从这里进出'],
+    [big ? '排灯珠，按两只眼睛的位置' : '放主控和芯片', '走线围着它们走'],
+    ['放电阻、电容和保险丝', '贴着要保护的芯片'],
+  ]
+  plan.phase = [0, t]
+  say(1, '按谁最不能动来排先后'); t += 900
+  const step = Math.min(165, 7000 / b.chips.length)
+  groups.forEach(([title], k) => {
+    const list = b.chips.filter(c => kind(c) === k).sort((a, c) => a[0].localeCompare(c[0], 'en', { numeric: true }))
+    if (!list.length) return
+    say(1, title); t += 450
+    for (const c of list) { plan.chips.set(c[0], [t, 260]); t += k < 3 && !big ? step * 1.5 : step }
+    t += 350
+  })
+
+  plan.phase.push(t)
+  say(2, '哪些脚要连在一起，先用细线标出来'); t += 1300
+  const names = [...new Set(b.tracks.map(k => k[0]))], width = n => Math.max(...b.tracks.filter(k => k[0] === n).map(k => k[6]))
+  const rank = n => n === 'GND' || !n ? 3 : boardPower.test(n) ? 0 : /^(DU|D1|D2)/.test(n) ? 1 : 2
+  const order = names.sort((a, c) => rank(a) - rank(c) || width(c) - width(a))
+  const total = b.tracks.reduce((n, k) => n + Math.hypot(k[4] - k[2], k[5] - k[3]), 0), speed = 9500 / total
+  const why = ['先走供电，线要宽', '再走 USB，两根线并排', '走信号线', '最后接地']
+  let was = -1
+  for (const net of order) {
+    const k = rank(net)
+    if (k !== was) { was = k; say(2, why[k]); t += 420 }
+    // Follow the trace from end to end, so the line grows like a hand drew it.
+    const left = b.tracks.map((s, i) => [s, i]).filter(([s]) => s[0] === net)
+    const from = t
+    let at = left[0] && [left[0][0][2], left[0][0][3]]
+    while (left.length) {
+      let best = 0, flip = false, d = Infinity
+      left.forEach(([s], i) => {
+        const a = Math.hypot(s[2] - at[0], s[3] - at[1]), z = Math.hypot(s[4] - at[0], s[5] - at[1])
+        if (Math.min(a, z) < d) { d = Math.min(a, z); best = i; flip = z < a }
+      })
+      const [[s, i]] = left.splice(best, 1), long = Math.max(5, Math.hypot(s[4] - s[2], s[5] - s[3]) * speed)
+      plan.tracks[i] = [t, long, flip]
+      plan.marks.push({ at: t, x: flip ? s[4] : s[2], y: flip ? s[5] : s[3], to: flip ? [s[2], s[3]] : [s[4], s[5]], long, net, width: s[6] })
+      at = flip ? [s[2], s[3]] : [s[4], s[5]]
+      t += long
+    }
+    // Pads still waiting for a trace, joined the shortest way.
+    const wait = net && net !== 'GND' ? facts.pads.filter(p => p.net === net) : []
+    const done = wait.splice(0, 1)
+    while (wait.length) {
+      let pair, d = Infinity
+      for (const a of done) for (const c of wait) { const l = Math.hypot(a.x - c.x, a.y - c.y); if (l < d) { d = l; pair = [a, c] } }
+      plan.links.push([...pair, from, t])
+      done.push(...wait.splice(wait.indexOf(pair[1]), 1))
+    }
+  }
+  plan.vias = b.vias.map(([x, y, , net]) => {
+    let at = t, d = Infinity
+    b.tracks.forEach((s, i) => { if (s[0] === net) for (const e of [0, 2]) { const l = Math.hypot(s[2 + e] - x, s[3 + e] - y); if (l < d) { d = l; at = plan.tracks[i][0] + plan.tracks[i][1] } } })
+    return at
+  })
+  t += 500
+
+  plan.phase.push(t)
+  for (const [i, text] of ['元件有没有超出外形', '该连的脚有没有都连上', '线和线之间最窄有多少', '还有哪些没法在这里确认'].entries()) { say(3, text, ['outline', 'nets', 'gap', ''][i]); t += 1250 }
+  plan.end = t
+  return plan
+}
+
+const boardResult = (b, i) => {
+  const f = boardFacts(b), rest = f.nets.length - f.open.length, gnd = f.open.includes('GND'), others = f.open.filter(n => n !== 'GND')
+  return [
+    f.outside.length ? `${f.outside.join('、')} 的中心在外形之外` : `${b.chips.length} 个元件都在外形以内`,
+    `${rest} 组连线已接通（圆弧转角没有导出，断口小于 0.7 mm 按连着算）` + (others.length ? `，${others.join('、')} 还断着` : '') + (gnd ? '。GND 要靠铺铜，这份数据里没有铺铜，没法确认' : ''),
+    `两条线最窄处约 ${boardMm(f.gap.mil)} mm，在 ${f.gap.nets.join(' 和 ')} 之间，下单前要问板厂能不能做`,
+    i ? '亮度和发热没有实测，Gerber 还没导出' : '供电按 3 A 估算，没有实测，Gerber 还没导出',
+  ]
+}
+
+// What the engineer writes in the conversation while drawing. Reloading shows it finished.
+function boardNotes(m) {
+  const b = rcEngineeringData.pcb[m.board], live = boardLive?.m === m ? boardLive : null, step = live ? live.phase : 4
+  const text = [
+    `${boardSizes[m.board]} mm`,
+    live && step === 1 ? `${live.placed} / ${b.chips.length} 个` : `${b.chips.length} 个，先放固定位置的，再放芯片，最后放小件`,
+    live && step === 2 ? live.note : '供电最宽，然后是信号，最后接地',
+    live && step === 3 ? live.note : '四项，结果在下面',
+  ]
+  const rows = boardPhases.map((name, i) => `<li class="${i < step ? 'done' : i === step ? live.on ? 'now' : 'held' : ''}"><i>${i < step ? I('Check', 12) : ''}</i><b>${name}</b><span>${i <= step ? esc(text[i]) : ''}</span></li>`).join('')
+  return `<ol class="bwSteps">${rows}</ol>` + (step < 4 ? '' : `<p class="bwSum">${boardNames[m.board]}画好了，检查结果：</p><ul class="bwFound">${boardResult(b, m.board).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+    <div class="bwNext">${btn('lab-bwgap:' + m.board, '看最窄处', 'chatAct')}${btn('lab-bwstart:' + (1 - m.board), '接着画' + boardNames[1 - m.board], 'chatAct')}</div>`)
+}
+let boardLive = null
+
+function createBoardWork({ ui, cmd, room, refresh }) {
+  const plans = new Map()
+  const planOf = i => { if (!plans.has(i)) plans.set(i, boardPlan(rcEngineeringData.pcb[i])); return plans.get(i) }
+  const now = () => ui().work || null
+  // The board on screen, if the engineer is still drawing it.
+  const shown = () => { const w = now(); return w && w.board === ui().board ? w : null }
+
+  // An empty board waits while the interface is put together.
+  function prepare(i) {
+    const u = ui()
+    u.work = { board: i, t: 0, on: false, phase: 0, note: '', placed: 0, m: null }
+    Object.assign(u, { board: i, chip: i ? 'CN1' : 'U1', net: '', zoom: 1, pan: [0, 0], layer: [true, true, true, true] })
+    boardLive = null
+  }
+  function start() {
+    const w = now()
+    if (!w || w.m) return
+    w.m = { q: '', a: boardNames[w.board] + '画好了。', board: w.board, name: roles[2], speaker: 2, ctx: '电路', at: Date.now(), rev: S.rev, workspaceEvent: true }
+    ;(agentRooms[room] ||= emptyRoom()).messages.push(w.m)
+    w.on = true
+    boardLive = w
+    if (calm()) w.t = planOf(w.board).end
+    refresh()
+  }
+  function finish() {
+    const w = now()
+    if (!w) return
+    ui().work = null
+    boardLive = null
+    ;(ui().drawn ||= {})[w.board] = true
+    refresh()
+    save()
+  }
+  const skip = () => { const w = now(); if (w) { if (!w.m) start(); if (now()) finish() } }
+  function hold(on = !now()?.on) {
+    const w = now()
+    if (!w?.m || w.on === on) return
+    w.on = on
+    sync()
+  }
+
+  const intro = i => `我来画${boardNames[i]}。这块板 RoboCam 已经设计好了，我按真实数据从头画一遍给你看，不是现场新设计。中途可以说“停一下”，也可以直接跳到最后。`
+  // Words that steer the work while it runs.
+  function heard(q) {
+    if (!now()) return ''
+    if (/^(先)?(停|暂停|等一下|等等)/.test(q)) { hold(false); return `好，停在“${boardPhases[now().phase]}”这一步。说“继续”我就接着画。` }
+    if (/^(继续|接着画|接着来|往下)/.test(q) && !/灯板|主控/.test(q)) { hold(true); return '好，接着画。' }
+    if (/^(跳过|直接(看|给)|快进|不看了)/.test(q)) {
+      const i = now().board
+      skip()
+      return `好，${boardNames[i]}直接画完了。\n` + boardResult(rcEngineeringData.pcb[i], i).join('。\n') + '。'
+    }
+    return ''
+  }
+
+  // How much of each piece is on the board at this moment. 1 once nothing is being drawn.
+  function amount() {
+    const w = shown()
+    if (!w) return null
+    const p = planOf(w.board), part = (at, long) => Math.max(0, Math.min(1, (w.t - at) / long))
+    return {
+      outline: part(...p.outline), chip: ref => part(...p.chips.get(ref)), track: i => part(p.tracks[i][0], p.tracks[i][1]), flip: i => p.tracks[i][2],
+      via: i => w.t >= p.vias[i], links: w.t >= p.phase[2] ? p.links.filter(l => w.t < l[3]) : [], fade: part(p.phase[2], 700), check: p.notes.findLast(n => n.at <= w.t)?.focus || '',
+    }
+  }
+  const last = (list, t) => { let a = 0, z = list.length; while (a < z) { const k = a + z >> 1; list[k].at <= t ? a = k + 1 : z = k } return list[a - 1] }
+  // Where the engineer's hand is, in board units.
+  function hand() {
+    const w = shown(), b = rcEngineeringData.pcb[w.board], p = planOf(w.board)
+    if (w.phase === 0) {
+      const k = Math.max(0, Math.min(1, (w.t - p.outline[0]) / p.outline[1])) * b.outline.length, i = Math.floor(k), a = b.outline[i % b.outline.length], z = b.outline[(i + 1) % b.outline.length]
+      return [a[0] + (z[0] - a[0]) * (k - i), a[1] + (z[1] - a[1]) * (k - i)]
+    }
+    if (w.phase === 1) { const c = b.chips.find(c => c[0] === w.ref); return c ? [c[2], c[3]] : b.outline[0] }
+    if (w.phase === 2) {
+      const s = last(p.marks, w.t)
+      if (!s) { const c = b.chips.find(c => c[0] === w.ref); return c ? [c[2], c[3]] : b.outline[0] }
+      const k = Math.min(1, (w.t - s.at) / s.long)
+      return [s.x + (s.to[0] - s.x) * k, s.y + (s.to[1] - s.y) * k]
+    }
+    const f = boardFacts(b)
+    return [f.gap.x, f.gap.y]
+  }
+
+  const bar = () => {
+    const w = shown()
+    if (!w) return ''
+    return `<div class="bwBar"><div><b></b><span></span></div>${cmd('bwhold', I('Pause', 14) + '<span>暂停</span>', 'bwHold')}${cmd('bwskip', '跳过')}<i class="bwLine"><i></i></i></div>`
+  }
+  const layer = () => !shown() ? '' : `<em class="bwTag">回放 RoboCam 已有的设计</em>
+      <div class="bwHand" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 2 17 9.2 10.6 11 8 17Z"/></svg><span>${roles[2]}</span></div>`
+  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text }
+  let wrote = '', x, y
+  // Everything around the canvas follows the hand: list, properties, count and conversation.
+  function sync() {
+    const w = shown()
+    if (!w || !$('.bwBar')) return
+    const b = rcEngineeringData.pcb[w.board], p = planOf(w.board)
+    w.phase = w.t < p.phase[1] ? 0 : w.t < p.phase[2] ? 1 : w.t < p.phase[3] ? 2 : 3
+    w.note = w.m ? last(p.notes, w.t)?.text || '' : '正在准备画布'
+    w.placed = 0
+    for (const [ref, [at]] of p.chips) if (at <= w.t) { w.placed++; w.ref = ref }
+    let lines = 0
+    for (const [at] of p.tracks) if (at <= w.t) lines++
+    put($('.bwBar b'), w.m ? w.on ? boardPhases[w.phase] : '已暂停' : '准备')
+    put($('.bwBar div span'), w.note)
+    $('.bwLine i').style.width = w.t / p.end * 100 + '%'
+    const hold = $('.bwHold')
+    if (hold.dataset.on !== String(w.on)) { hold.dataset.on = String(w.on); hold.innerHTML = I(w.on || !w.m ? 'Pause' : 'Play', 14) + `<span>${w.on || !w.m ? '暂停' : '继续'}</span>`; hold.disabled = !w.m }
+    $('.wbPlace')?.classList.toggle('wbBusy', w.on)
+    put($('.elBoard small'), w.phase < 1 ? boardSizes[w.board] + ' mm' : `${w.placed} / ${b.chips.length} 个元件　${lines} / ${b.tracks.length} 段走线`)
+    // The parts list fills as parts reach the board.
+    if (Number($('.elChips').dataset.n) !== w.placed) {
+      $('.elChips').dataset.n = w.placed
+      for (const n of $$('.elChips button')) n.hidden = !(p.chips.get(n.dataset.c.split(':')[1])?.[0] <= w.t)
+      put($('.elChips').closest('.elGroup').querySelector('h5'), '元件 · ' + w.placed)
+      const fresh = $(`.elChips [data-c="lab-chip:${w.ref}"]`), list = $('.elChips')
+      for (const n of $$('.elChips button.chosen')) n.classList.remove('chosen')
+      if (fresh && w.phase === 1) { fresh.classList.add('chosen'); const rail = fresh.closest('.elList'), low = fresh.getBoundingClientRect().bottom - rail.getBoundingClientRect().bottom; if (low > 0) rail.scrollTop += low + 12 }
+    }
+    const c = b.chips.find(c => c[0] === w.ref), s = last(p.marks, w.t), info = w.phase === 0 ? ['外形', boardSizes[w.board] + ' mm']
+      : w.phase === 1 ? c ? [`${c[0]}　${c[0] === 'U1' && !w.board ? 'XIAO ESP32-S3' : c[1]}`, `连到　${[...new Set(c[5].map(k => k[6]).filter(Boolean))].join(' · ') || '没有电气连接'}`] : ['元件', '还没开始放']
+      : w.phase === 2 ? s ? [s.net || '未命名网络', `线宽 ${boardMm(s.width)} mm　连 ${boardFacts(b).pads.filter(k => k.net === s.net).length} 个焊盘`] : ['走线', '细线表示还没连上的脚']
+      : ['检查', w.note]
+    put($('.elInfo strong'), info[0]); put($('.elInfo p'), info[1])
+    // The conversation is only rewritten when its words change.
+    const words = [w.phase, w.on, w.phase === 1 ? w.placed : w.note].join()
+    const steps = w.m && [...thread.querySelectorAll('.bwSteps')].at(-1)
+    if (steps && words !== wrote) {
+      wrote = words
+      const box = document.createElement('div')
+      box.innerHTML = boardNotes(w.m)
+      steps.replaceChildren(...box.querySelector('.bwSteps').children)
+    }
+  }
+  // Runs with the canvas. Leaving the page or the board leaves the work where it was.
+  function run(draw, place) {
+    let frame, was = performance.now(), dead = false
+    x = y = undefined
+    const tick = time => {
+      if (dead) return
+      const w = shown()
+      if (!w) return
+      const dt = Math.min(90, time - was)
+      was = time
+      if (w.on) w.t += dt
+      if (w.t >= planOf(w.board).end) return finish()
+      sync()
+      draw()
+      const el = $('.bwHand')
+      if (el && w.m) {
+        const [hx, hy] = place(hand())
+        const k = x === undefined ? 1 : 1 - Math.exp(-dt / (w.phase === 2 ? 45 : 90))
+        x = (x ?? hx) + (hx - (x ?? hx)) * k; y = (y ?? hy) + (hy - (y ?? hy)) * k
+        el.hidden = false
+        el.style.transform = `translate(${x}px,${y}px)`
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    if (shown()) { wrote = ''; frame = requestAnimationFrame(tick) }
+    return () => { dead = true; cancelAnimationFrame(frame) }
+  }
+  function command(k, arg) {
+    const u = ui(), w = now()
+    if (k === 'bwhold') hold()
+    else if (k === 'bwskip') skip()
+    else if (k === 'bwstart') { prepare(arg === undefined ? u.board : Number(arg)); start() }
+    else if (k === 'bwgap') {
+      const i = Number(arg), b = rcEngineeringData.pcb[i], g = boardFacts(b).gap
+      if (w) skip()
+      Object.assign(u, { board: i, net: '', spot: { board: i, x: g.x, y: g.y } })
+      refresh()
+    } else {
+      // Picking something yourself means you want to look, so the engineer waits.
+      if (w?.on && ['chip', 'net'].includes(k)) { hold(false); notify('先停在这里，点“继续”接着画') }
+      return false
+    }
+    return true
+  }
+  return { prepare, start, skip, intro, heard, amount, bar, layer, run, sync, command, now, shown }
+}
 </script><script>// Second-level navigation of the workbench. It starts with the whole model only. V1's
 // specialist screens are kept as they were and join as tabs once the conversation calls
 // for them. Each belongs to one specialist, whose conversation stacks in front.
@@ -34541,9 +34944,10 @@ const benchAsked = (q, here) => {
   if (tool) return tool
   const soft = softAsked(q, here)
   if (soft) return soft
+  if (boardAsked(q)) return 'circuit'
   const recipe = Object.keys(benchRecipes).find(k => benchRecipes[k].test.test(q) || benchRecipes[k].say === q)
   if (recipe) return recipe
-  if (/选型|换型号/.test(q)) return 'cost'
+  if (/选型|换型号|便宜.{0,5}(零件|型号)|(零件|型号).{0,6}(便宜|划算)/.test(q)) return 'cost'
   const names = { desktop: '软件|桌面软件|桌面端|桌面客户端', circuit: '电路|PCB|硬件界面', firmware: '固件|代码', cost: '报价表|价格表', structure: '结构|装配树', home: '整机' }
   return Object.keys(names).find(k => new RegExp(`(打开|进入|切到|切换到|调出).{0,6}(${names[k]})|^(${names[k]})(界面|页面)?[。！!]?$`, 'i').test(q)
     || k === 'desktop' && /(加|做|新增|创建|开发).{0,6}(桌面软件|桌面端)/.test(q)) || ''
@@ -34552,8 +34956,8 @@ const benchReplies = {
   ...Object.fromEntries(Object.entries(structureTools).map(([k, t]) => [k, t.reply])),
   home: '回到整机了。',
   check: '我按固件的步进规则跑一遍，电流超过上限就停下。跑不出来的项目列在下面，拿到实物后把结果记进来。',
-  structure: '结构工程师来负责。可以在装配树里选零件，也可以圈出要改的地方。',
-  circuit: '硬件工程师来负责。两块板的走线和元件都在里面。',
+  structure: '结构工程师来负责，在现在这版外壳上改。可以在装配树里选零件，也可以圈出要改的地方。',
+  circuit: '硬件工程师来负责。两块板都已经画好，想看是怎么画出来的，就说“从头画一遍电路板”。',
   firmware: '固件工程师来负责。选中代码行就可以提问。',
   produce: '交付专家来负责。步骤是按现有零件排的草稿，还没有真正装过一台。',
   energy: '硬件工程师来负责。拖动左边的数值，能看到续航怎么变。',
@@ -34564,10 +34968,11 @@ const benchReplies = {
 // five steps and follows the work: later ones wait for the topic that leads to them.
 const benchIdeas = [
   { at: 'home', title: '跑一遍提醒', about: '从任务完成到亮眼，看哪步出问题', q: '把完成提醒跑一遍', screen: 'check' },
+  { at: 'home', title: '设计电路板', about: '看工程师一步步画出来', q: '能帮我设计一下电路板吗？', screen: 'circuit' },
   { at: 'home', title: '加电池', about: '不连电脑也能用', q: '加电池，不连电脑也能用', topic: 'battery' },
   { at: 'home', title: '算成本', about: '做 50 台要多少钱', q: '做 50 台要多少钱？', topic: 'cost' },
   { at: 'home', title: '估算续航', about: '电池容量和待机电流', q: '续航能有多久？', topic: 'runtime', after: ['battery'] },
-  { at: 'home', title: '比选型', about: '换型号，填写报价', q: '打开选型表', screen: 'cost', after: ['cost'] },
+  { at: 'home', title: '比选型', about: '换型号，填写报价', q: '有没有更便宜的零件型号？', screen: 'cost', after: ['cost'] },
   { at: 'home', title: '看内部', about: '拆开外壳，看零件怎么装', q: '看看里面怎么装的', topic: 'inside' },
   { at: 'structure', title: '查应力', about: '推一下头部，会不会断', q: '推一下头部，颈座会不会断？', screen: 'stress' },
   { at: 'structure', title: '查干涉', about: '点头时外壳会不会碰到', q: '点头的时候会不会碰到？', screen: 'clash' },
@@ -34657,7 +35062,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   }
   function ideas() {
     const d = desk(), known = k => d.asked.includes(k) || d.open.includes(k)
-    return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
+    return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) && !d.made.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
   }
   const mark = icon => `<svg class="wbMark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--tab-hue)"/><g transform="translate(5 5) scale(.583)" fill="none" style="stroke:var(--mark-ink,#15171c)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[icon]}</g></svg>`
   const hue = k => k === 'home' ? 'var(--wb-plain)' : bound(k)
@@ -34666,7 +35071,7 @@ function createScreens({ ui, cmd, generated, busy }) {
   const sayOrder = ['desktop', 'produce', 'circuit', 'structure', 'firmware']
   function strip() {
     const u = ui(), now = current(), here = place(), at = benchScreens[here], d = desk(), gen = u.gen?.spec && u.gen.host === now ? u.gen.id : ''
-    const working = u.power && places().some(busy)
+    const working = u.work?.on || u.power && places().some(busy)
     const tab = (command, label, icon, on, cls = '', extra = '') => `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" ${on ? 'aria-current="true"' : ''} ${extra}>${I(icon, 16)}<span>${esc(label)}</span></button>`
     const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
     let tools
@@ -34970,17 +35375,18 @@ const rcLab = (() => {
       toolbar(
         'Layers',
         sourceName() + '.pcb',
-        netBox +
+        boardWork.shown() ? boardWork.bar() : netBox +
           icon('minus', 'Minus', '缩小') +
           cmd('fit', Math.round(u.zoom * 100) + '%', 'elZoom', '适合视图') +
           icon('plus', 'Plus', '放大') +
-          icon('fit', 'Scan', '适合视图'),
+          icon('fit', 'Scan', '适合视图') +
+          (boardWork.now() ? '' : icon('bwstart', 'RotateCcw', '从头看这块板怎么画出来')),
       ) +
         '<div class="elBoard"><canvas aria-label="PCB 走线，拖动平移，滚轮缩放"></canvas><small>' +
         (u.board ? '85 × 40' : '60.83 × 54.74') +
         ' mm　/　' +
         b.tracks.length +
-        ' 段走线</small></div>' +
+        ' 段走线</small>' + boardWork.layer() + '</div>' +
         (u.net
           ? inspect(
               u.net + ' · ' + netPads().length + ' 个焊盘',
@@ -35013,6 +35419,7 @@ const rcLab = (() => {
       h = Math.max(...ys) - top
     let scale, ox, oy, drag
     function draw() {
+      const part = boardWork.amount()
       const d = window.devicePixelRatio || 1,
         W = canvas.clientWidth,
         H = canvas.clientHeight
@@ -35024,19 +35431,34 @@ const rcLab = (() => {
       c.setTransform(d * scale, 0, 0, d * scale, d * ox, d * oy)
       c.lineCap = 'round'
       c.lineJoin = 'round'
-      c.beginPath()
-      b.outline.forEach(([x, y]) => c.lineTo(x, y))
-      c.closePath()
+      const edge = () => {
+        c.beginPath()
+        b.outline.forEach(([x, y]) => c.lineTo(x, y))
+        c.closePath()
+      }
+      edge()
       c.fillStyle = '#18263a'
+      if (part) c.globalAlpha = Math.max(0, part.outline * 4 - 3)
       c.fill()
-      c.strokeStyle = '#96b5cc'
-      c.lineWidth = 1.4 / scale
+      c.globalAlpha = 1
+      c.strokeStyle = part?.check === 'outline' ? '#71ffdc' : '#96b5cc'
+      c.lineWidth = (part?.check === 'outline' ? 3 : 1.4) / scale
+      if (part && part.outline < 1) {
+        const at = part.outline * b.outline.length
+        c.beginPath()
+        for (let i = 0; i <= at; i++) c.lineTo(...b.outline[i % b.outline.length])
+        const i = Math.floor(at), [x, y] = b.outline[i % b.outline.length], [x1, y1] = b.outline[(i + 1) % b.outline.length]
+        if (at) c.lineTo(x + (x1 - x) * (at - i), y + (y1 - y) * (at - i))
+      }
       c.stroke()
       const color = (net, base) => (u.net ? (net === u.net ? '#fff175' : base + '38') : base)
       for (const layer of [2, 1])
         if (u.layer[layer - 1]) {
-          for (const [net, l, x, y, x1, y1, width] of b.tracks) {
-            if (l !== layer) continue
+          for (const [i, [net, l, xa, ya, xb, yb, width]] of b.tracks.entries()) {
+            const k = part ? part.track(i) : 1
+            if (l !== layer || !k) continue
+            const back = k < 1 && part.flip(i), x = back ? xb : xa, y = back ? yb : ya
+            const x1 = x + ((back ? xa : xb) - x) * k, y1 = y + ((back ? ya : yb) - y) * k
             c.strokeStyle = color(net, l === 1 ? '#fc6966' : '#418cff')
             c.lineWidth = Math.max(0.75 / scale, width * 0.89)
             c.beginPath()
@@ -35052,7 +35474,8 @@ const rcLab = (() => {
         c.fill()
       }
       if (u.layer[2])
-        for (const [x, y, size, net] of b.vias) {
+        for (const [i, [x, y, size, net]] of b.vias.entries()) {
+          if (part && !part.via(i)) continue
           dot(x, y, size / 2, color(net, '#94b8bb'))
           dot(x, y, size * 0.23, '#0e1621')
         }
@@ -35060,7 +35483,10 @@ const rcLab = (() => {
         c.save()
         c.translate(x, y)
         c.rotate((angle * Math.PI) / 180)
-        if (u.layer[2])
+        const set = part ? part.chip(name) : 1
+        c.globalAlpha = set
+        if (set < 1) c.scale(1.35 - set * .35, 1.35 - set * .35)
+        if (u.layer[2] && set)
           for (const [pin, px, py, pw, ph, rot, net, hole] of pads) {
             c.save()
             c.translate(px, py)
@@ -35075,7 +35501,8 @@ const rcLab = (() => {
         c.restore()
       }
       for (const [name, model, x, y, angle, pads] of b.chips) {
-        const sel = !u.net && name === u.chip
+        const sel = !u.net && name === u.chip && !part?.track
+        if (part && part.chip(name) < 1) continue
         if (!u.layer[3] && !sel) continue
         const size = Math.min(15 / scale, Math.max(6 / scale, u.board ? 34 : 49))
         c.font = 'bold ' + size + 'px Consolas, monospace'
@@ -35097,7 +35524,26 @@ const rcLab = (() => {
           )
         }
       }
-      $('.elZoom').textContent = Math.round(u.zoom * 100) + '%'
+      // Pins still waiting for a trace, then the tightest gap.
+      if (part?.links.length) {
+        c.strokeStyle = '#d5e6ff'
+        c.lineWidth = 0.8 / scale
+        c.globalAlpha = part.fade * 0.5
+        c.beginPath()
+        for (const [p, q] of part.links) { c.moveTo(p.x, p.y); c.lineTo(q.x, q.y) }
+        c.stroke()
+        c.globalAlpha = 1
+      }
+      const tight = part?.check === 'gap' || u.spot?.board === u.board
+      if (tight) {
+        const { x, y } = boardFacts(b).gap
+        c.strokeStyle = '#ffca3d'
+        c.lineWidth = 2.4 / scale
+        c.beginPath()
+        c.arc(x, y, 20 / scale, 0, Math.PI * 2)
+        c.stroke()
+      }
+      if ($('.elZoom')) $('.elZoom').textContent = Math.round(u.zoom * 100) + '%'
     }
     const resize = new ResizeObserver(draw)
     resize.observe(canvas)
@@ -35134,13 +35580,24 @@ const rcLab = (() => {
         (n) => (n.hidden = !n.textContent.toLowerCase().includes(e.target.value.toLowerCase())),
       )
     }
-    $('#elNet').onchange = (e) => {
+    if ($('#elNet')) $('#elNet').onchange = (e) => {
       u.net = e.target.value
       repaint()
       $('#elNet').focus({ preventScroll: true })
     }
+    if (u.spot?.board === u.board && !u.spot.seen) {
+      u.spot.seen = true
+      u.zoom = 1
+      u.pan = [0, 0]
+      draw()
+      const { x, y } = u.spot, z = 5
+      u.pan = [-(x - lo - w / 2) * scale * z, -(y - top - h / 2) * scale * z]
+      u.zoom = z
+    }
     draw()
-    return () => resize.disconnect()
+    boardWork.sync()
+    const rest = boardWork.run(draw, ([x, y]) => [x * scale + ox, y * scale + oy])
+    return () => { rest(); resize.disconnect() }
   }
   function syntax(line) {
     return line
@@ -35280,6 +35737,7 @@ const rcLab = (() => {
   const verifier = createVerifier({ ui, cmd, screen: () => screens.current(), paint: repaintCad, act: () => disposeView.act?.() })
   const structureJob = createStructure({ ui, cmd, screen: () => screens.current(), paint: paintTool, refreshModel: () => disposeView.refresh?.() })
   const software = createDesktop({ ui, cmd, icon, screen: () => screens.current(), frame: (...a) => frame(...a), toolbar, syntax, repaint: () => repaint(), paint: paintTool, show, ripple: v => screens.ripple(v) })
+  const boardWork = createBoardWork({ ui, cmd, room: benchScreens.circuit.room, refresh: () => { if (eng === 1 && stage === 'engine') repaint(); else updateAssistant(true) } })
   const faces = createInterfaces({ ui, cmd, screen: () => screens.current(), frame: (...a) => frame(...a), toolbar, inspect, curve: generator.curve, repaint: () => repaint(), keep: f => f() })
   const toolPanel = u => u.power ? '' : generator.overlay(u) + verifier.overlay(u) + structureJob.overlay(u) + software.overlay(u)
   // The band and the function panel belong to every place, so they redraw on their own.
@@ -35618,6 +36076,7 @@ const rcLab = (() => {
   function askScreen(q) {
     const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
     // A question without a tool of its own is asked again once its colleague is in front.
+    const draws = benchAsked(q, here) === 'circuit' && boardAsked(q), which = /灯板|眼睛/.test(q) ? 1 : 0
     const later = !benchAsked(q, here) && home, key = benchAsked(q, here) || later
     if (u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
     if (!key) return benchWants(q) && composeScreen(q)
@@ -35625,11 +36084,11 @@ const rcLab = (() => {
     const at = benchPlace(key), fresh = !screens.places().includes(at), soft = at === 'desktop' && key !== at
     // Say which tool ran and what it was made from, then what to do there.
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
-    const say = soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`
+    const say = draws ? boardWork.intro(which) : soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : key === 'circuit' ? '电路界面在这里。想重新看它怎么生成，就说“能帮我设计一下电路板吗”。' : `回到${benchScreens[at].name}界面了。`
     // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
-    const owner = benchScreens[at].role, assign = !r && owner && (key !== at || passed !== null)
+    const owner = benchScreens[at].role, assign = !r && owner && (draws || key !== at || passed !== null)
     const m = { q, a: made + (assign ? fresh ? `这件事由${roles[owner]}来做。` : `这件事归${roles[owner]}，我转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
+    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -35639,7 +36098,7 @@ const rcLab = (() => {
     const job = u.joining = { m, key: '' }
     turnWork.set(m, (async () => {
       await Promise.race([genReady, new Promise(r => setTimeout(r, 1500))])
-      if (!genSample) { m.a = '离线时只能生成电路、结构、软件、固件、生产和续航界面。在 Claude 里打开，就能按你的描述现场拼一个。'; return }
+      if (!genSample) { m.a = '离线时只认得几种目标，比如“能帮我设计一下电路板吗”“帮我安排小批量生产”。在 Claude 里打开，就能按你的描述现场拼一个。'; return }
       const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 40000)
       try {
         const spec = await benchCompose(q, screens.places().map(k => benchScreens[k].name), abort.signal)
@@ -35690,6 +36149,8 @@ const rcLab = (() => {
   }
   function askCad(q) {
     if (!active()) return false
+    const told = eng === 1 && boardWork.heard(q)
+    if (told) { postTurn({ q, a: told, ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true, quick: true }); return true }
     if (beyond(q)) return handUp(q)
     if (settled(ui())) ui().from = carried || { text: q }
     ui().menu = ui().places = false
@@ -35748,7 +36209,7 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft, up, say, later, m } = u.joining
+      const { key, run, spec, soft, up, say, later, m, draws } = u.joining
       u.joining = null
       if (up) {
         queueMicrotask(() => reportUp(() => {
@@ -35764,7 +36225,10 @@ const rcLab = (() => {
       queueMicrotask(() => {
         const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
         if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        // Asking again shows the interface being put together again too.
+        if (draws) { boardWork.prepare(draws - 1); u.built = 'circuit' }
         const next = () => {
+          if (draws) return boardWork.start()
           if (!later || !active() || getRole() !== role) return
           passed = 0
           try { generator.ask(later) } finally { passed = null }
@@ -36097,6 +36561,7 @@ const rcLab = (() => {
     if (monitorCommand(k,n,u)) return true
     if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
+    if (boardWork.command(k, arg)) return true
     if (k === 'screen') { show(arg); return true }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
     if (k === 'idea') {
@@ -36454,6 +36919,12 @@ const rcLab = (() => {
     active,
     render: renderLab,
     monitor,
+    forget: (key) => {
+      if (ui().power) { notify('请先应用或放弃这次修改'); return false }
+      screens.unmake(key)
+      show('home')
+      return true
+    },
     showMonitor: () => { ui().monitor = true },
     mount,
     command,

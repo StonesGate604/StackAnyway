@@ -38,7 +38,7 @@ const demoDeck = (() => {
       'RoboCam · 演示目录',
       resume +
         group('白板', 'var(--ink)', chapters) +
-        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
+        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('circuit', '设计电路板，从头生成') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
         group('交付', 'var(--ink)', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
         '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
         link('scene13', '完整构思画布') +
@@ -82,6 +82,12 @@ const demoDeck = (() => {
     if (key === 'battery') {
       command('deck:eng3')
       if (!S.power) ask(powerQuestion)
+      return true
+    }
+    // The interface is taken away first, so the colleague and its page are made again.
+    if (key === 'circuit') {
+      command('deck:eng3')
+      if (rcLab.forget('circuit')) ask('能帮我设计一下电路板吗？')
       return true
     }
     if (key === 'check') {

@@ -10,11 +10,11 @@ const benchKit = {
 }
 const benchRecipes = {
   circuit: { name: '电路', about: '两块板的走线和供电', icon: 'Cpu', role: 2, canvas: { type: 'pcb' }, left: { type: 'layers' }, bottom: ['scope'],
-    say: '看看电路走线', test: /(看|查|改).{0,3}(电路|走线|PCB|板子)$|(看|查|改).{0,3}(电路|PCB)(走线|板)/i },
-  structure: { name: '结构', about: '零件、受力和间隙', icon: 'Layers', role: 4, canvas: { type: 'cad' }, bottom: [], say: '看看结构怎么装的', test: /(看|查|改).{0,3}结构/ },
+    say: '能帮我设计一下电路板吗', test: /(看|查|改).{0,3}(电路|走线|PCB|板子)$|(看|查|改).{0,3}(电路|PCB)(走线|板)/i },
+  structure: { name: '结构', about: '零件、受力和间隙', icon: 'Layers', role: 4, canvas: { type: 'cad' }, bottom: [], say: '能帮我改一下外壳吗', test: /(看|查|改).{0,3}结构|(设计|改|调整)(一下|一个)?(外壳|结构)(吗|吧|呢)?[？?。]?$/ },
   desktop: { name: '软件', about: '电脑上怎么提醒你', icon: 'Monitor', role: 6, canvas: { type: 'app' }, left: { type: 'parts' }, bottom: ['debug'],
-    say: '看看电脑上怎么提醒我', test: /电脑上.{0,4}提醒|(看|改).{0,3}(桌面)?软件/ },
-  firmware: { name: '固件', about: '动作、亮度和协议', icon: 'CodeXml', role: 3, canvas: { type: 'firmware' }, left: { type: 'files' }, bottom: ['output', 'scope'], say: '看看固件代码', test: /(看|查|改).{0,3}固件(代码)?$/ },
+    say: '能帮我做电脑上的提醒吗', test: /(做|设计).{0,4}电脑上.{0,3}提醒|电脑上.{0,4}提醒|(看|改).{0,3}(桌面)?软件/ },
+  firmware: { name: '固件', about: '动作、亮度和协议', icon: 'CodeXml', role: 3, canvas: { type: 'firmware' }, left: { type: 'files' }, bottom: ['output', 'scope'], say: '能帮我写一下固件吗', test: /(写|做|设计)(一下|一个)?固件(吗|吧|呢)?[？?。]?$|(看|查|改).{0,3}固件(代码)?$/ },
   produce: { name: '生产', about: '小批量怎么一步步做出来', icon: 'Package', role: 5, bottom: ['checks'], say: '帮我安排小批量生产',
     test: /(安排|规划|准备|组织).{0,8}(生产|量产|制作)|生产(界面|流程|安排|计划)|小批量/,
     left: { type: 'list', title: '要准备的东西', items: [['外壳和背夹打印件', 1], ['主控板和灯板', 2], ['主控模组', 3], ['舵机和摄像头', 4], ['电源和线材', 5], ['包装和说明书', 7]] },

@@ -4,6 +4,8 @@
 body[data-phase='engine'] { --frame: #fff; --gutter: 8px; background: var(--frame);
   &::before { content: ''; position: fixed; inset: 91px 0 auto; height: 6px; z-index: 5; background: var(--place-hue) }
   &[data-place='home'] { --place-hue: #aeb4bf !important }
+  /* The whole product has no colour of its own, so its white tab runs straight into the frame. */
+  &[data-place='home']::before { background: transparent }
   & > header { box-shadow: none !important }
   & #workspace.engine { background: none }
   & .wbScreen > .wbNav { margin-top: 6px }

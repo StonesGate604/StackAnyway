@@ -131,6 +131,7 @@ function updateAssistant(force = false, view = null) {
     const log = messages
       .map((m, i) => {
         if(m.prdIntro)return prd.intro(m)
+        if (m.board != null) return response(boardNotes(m), '', m.speaker)
         const plan = plans[m.planId]
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =

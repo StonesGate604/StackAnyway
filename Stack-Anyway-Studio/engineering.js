@@ -260,17 +260,18 @@ const rcLab = (() => {
       toolbar(
         'Layers',
         sourceName() + '.pcb',
-        netBox +
+        boardWork.shown() ? boardWork.bar() : netBox +
           icon('minus', 'Minus', '缩小') +
           cmd('fit', Math.round(u.zoom * 100) + '%', 'elZoom', '适合视图') +
           icon('plus', 'Plus', '放大') +
-          icon('fit', 'Scan', '适合视图'),
+          icon('fit', 'Scan', '适合视图') +
+          (boardWork.now() ? '' : icon('bwstart', 'RotateCcw', '从头看这块板怎么画出来')),
       ) +
         '<div class="elBoard"><canvas aria-label="PCB 走线，拖动平移，滚轮缩放"></canvas><small>' +
         (u.board ? '85 × 40' : '60.83 × 54.74') +
         ' mm　/　' +
         b.tracks.length +
-        ' 段走线</small></div>' +
+        ' 段走线</small>' + boardWork.layer() + '</div>' +
         (u.net
           ? inspect(
               u.net + ' · ' + netPads().length + ' 个焊盘',
@@ -303,6 +304,7 @@ const rcLab = (() => {
       h = Math.max(...ys) - top
     let scale, ox, oy, drag
     function draw() {
+      const part = boardWork.amount()
       const d = window.devicePixelRatio || 1,
         W = canvas.clientWidth,
         H = canvas.clientHeight
@@ -314,19 +316,34 @@ const rcLab = (() => {
       c.setTransform(d * scale, 0, 0, d * scale, d * ox, d * oy)
       c.lineCap = 'round'
       c.lineJoin = 'round'
-      c.beginPath()
-      b.outline.forEach(([x, y]) => c.lineTo(x, y))
-      c.closePath()
+      const edge = () => {
+        c.beginPath()
+        b.outline.forEach(([x, y]) => c.lineTo(x, y))
+        c.closePath()
+      }
+      edge()
       c.fillStyle = '#18263a'
+      if (part) c.globalAlpha = Math.max(0, part.outline * 4 - 3)
       c.fill()
-      c.strokeStyle = '#96b5cc'
-      c.lineWidth = 1.4 / scale
+      c.globalAlpha = 1
+      c.strokeStyle = part?.check === 'outline' ? '#71ffdc' : '#96b5cc'
+      c.lineWidth = (part?.check === 'outline' ? 3 : 1.4) / scale
+      if (part && part.outline < 1) {
+        const at = part.outline * b.outline.length
+        c.beginPath()
+        for (let i = 0; i <= at; i++) c.lineTo(...b.outline[i % b.outline.length])
+        const i = Math.floor(at), [x, y] = b.outline[i % b.outline.length], [x1, y1] = b.outline[(i + 1) % b.outline.length]
+        if (at) c.lineTo(x + (x1 - x) * (at - i), y + (y1 - y) * (at - i))
+      }
       c.stroke()
       const color = (net, base) => (u.net ? (net === u.net ? '#fff175' : base + '38') : base)
       for (const layer of [2, 1])
         if (u.layer[layer - 1]) {
-          for (const [net, l, x, y, x1, y1, width] of b.tracks) {
-            if (l !== layer) continue
+          for (const [i, [net, l, xa, ya, xb, yb, width]] of b.tracks.entries()) {
+            const k = part ? part.track(i) : 1
+            if (l !== layer || !k) continue
+            const back = k < 1 && part.flip(i), x = back ? xb : xa, y = back ? yb : ya
+            const x1 = x + ((back ? xa : xb) - x) * k, y1 = y + ((back ? ya : yb) - y) * k
             c.strokeStyle = color(net, l === 1 ? '#fc6966' : '#418cff')
             c.lineWidth = Math.max(0.75 / scale, width * 0.89)
             c.beginPath()
@@ -342,7 +359,8 @@ const rcLab = (() => {
         c.fill()
       }
       if (u.layer[2])
-        for (const [x, y, size, net] of b.vias) {
+        for (const [i, [x, y, size, net]] of b.vias.entries()) {
+          if (part && !part.via(i)) continue
           dot(x, y, size / 2, color(net, '#94b8bb'))
           dot(x, y, size * 0.23, '#0e1621')
         }
@@ -350,7 +368,10 @@ const rcLab = (() => {
         c.save()
         c.translate(x, y)
         c.rotate((angle * Math.PI) / 180)
-        if (u.layer[2])
+        const set = part ? part.chip(name) : 1
+        c.globalAlpha = set
+        if (set < 1) c.scale(1.35 - set * .35, 1.35 - set * .35)
+        if (u.layer[2] && set)
           for (const [pin, px, py, pw, ph, rot, net, hole] of pads) {
             c.save()
             c.translate(px, py)
@@ -365,7 +386,8 @@ const rcLab = (() => {
         c.restore()
       }
       for (const [name, model, x, y, angle, pads] of b.chips) {
-        const sel = !u.net && name === u.chip
+        const sel = !u.net && name === u.chip && !part?.track
+        if (part && part.chip(name) < 1) continue
         if (!u.layer[3] && !sel) continue
         const size = Math.min(15 / scale, Math.max(6 / scale, u.board ? 34 : 49))
         c.font = 'bold ' + size + 'px Consolas, monospace'
@@ -387,7 +409,26 @@ const rcLab = (() => {
           )
         }
       }
-      $('.elZoom').textContent = Math.round(u.zoom * 100) + '%'
+      // Pins still waiting for a trace, then the tightest gap.
+      if (part?.links.length) {
+        c.strokeStyle = '#d5e6ff'
+        c.lineWidth = 0.8 / scale
+        c.globalAlpha = part.fade * 0.5
+        c.beginPath()
+        for (const [p, q] of part.links) { c.moveTo(p.x, p.y); c.lineTo(q.x, q.y) }
+        c.stroke()
+        c.globalAlpha = 1
+      }
+      const tight = part?.check === 'gap' || u.spot?.board === u.board
+      if (tight) {
+        const { x, y } = boardFacts(b).gap
+        c.strokeStyle = '#ffca3d'
+        c.lineWidth = 2.4 / scale
+        c.beginPath()
+        c.arc(x, y, 20 / scale, 0, Math.PI * 2)
+        c.stroke()
+      }
+      if ($('.elZoom')) $('.elZoom').textContent = Math.round(u.zoom * 100) + '%'
     }
     const resize = new ResizeObserver(draw)
     resize.observe(canvas)
@@ -424,13 +465,24 @@ const rcLab = (() => {
         (n) => (n.hidden = !n.textContent.toLowerCase().includes(e.target.value.toLowerCase())),
       )
     }
-    $('#elNet').onchange = (e) => {
+    if ($('#elNet')) $('#elNet').onchange = (e) => {
       u.net = e.target.value
       repaint()
       $('#elNet').focus({ preventScroll: true })
     }
+    if (u.spot?.board === u.board && !u.spot.seen) {
+      u.spot.seen = true
+      u.zoom = 1
+      u.pan = [0, 0]
+      draw()
+      const { x, y } = u.spot, z = 5
+      u.pan = [-(x - lo - w / 2) * scale * z, -(y - top - h / 2) * scale * z]
+      u.zoom = z
+    }
     draw()
-    return () => resize.disconnect()
+    boardWork.sync()
+    const rest = boardWork.run(draw, ([x, y]) => [x * scale + ox, y * scale + oy])
+    return () => { rest(); resize.disconnect() }
   }
   function syntax(line) {
     return line
@@ -570,6 +622,7 @@ const rcLab = (() => {
   const verifier = createVerifier({ ui, cmd, screen: () => screens.current(), paint: repaintCad, act: () => disposeView.act?.() })
   const structureJob = createStructure({ ui, cmd, screen: () => screens.current(), paint: paintTool, refreshModel: () => disposeView.refresh?.() })
   const software = createDesktop({ ui, cmd, icon, screen: () => screens.current(), frame: (...a) => frame(...a), toolbar, syntax, repaint: () => repaint(), paint: paintTool, show, ripple: v => screens.ripple(v) })
+  const boardWork = createBoardWork({ ui, cmd, room: benchScreens.circuit.room, refresh: () => { if (eng === 1 && stage === 'engine') repaint(); else updateAssistant(true) } })
   const faces = createInterfaces({ ui, cmd, screen: () => screens.current(), frame: (...a) => frame(...a), toolbar, inspect, curve: generator.curve, repaint: () => repaint(), keep: f => f() })
   const toolPanel = u => u.power ? '' : generator.overlay(u) + verifier.overlay(u) + structureJob.overlay(u) + software.overlay(u)
   // The band and the function panel belong to every place, so they redraw on their own.
@@ -908,6 +961,7 @@ const rcLab = (() => {
   function askScreen(q) {
     const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
     // A question without a tool of its own is asked again once its colleague is in front.
+    const draws = benchAsked(q, here) === 'circuit' && boardAsked(q), which = /灯板|眼睛/.test(q) ? 1 : 0
     const later = !benchAsked(q, here) && home, key = benchAsked(q, here) || later
     if (u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
     if (!key) return benchWants(q) && composeScreen(q)
@@ -915,11 +969,11 @@ const rcLab = (() => {
     const at = benchPlace(key), fresh = !screens.places().includes(at), soft = at === 'desktop' && key !== at
     // Say which tool ran and what it was made from, then what to do there.
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
-    const say = soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`
+    const say = draws ? boardWork.intro(which) : soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : key === 'circuit' ? '电路界面在这里。想重新看它怎么生成，就说“能帮我设计一下电路板吗”。' : `回到${benchScreens[at].name}界面了。`
     // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
-    const owner = benchScreens[at].role, assign = !r && owner && (key !== at || passed !== null)
+    const owner = benchScreens[at].role, assign = !r && owner && (draws || key !== at || passed !== null)
     const m = { q, a: made + (assign ? fresh ? `这件事由${roles[owner]}来做。` : `这件事归${roles[owner]}，我转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
+    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -929,7 +983,7 @@ const rcLab = (() => {
     const job = u.joining = { m, key: '' }
     turnWork.set(m, (async () => {
       await Promise.race([genReady, new Promise(r => setTimeout(r, 1500))])
-      if (!genSample) { m.a = '离线时只能生成电路、结构、软件、固件、生产和续航界面。在 Claude 里打开，就能按你的描述现场拼一个。'; return }
+      if (!genSample) { m.a = '离线时只认得几种目标，比如“能帮我设计一下电路板吗”“帮我安排小批量生产”。在 Claude 里打开，就能按你的描述现场拼一个。'; return }
       const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 40000)
       try {
         const spec = await benchCompose(q, screens.places().map(k => benchScreens[k].name), abort.signal)
@@ -980,6 +1034,8 @@ const rcLab = (() => {
   }
   function askCad(q) {
     if (!active()) return false
+    const told = eng === 1 && boardWork.heard(q)
+    if (told) { postTurn({ q, a: told, ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true, quick: true }); return true }
     if (beyond(q)) return handUp(q)
     if (settled(ui())) ui().from = carried || { text: q }
     ui().menu = ui().places = false
@@ -1038,7 +1094,7 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft, up, say, later, m } = u.joining
+      const { key, run, spec, soft, up, say, later, m, draws } = u.joining
       u.joining = null
       if (up) {
         queueMicrotask(() => reportUp(() => {
@@ -1054,7 +1110,10 @@ const rcLab = (() => {
       queueMicrotask(() => {
         const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
         if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        // Asking again shows the interface being put together again too.
+        if (draws) { boardWork.prepare(draws - 1); u.built = 'circuit' }
         const next = () => {
+          if (draws) return boardWork.start()
           if (!later || !active() || getRole() !== role) return
           passed = 0
           try { generator.ask(later) } finally { passed = null }
@@ -1387,6 +1446,7 @@ const rcLab = (() => {
     if (monitorCommand(k,n,u)) return true
     if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
+    if (boardWork.command(k, arg)) return true
     if (k === 'screen') { show(arg); return true }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
     if (k === 'idea') {
@@ -1744,6 +1804,12 @@ const rcLab = (() => {
     active,
     render: renderLab,
     monitor,
+    forget: (key) => {
+      if (ui().power) { notify('请先应用或放弃这次修改'); return false }
+      screens.unmake(key)
+      show('home')
+      return true
+    },
     showMonitor: () => { ui().monitor = true },
     mount,
     command,

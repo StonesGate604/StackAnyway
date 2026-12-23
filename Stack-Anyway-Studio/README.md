@@ -86,3 +86,7 @@
 在本目录执行 `npm install` 和 `npm run build`，生成浏览器脚本和上一级的两个独立 HTML 文件。直接打开成品无需安装依赖。
 
 [查看 V1 的操作说明](https://github.com/StonesGate604/StackAnyway/blob/d3534944dcc00c0d909992bd8aa2acc9e5b859a3/Stack-Anyway-Studio/README.md)
+
+## 电路板的设计过程
+
+在对话里说“能帮我设计一下电路板吗”，会先逐块拼出电路界面，再由硬件工程师从板框、元件、走线画到检查。`board-work.js` 按真实 PCB 数据排出这个过程，它是回放，不是现场设计；检查结果由同一份数据算出。直接说“打开电路”会跳过过程。演示目录里的“设计电路板，从头生成”可以反复看。

@@ -39,3 +39,5 @@ body[data-theme='dark'] header #phases button:not(.here)::before { background: l
 body[data-theme='dark'] header #phases button:not(.here):not(:hover) .phaseMark { opacity: .85 }
 @media (max-width: 860px) { header #phases { width: min(360px, 46vw) } header #phases button, header #phases button.here { margin: 0 -7px } header #phases .phaseLabel, header #phases .here .phaseLabel { width: min(92%, 100px) } }
 @media (prefers-reduced-motion: reduce) { header #phases button::before { transition: none } }
+/* A long project name gives way before the tabs do. */
+@media (min-width: 761px) { header #project { max-width: 21vw } header #project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } }

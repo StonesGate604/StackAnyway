@@ -14,7 +14,8 @@ header {
   height: var(--main-bar);
   padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The page tabs follow the project name, above the workbench's own switcher. */
+  grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-rows: var(--app-height) var(--project-height);
   gap: 0;
   align-items: center;
@@ -188,7 +189,8 @@ header nav {
   position: static;
   transform: none;
   align-self: end;
-  justify-self: center;
+  justify-self: start;
+  margin-left: clamp(10px, 2.2vw, 34px);
   display: flex;
   align-items: center;
   gap: 0;
