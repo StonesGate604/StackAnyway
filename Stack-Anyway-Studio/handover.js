@@ -107,9 +107,8 @@ const handover = (() => {
   }
   function page() {
     const n = proofCount(), v = view(), k = v.open
-    return `<div class="hoPage"><div class="hoHead"><h1>${esc(S.title)}</h1><div class="hoTrust">${['measured', 'simulated', 'estimate', 'none'].filter(x => n[x]).map(x => cmd('check', `${proofMark(x)}${proofLevels[x]} <b>${n[x]}</b>`)).join('')}</div></div>${trail()}
-      <div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div>
-      <section class="hoSheet"><div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
+    return `<div class="hoPage"><div class="hoRow"><div class="hoTabs" role="tablist" aria-label="选择要导出的成品">${Object.entries(folders).map(([id, f]) => `<button type="button" role="tab" data-c="ho:open:${id}" class="hoTab ${id === k ? 'open' : ''}" aria-selected="${id === k}">${I(f.icon, 17)}<span>${f.name}</span>${stale(id) ? '<b>要更新</b>' : ''}</button>`).join('')}</div><div class="hoTrust">${['measured', 'simulated', 'estimate', 'none'].filter(x => n[x]).map(x => cmd('check', `${proofMark(x)}${proofLevels[x]} <b>${n[x]}</b>`)).join('')}</div></div>
+      <section class="hoSheet">${trail()}<div class="hoBar"><p>${lines[k]()}</p>${cmd('export', I('Download', 16) + `<span>${action[k]}</span>`, 'hoMain')}</div>
         ${stale(k) ? `<div class="hoStale" role="status"><p>${changes(k)}。这一份还是改之前的内容。</p>${cmd('update:' + k, '更新', 'hoMain')}</div>` : ''}${{ ppt: deck, video: cinema, make }[k]?.() || walk(k)}</section></div>`
   }
 

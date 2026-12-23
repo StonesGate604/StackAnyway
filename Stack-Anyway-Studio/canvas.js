@@ -448,7 +448,8 @@ function adapt() {
 }
 function boardMargins() {
   const pad = B.clientWidth <= 650 ? 18 : 42
-  const top = 92
+  // The row of page controls covers the top of the canvas on a wide screen.
+  const top = innerWidth > 900 ? 100 : 92
   const bottom = B.clientHeight - $('.canvasDock').offsetTop + 18
   return { pad, top, bottom }
 }

@@ -1,5 +1,4 @@
-/* The conversation is the right-hand part of the page, not a card floating beside it.
-   One line divides the two, and both end at the same edges. */
+/* The conversation. It stays where it is when the page changes. */
 @media (min-width: 901px) {
   #assistant, body[data-theme] #assistant { --inset: 0px; top: var(--bar); right: 0; bottom: 0; width: var(--chat-width); border: 0; border-radius: 0; box-shadow: none; background: var(--sheet) }
   body { --sheet: #202126; --seam: #ffffff1f } body[data-theme='light'] { --sheet: #fff; --seam: #1b22331f }
@@ -10,9 +9,9 @@
   body[data-theme] #assistant #agentBack:not([hidden]) { margin: 9px 10px -24px 14px }
   #resizeAI { top: 0; bottom: 0; left: -5px }
 
-  /* In the workbench the conversations are a stacked panel group of their own, floating
+  /* The conversations are a stacked panel group of their own, in one place on every page, floating
      on the frame, which runs on behind them. The colleague in front lies on the one behind; a specialist's title has its colour. */
-  body[data-phase='engine'], body[data-theme][data-phase='engine'] {
+  body[data-phase], body[data-theme][data-phase] {
     & #assistant { top: 107px; right: 10px; bottom: var(--gutter); width: calc(var(--chat-width) - 20px); background: none }
     & #assistant #agentBack:not([hidden]) { --peek: 42px; margin: 0 12px -24px; border: 1px solid #1b223324; border-radius: 13px 13px 0 0; background: var(--rear-color); color: #15171c; box-shadow: 0 2px 10px #1b22331a; opacity: 1 }
     & #assistant #agentBack:has(.headerMark[data-agent='0']) { background: #f0f2f5 }

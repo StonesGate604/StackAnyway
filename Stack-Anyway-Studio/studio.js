@@ -309,6 +309,12 @@ function redraw(reset = false) {
   save()
 }
 let firstFit = true
+// The page slides in from the side its tab is on. The frame and the conversation stay put.
+function slidePage(way) {
+  if (calm()) return
+  const page = B.hidden ? W : B
+  page.animate([{ opacity: 0, transform: `translateX(${way > 0 ? 18 : -18}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' })
+}
 function go(next) {
   if (stage !== next) designBoard.rememberCamera()
   if (next === 'design') next = 'canvas'
@@ -328,9 +334,11 @@ function go(next) {
     $('.hint').textContent = ''
     clearTimeout(hideTimer)
   }
+  const from = stages.indexOf(stage)
   stage = next
   closePanel()
   redraw(changed && next === 'canvas')
+  if (changed) slidePage(stages.indexOf(next) - from)
   if (changed && next === 'canvas') {
     if(S.liveBoard)guide.opened()
     else designBoard.restore()

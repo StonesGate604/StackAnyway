@@ -211,7 +211,7 @@ function placeIdeaPopup() {
     h = B.clientHeight,
     dock = $('.canvasDock').offsetTop
   let x = 14,
-    y = 60
+    y = innerWidth > 900 ? 74 : 60
   const room = Math.max(125, dock - 18)
   IP.style.maxHeight = room + 'px'
   const s = IP.offsetWidth
