@@ -200,7 +200,7 @@ function createBoardWork({ ui, cmd, room, refresh }) {
   // The task sheet stays in view for a moment before the first line is drawn.
   function begin() {
     const w = now()
-    if (w) setTimeout(() => { if (now() === w) start() }, calm() ? 0 : 2400)
+    if (w) setTimeout(() => { if (now() === w) start() }, calm() ? 0 : 1800)
   }
   function finish() {
     const w = now()

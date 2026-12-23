@@ -33889,7 +33889,9 @@ function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 5
 // changes colour, grows the features of its job, then slides in front as the title bar of
 // its own panel, which unrolls below it. 小栈's bar moves to the back of the stack. `change`
 // opens the interface as the two part, so the switcher and the workspace turn with it.
-const splitLead = 220, splitAt = 1900, splitHold = 1200, splitOpen = 760, splitGap = 14, splitFaceGrow = 1.35
+// The beats, in ms. It gathers, stretches from slow to fast, holds for 100 ms at its
+// thinnest, snaps apart and springs back. Neighbouring steps overlap; none share a length.
+const splitLead = 110, splitAt = 920, splitHold = 640, splitOpen = 400, splitRoll = 420, splitGap = 14, splitFaceGrow = 1.35
 // With reduced motion nothing travels: the two bars are shown side by side, then the panel opens.
 function splitStill(role, change, done) {
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
@@ -33921,7 +33923,8 @@ function splitOff(role, change, done = () => {}) {
   const dark = document.body.dataset.theme === 'dark', body = dark ? '#f0f2f5' : '#e6e7eb', sheet = [front, shell].map(n => getComputedStyle(n).backgroundColor).find(c => c !== 'rgba(0, 0, 0, 0)') || body
   const mix = (from, to, t) => `color-mix(in srgb, ${from}, ${to} ${Math.round(t * 100)}%)`
   const early = run.animations.length
-  for (const item of head.children) movePart(run, item, [{ opacity: 1 }, { opacity: 0 }], splitLead, 0, 'ease-out', 'both')
+  // The words leave, the eyes stay: they are where the motion starts.
+  for (const item of head.children) movePart(run, item, item.querySelector('.headerMark') ? [{}, { color: 'transparent' }] : [{ opacity: 1 }, { opacity: 0 }], splitLead, 0, 'ease-out', 'both')
   movePart(run, thread, [{ opacity: 1 }, { opacity: .35 }], 420, 0, 'ease-out', 'both')
   // A colleague already waiting behind steps out of sight before the new one arrives.
   if (!back.hidden) movePart(run, back, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(26px)', opacity: 0 }], 360, 0, 'ease-in', 'both')
@@ -33943,13 +33946,13 @@ function splitOff(role, change, done = () => {}) {
   let began
   const draw = now => {
     if (handoff !== run || opened) return
-    const t = Math.min(1, Math.max(0, now - began) / splitAt), part = splitEase(t, .22, .62), shift = -splitOut(t)
-    const grow = 1 + (splitFaceGrow - 1) * splitEase(t, .05, .3), ink = mix(dark ? '#fff' : '#1c1c24', '#1c1c24', splitEase(t, 0, .14))
-    const blink = 1 - .9 * (splitEase(t, .14, .2) - splitEase(t, .24, .31))
-    art.innerHTML = `<g transform="translate(${bar.x} ${bar.y + bar.h / 2})"><path d="${splitShape(t, bar.w, bar.h / 2)}" style="fill:${mix(sheet, body, splitEase(t, 0, .2))}"/>
-      ${eyes(face.x + shift, grow, blink, ink)}
-      ${t > .22 ? eyes(face.x + shift * (1 - part) + (bar.w + splitGap) / 2 * part, grow, blink, ink) : ''}</g>`
-    if (t < 1) requestAnimationFrame(draw)
+    const t = Math.min(splitAt, Math.max(0, now - began)), part = splitKeys(t, [190, 0], [470, 1.05, 'inOut'], [600, 1, 'inOut']), out = splitOut(t)
+    const grow = 1 + (splitFaceGrow - 1) * splitKeys(t, [40, 0], [200, 1, 'back']), ink = mix(dark ? '#fff' : '#1c1c24', '#1c1c24', splitKeys(t, [0, 0], [110, 1]))
+    const blink = splitKeys(t, [110, 1], [170, .1], [200, .1], [290, 1, 'back'], [600, 1], [650, .72], [690, .72], [780, 1, 'back'])
+    art.innerHTML = `<g transform="translate(${bar.x} ${bar.y + bar.h / 2})"><path d="${splitShape(t, bar.w, bar.h / 2)}" style="fill:${mix(sheet, body, splitKeys(t, [0, 0], [170, 1]))}"/>
+      ${eyes(face.x - out, grow, blink, ink)}
+      ${t > 190 ? eyes(face.x - out * (1 - part) + out * (t > 600 ? 1 : 0) * part + (bar.w + splitGap) / 2 * part, grow, blink, ink) : ''}</g>`
+    if (t < splitAt) requestAnimationFrame(draw)
   }
   afterBeat(run, splitLead, () => {
     // From here the drawing stands in for the title bar.
@@ -33977,21 +33980,31 @@ function splitOff(role, change, done = () => {}) {
     art.remove()
   })
 }
-const splitEase = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u) }
-function splitKeys(t, ...a) {
-  for (let i = 2; i < a.length; i += 2) if (t <= a[i]) return a[i - 1] + (a[i + 1] - a[i - 1]) * splitEase(t, a[i - 2], a[i])
-  return a.at(-1)
+const splitCurves = {
+  in: u => u * u * u, out: u => 1 - (1 - u) ** 3, inOut: u => u < .5 ? 8 * u ** 4 : 1 - 8 * (1 - u) ** 4,
+  // Past the mark, then back to it.
+  back: u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2,
+}
+// Value at `t` along [time, value, curve into this key]. Equal neighbours make a hold.
+function splitKeys(t, ...keys) {
+  if (t <= keys[0][0]) return keys[0][1]
+  for (let i = 1; i < keys.length; i++) {
+    const [a, from] = keys[i - 1], [b, to, curve = 'out'] = keys[i]
+    if (t <= b) return from + (to - from) * splitCurves[curve]((t - a) / (b - a))
+  }
+  return keys.at(-1)[1]
 }
 // One outline all the way: the title bar draws in, stretches past its panel, gets a waist,
 // then becomes two bars whose points draw back in. The halves meet until the waist is zero.
-const splitOut = t => splitKeys(t, 0, 0, .14, -16, .42, 7, .7, 5, .86, -2, 1, 0)
+const splitOut = t => splitKeys(t, [0, 0], [140, -18], [180, -18], [430, 9, 'in'], [580, 6], [680, 8, 'in'], [760, 9], [920, 0, 'inOut'])
 function splitShape(t, w, h) {
-  const out = splitOut(t), H = h * splitKeys(t, 0, 1, .14, 1.06, .42, .82, .74, .92, .88, 1.03, 1, 1)
-  const mid = w / 2, r = 14, low = 14 * splitEase(t, 0, .1), pinch = splitEase(t, .4, .76), back = splitEase(t, .76, .94)
-  const n = t < .76 ? H * (1 - pinch) + .4 * pinch : .4 + (H - r - .4) * back
+  const out = splitOut(t), H = h * splitKeys(t, [0, 1], [140, 1.07], [180, 1.07], [430, .8, 'in'], [580, .88], [680, .86], [760, 1.07], [920, 1, 'inOut'])
+  const mid = w / 2, r = 14, low = splitKeys(t, [0, 0], [100, 14]), pinch = splitKeys(t, [360, 0], [580, .955, 'inOut'], [680, .965], [700, 1])
+  const back = splitKeys(t, [700, 0], [800, 1]), gap = splitKeys(t, [700, 0], [780, splitGap * 2.2], [920, splitGap, 'inOut'])
+  const n = t < 700 ? H * (1 - pinch) + .4 * pinch : .4 + (H - r - .4) * back
   const half = side => {
     // `side` is 1 for the left half, whose waist lies to its right.
-    const edge = mid - side * (mid + out), tip = mid - side * splitGap / 2 * back, start = tip - side * (74 - (74 - r) * back)
+    const edge = mid - side * (mid + out), tip = mid - side * gap / 2, start = tip - side * (74 - (74 - r) * back)
     const reach = tip - start, c = start + reach * .55, cx = tip - reach * .55 * (1 - back), cy = n + (H - n) * .45 * back
     return `M${edge + r * side} ${-H}L${start} ${-H}C${c} ${-H} ${cx} ${-cy} ${tip} ${-n}L${tip} ${n}C${cx} ${cy} ${c} ${H} ${start} ${H}L${edge + low * side} ${H}Q${edge} ${H} ${edge} ${H - low}V${-H + r}Q${edge} ${-H} ${edge + r * side} ${-H}Z`
   }
@@ -34023,44 +34036,48 @@ function unfoldPanel(run, role, { bar, face, body, mine, theirs }) {
   const front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), tone = agentColors[role]
   const box = (x, y, w, h, r, more) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: r, ...more })
   const half = (bar.w - splitGap) / 2, other = bar.x + half + splitGap, all = '14px 14px 14px 14px'
-  const fall = 'cubic-bezier(.5,0,.2,1)', full = splitHold + splitOpen, part = ms => ms / full
+  const fall = 'cubic-bezier(.16,1,.3,1)', full = splitHold + splitOpen, part = ms => ms / full
   const pulse = (x, sx, sy, more) => box(x + half * (1 - sx) / 2, bar.y + bar.h * (1 - sy) / 2, half * sx, bar.h * sy, all, more)
-  // Colour first, then a blink, and the features open where the plain eyes closed.
+  // Colour floods in, a blink, and the features pop open. A breath, a crouch, then it leaps.
   movePart(run, theirs, [
-    pulse(other, 1, 1, { backgroundColor: body }), pulse(other, 1, 1, { backgroundColor: body, offset: part(100) }),
-    pulse(other, .97, 1.08, { backgroundColor: tone, offset: part(400) }), pulse(other, 1.02, .95, { backgroundColor: tone, offset: part(560) }),
-    pulse(other, 1, 1, { backgroundColor: tone, offset: part(720) }), pulse(other, 1, 1, { backgroundColor: tone, offset: part(splitHold), easing: fall }),
+    pulse(other, 1, 1, { backgroundColor: body, easing: 'ease-out' }), pulse(other, .96, 1.12, { backgroundColor: tone, offset: part(130), easing: 'ease-in-out' }),
+    pulse(other, 1.025, .94, { backgroundColor: tone, offset: part(230), easing: 'ease-in-out' }), pulse(other, 1, 1, { backgroundColor: tone, offset: part(320) }),
+    pulse(other, 1, 1, { backgroundColor: tone, offset: part(splitHold - 90), easing: 'ease-out' }), pulse(other, .96, .92, { backgroundColor: tone, offset: part(splitHold), easing: fall }),
     box(front.offsetLeft, front.offsetTop, front.offsetWidth, head.offsetHeight, '14px 14px 0px 0px', { backgroundColor: tone }),
-  ], full, 0, 'ease-in-out', 'both')
+  ], full, 0, 'linear', 'both')
   const plain = document.createElement('i')
   plain.style.cssText = `left:${face.x}px;top:${face.y + bar.h / 2}px;width:${46 * face.size}px;height:${28 * face.size}px`
   theirs.append(plain)
   const g = splitFaceGrow, still = 'translate(-50%,-50%) '
-  movePart(run, plain, [{ transform: still + `scale(${g})`, opacity: 1 }, { transform: still + `scale(${g})`, opacity: 1, offset: part(340) }, { transform: still + `scale(${g},${g * .08})`, opacity: 1, offset: part(449) }, { transform: still + `scale(${g},${g * .08})`, opacity: 0, offset: part(450) }, { transform: still + `scale(${g},.1)`, opacity: 0 }], full, 0, 'linear', 'both')
+  movePart(run, plain, [{ transform: still + `scale(${g})`, opacity: 1 }, { transform: still + `scale(${g})`, opacity: 1, offset: part(50) }, { transform: still + `scale(${g},${g * .08})`, opacity: 1, offset: part(109) }, { transform: still + `scale(${g},${g * .08})`, opacity: 0, offset: part(110) }, { transform: still + `scale(${g},.1)`, opacity: 0 }], full, 0, 'linear', 'both')
   const seat = (sx, sy, opacity, ms, more) => ({ transform: `scale(${sx},${sy})`, opacity, offset: part(ms), ...more })
-  movePart(run, theirs.querySelector('.headerMark'), [seat(g, .06, 0, 0), seat(g, .06, 0, 449), seat(g, .06, 1, 450), seat(g * 1.06, g * 1.12, 1, 660), seat(g, g, 1, 780), seat(g, g, 1, splitHold, { easing: fall }), seat(1, 1, 1, full)], full, 0, 'ease-in-out', 'both')
+  movePart(run, theirs.querySelector('.headerMark'), [seat(g, .06, 0, 0), seat(g, .06, 0, 109), seat(g, .06, 1, 110, { easing: 'cubic-bezier(.2,.8,.3,1)' }), seat(g * 1.16, g * 1.26, 1, 230, { easing: 'ease-in-out' }), seat(g * .97, g * .95, 1, 310, { easing: 'ease-in-out' }), seat(g, g, 1, 380), seat(g, g, 1, splitHold, { easing: fall }), seat(1, 1, 1, full)], full, 0, 'linear', 'both')
   const rear = Math.max(20, front.offsetTop - back.offsetTop)
   movePart(run, mine, [
-    pulse(bar.x, 1, 1, { backgroundColor: body }), pulse(bar.x, 1, 1, { backgroundColor: body, offset: part(splitHold), easing: fall }),
+    pulse(bar.x, 1, 1, { backgroundColor: body }), pulse(bar.x, 1, 1, { backgroundColor: body, offset: part(splitHold - 40), easing: fall }),
     box(back.offsetLeft, back.offsetTop, back.offsetWidth, rear + 14, '13px 13px 0px 0px', { backgroundColor: '#f0f2f5' }),
   ], full, 0, 'linear', 'both')
   const own = mine.querySelector('.headerMark'), from = centerOf(own), rest = centerOf(back.querySelector('.headerMark') || own), corner = back.getBoundingClientRect(), now = mine.getBoundingClientRect()
   const dx = rest.x - corner.left - (from.x - now.left), dy = rest.y - corner.top - (from.y - now.top)
   movePart(run, own, [{ transform: `scale(${g})` }, { transform: `scale(${g})`, offset: part(splitHold), easing: fall }, { transform: `translate(${dx}px,${dy}px) scale(1)` }], full, 0, 'linear', 'both')
-  for (const [node, wait] of [[mine, 80], [theirs, 620]]) movePart(run, node.querySelector('b'), [{ opacity: 0 }, { opacity: 1, offset: part(wait + 200) }, { opacity: 1, offset: part(splitHold) }, { opacity: 0, offset: part(splitHold + 200) }, { opacity: 0 }], full, 0, 'linear', 'both')
+  for (const [node, wait] of [[mine, 0], [theirs, 170]]) movePart(run, node.querySelector('b'), [{ opacity: 0 }, { opacity: 1, offset: part(wait + 110) }, { opacity: 1, offset: part(splitHold - 20) }, { opacity: 0, offset: part(splitHold + 70) }, { opacity: 0 }], full, 0, 'linear', 'both')
   movePart(run, front, [{ opacity: 0 }, { opacity: 0 }], full + 400, 0, 'linear', 'both')
   movePart(run, back, [{ opacity: 0 }, { opacity: 0 }], full + 400, 0, 'linear', 'both')
-  const hidden = run.animations.slice(-2)
+  const [cover, rearCover] = run.animations.slice(-2), roll = full - 150
+  // The panel starts to unroll while its title bar is still settling on top of it.
+  afterBeat(run, roll, () => {
+    cover.cancel()
+    movePart(run, front, [{ clipPath: `inset(${head.offsetHeight - 20}px -24px calc(100% - ${head.offsetHeight}px) -24px)` }, { clipPath: 'inset(-24px)' }], splitRoll, 0, 'cubic-bezier(.16,1,.3,1)')
+    movePart(run, thread, [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], 300, 90)
+  })
   afterBeat(run, full, () => {
-    // The real panel takes over under the two bars.
-    for (const a of hidden) a.cancel()
+    // The real title bars take over from the two that moved.
+    rearCover.cancel()
     theirs.remove()
     mine.remove()
-    movePart(run, front, [{ clipPath: `inset(-24px -24px calc(100% - ${head.offsetHeight}px) -24px)` }, { clipPath: 'inset(-24px)' }], 485, 0, 'cubic-bezier(.3,0,.12,1)')
-    for (const bar of [head, back]) for (const item of bar.children) if (!item.matches('.headerMark') && !item.querySelector('.headerMark')) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 240)
-    movePart(run, thread, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], 320, 120)
+    for (const bar of [head, back]) for (const item of bar.children) if (!item.matches('.headerMark') && !item.querySelector('.headerMark')) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 180)
   })
-  afterBeat(run, full + 600, stopHandoff)
+  afterBeat(run, roll + splitRoll + 40, stopHandoff)
 }
 
 // 小栈 passes a task to a colleague who already has a panel: the panels change places as in
@@ -34872,7 +34889,7 @@ function createBoardWork({ ui, cmd, room, refresh }) {
   // The task sheet stays in view for a moment before the first line is drawn.
   function begin() {
     const w = now()
-    if (w) setTimeout(() => { if (now() === w) start() }, calm() ? 0 : 2400)
+    if (w) setTimeout(() => { if (now() === w) start() }, calm() ? 0 : 1800)
   }
   function finish() {
     const w = now()
