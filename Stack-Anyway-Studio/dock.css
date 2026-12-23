@@ -10,13 +10,13 @@
   body[data-theme] #assistant #agentBack:not([hidden]) { margin: 9px 10px -24px 14px }
   #resizeAI { top: 0; bottom: 0; left: -5px }
 
-  /* In the workbench the conversations are a stacked panel group of their own, apart from
-     the frame. The colleague in front lies on the one behind; a specialist's title has its colour. */
+  /* In the workbench the conversations are a stacked panel group of their own, floating
+     on the frame, which runs on behind them. The colleague in front lies on the one behind; a specialist's title has its colour. */
   body[data-phase='engine'], body[data-theme][data-phase='engine'] {
     & #assistant { top: 107px; right: 10px; bottom: var(--gutter); width: calc(var(--chat-width) - 20px); background: none }
-    & #assistant #agentBack:not([hidden]) { --peek: 42px; margin: 0 12px -24px; border: 1px solid #0000001f; border-radius: 13px 13px 0 0; background: var(--rear-color); color: #15171c; box-shadow: none; opacity: 1 }
-    & #assistant #agentBack:has(.headerMark[data-agent='0']) { background: #f7f8fa }
-    & #assistant :is(#chatCard, .departingSheet), & #assistant.hasStack #chatCard { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #1b22331f, 0 -3px 10px #1b22331f }
+    & #assistant #agentBack:not([hidden]) { --peek: 42px; margin: 0 12px -24px; border: 1px solid #1b223324; border-radius: 13px 13px 0 0; background: var(--rear-color); color: #15171c; box-shadow: 0 2px 10px #1b22331a; opacity: 1 }
+    & #assistant #agentBack:has(.headerMark[data-agent='0']) { background: #f0f2f5 }
+    & #assistant :is(#chatCard, .departingSheet), & #assistant.hasStack #chatCard { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #1b223324, 0 -3px 8px #1b223314, 0 6px 18px #1b223326 }
     & #assistant #chatCard:has(.roleEdge) { overflow: visible; & .conversationBottom { border-radius: 0 0 14px 14px } }
     & #assistant .assistantHead { height: 52px; border-radius: 14px 14px 0 0; box-shadow: inset 0 -1px var(--seam) }
     & #assistant .assistantHead:not(:has(.headerMark[data-agent='0'])) { background: var(--sheet-color) !important;

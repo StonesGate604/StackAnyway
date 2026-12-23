@@ -1,14 +1,14 @@
 /* The frame stays white. The current interface shows its colour in the bar under the page
    tabs, in the switcher and in its colleague's title; panels sit in the frame with gutters. */
 .wbScreen, body[data-theme='light'] .wbScreen { background: none }
-body[data-phase='engine'] { --frame: #fff; --ground: #e6e8ed; --gutter: 8px; background: var(--ground);
+body[data-phase='engine'] { --frame: #fff; --gutter: 8px; background: var(--frame);
   &::before { content: ''; position: fixed; inset: 91px 0 auto; height: 6px; z-index: 5; background: var(--place-hue) }
   &[data-place='home'] { --place-hue: #aeb4bf !important }
   & > header { box-shadow: none !important }
-  & #workspace.engine { background: var(--frame) }
+  & #workspace.engine { background: none }
   & .wbScreen > .wbNav { margin-top: 6px }
 }
-body[data-theme='dark'][data-phase='engine'] { --frame: #e9e9e7; --ground: #34353b }
+body[data-theme='dark'][data-phase='engine'] { --frame: #e9e9e7 }
 .wbScreen > .wbNav { height: 60px; padding: 0 14px; border: 0; gap: 10px; background: none; --on: #15171c; color: var(--on) }
 .wbBody { flex: 1; min-height: 0; display: flex; margin: 0 var(--gutter) var(--gutter) }
 .wbMain { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; container-type: inline-size }
