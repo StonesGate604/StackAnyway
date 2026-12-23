@@ -14323,21 +14323,24 @@ body[data-ink='light'] .bwSteps .done i { color: #fff }
 .wbFresh .wbMain > .elRoot > .elStatus { animation-delay: 1.8s }
 @keyframes bwSide { from { opacity: 0; transform: translateX(-26px) } }
 @media (prefers-reduced-motion: reduce) { .wbFresh .wbMain .elRoot * , .wbFresh .wbMain > .elRoot > aside { animation: none } }
-</style><style>/* One skeleton for the three pages: a frame, a row of page controls, one container
+</style><style>/* One skeleton for 工作台 and 交付: a frame, a row of page controls, one container
    for the page, and the conversation floating beside it. Changing pages only changes what
    the container holds. Measures: 66px of controls, an 8px gutter, 17px corners. */
 body[data-phase] { --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > header { box-shadow: none !important } }
 
+body[data-phase='canvas'] { --frame: var(--phase-bg); & header #phases { --sheet: var(--phase-bg) !important } }
+
 @media (min-width: 901px) {
-  /* 白板: the canvas keeps its full size, and the frame is laid over its edge. Nothing in
-     the canvas moves, and it still runs on under the frame. */
-  #board::after { content: ''; position: absolute; inset: var(--row) var(--gutter) var(--gutter); z-index: 6; border-radius: 17px; box-shadow: 0 0 0 90px var(--frame), inset 0 0 0 1px #1b223317; pointer-events: none }
-  #board #ideaHead { top: 15px; padding: 0; border: 0; border-radius: 12px; background: #e3e6eb; box-shadow: none; & button { height: 42px; padding: 0 15px; border-radius: 12px } }
-  #board #guideBar:not([hidden]) { top: 15px; right: var(--gutter); height: 42px; border-color: transparent; background: none; box-shadow: none }
-  #board :is(#ideaHead, #guideBar) { --ink: #15171c; --ifg: #15171c; --secondary: #565d69; --surface: #fff; --border: #1b223326; color: #15171c; & :is(button, b, span, strong) { color: inherit } & span { color: var(--secondary) } & button:hover { background: #1b223314 } & #inspectAI svg { color: #15171c } & img { filter: brightness(0) } }
-  #board #guideBar > button:not(.mapOpen) span { color: #15171c }
-  #board .canvasDock, #board .zoom, #board .help { translate: 0 -6px }
-  #boardMap { inset: var(--row) 0 0; & > * { margin-top: calc(-1 * var(--row)) } }
+  /* 白板 is the exception: it has no frame. The canvas is full-bleed, from the page tabs to
+     the window's edges and on behind the chat; every control floats over it on the same
+     kind of panel. The board keeps its own width, so fitting and centring still aim at the
+     part the chat doesn't cover. */
+  #board { overflow: visible; clip-path: inset(0 -100vw 0 0) }
+  #board::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 100vw; background: inherit; pointer-events: none }
+  #board :is(#ideaHead, #guideBar:not([hidden])) { top: 16px; height: 46px; padding: 4px; gap: 2px; border: 1px solid var(--phase-border); border-radius: 14px; background: var(--phase-surface); color: var(--ink); box-shadow: 0 4px 14px #1b22331f, 0 1px 3px #1b22331a; & > button { height: 36px; padding: 0 12px; border-radius: 10px } }
+  #board #ideaHead { left: 16px }
+  #board #guideBar:not([hidden]) { right: 6px }
+  body.chatHidden #board #guideBar:not([hidden]) { right: 16px }
 
   /* 交付: the finished pieces are listed in the row, and the open one fills the container. */
   body[data-theme] #workspace.ship { background: none; overflow: hidden }
@@ -14382,11 +14385,9 @@ body[data-theme='dark'] {
 }
 @media (min-width: 901px) {
   body[data-theme='dark'] {
-    /* 白板 */
-    & #board::after { box-shadow: 0 0 0 90px var(--frame), inset 0 0 0 1px #ffffff14 }
-    & #board #ideaHead { background: #4a4c55 }
-    & #board :is(#ideaHead, #guideBar) { --ink: #f1f1f5; --ifg: #f1f1f5; --secondary: #b9bbc6; --surface: #26272d; --border: #ffffff26; color: #f1f1f5; & button:hover { background: #ffffff1a } & #inspectAI svg { color: #f1f1f5 } & img { filter: brightness(0) invert(1) } }
-    & #board #guideBar > button:not(.mapOpen) span { color: #f1f1f5 }
+    /* 白板: a step lighter than the page header, so its tab still reads as in front. */
+    &[data-phase='canvas'] { --phase-bg: #222328; --phase-dot: #45474f; --phase-surface: #2f3037; --phase-border: #ffffff1f }
+    & #board :is(#ideaHead, #guideBar:not([hidden])) { box-shadow: 0 6px 18px #0000004d }
     /* 交付 */
     & .hoPage .hoRow { --high: #f1f1f5; --soft: #ffffff17; --low: #b9bbc6; color: #f1f1f5 }
     & .hoPage .hoRow .hoTab, & .hoPage .hoRow .hoTab:is(:hover, .open, :first-child) { color: #f1f1f5 }

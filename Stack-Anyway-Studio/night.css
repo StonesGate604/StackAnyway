@@ -26,11 +26,9 @@ body[data-theme='dark'] {
 }
 @media (min-width: 901px) {
   body[data-theme='dark'] {
-    /* 白板 */
-    & #board::after { box-shadow: 0 0 0 90px var(--frame), inset 0 0 0 1px #ffffff14 }
-    & #board #ideaHead { background: #4a4c55 }
-    & #board :is(#ideaHead, #guideBar) { --ink: #f1f1f5; --ifg: #f1f1f5; --secondary: #b9bbc6; --surface: #26272d; --border: #ffffff26; color: #f1f1f5; & button:hover { background: #ffffff1a } & #inspectAI svg { color: #f1f1f5 } & img { filter: brightness(0) invert(1) } }
-    & #board #guideBar > button:not(.mapOpen) span { color: #f1f1f5 }
+    /* 白板: a step lighter than the page header, so its tab still reads as in front. */
+    &[data-phase='canvas'] { --phase-bg: #222328; --phase-dot: #45474f; --phase-surface: #2f3037; --phase-border: #ffffff1f }
+    & #board :is(#ideaHead, #guideBar:not([hidden])) { box-shadow: 0 6px 18px #0000004d }
     /* 交付 */
     & .hoPage .hoRow { --high: #f1f1f5; --soft: #ffffff17; --low: #b9bbc6; color: #f1f1f5 }
     & .hoPage .hoRow .hoTab, & .hoPage .hoRow .hoTab:is(:hover, .open, :first-child) { color: #f1f1f5 }
