@@ -217,6 +217,7 @@ function bringNote(n) {
   const from = { id: n.id, text: (n.text || n.title).replace(/\s*\n\s*/g, '') }
   sel = []
   go('engine')
+  rcLab.show('home')
   rcLab.bring(q, from)
 }
 function showNote(id) {

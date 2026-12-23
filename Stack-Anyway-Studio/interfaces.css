@@ -1,0 +1,21 @@
+/* Generated interfaces. A new one is put together in front of the user, panel by panel. */
+.wbFresh .wbMain > .elRoot > *, .wbFresh .elMain > *, .wbFresh .wbMain > :not(.elRoot) { animation: gnIn .46s cubic-bezier(.2,.7,.2,1) both }
+.wbFresh .elMain > :nth-child(-n+3) { animation-delay: .14s } .wbFresh .elMain > :nth-child(n+4) { animation-delay: .3s } .wbFresh .elStatus { animation-delay: .4s }
+@media (prefers-reduced-motion: reduce) { .wbFresh .wbMain * { animation: none } }
+
+.ifCanvas { flex: 1; min-height: 0; overflow: auto; display: grid; align-items: center; padding: 26px }
+.ifFlow { list-style: none; margin: auto; padding: 0; width: 100%; max-width: 980px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 30px 34px }
+.ifFlow li { position: relative }
+.ifFlow li:not(:last-child)::after { content: ''; position: absolute; left: calc(100% + 9px); top: 50%; width: 11px; height: 11px; border: solid var(--low); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); opacity: .7 }
+.elRoot .ifFlow button { width: 100%; min-height: 92px; padding: 14px 16px; flex-direction: column; align-items: flex-start; justify-content: space-between; border: 1px solid var(--rule); border-radius: 13px; background: var(--paper) }
+.elRoot .ifFlow button:hover { border-color: var(--low) } .elRoot .ifFlow button.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--warm) }
+.ifFlow i { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: var(--soft); font: 600 13px/1 inherit; font-style: normal; font-variant-numeric: tabular-nums }
+.ifFlow .done i { background: #3bd27c; color: #15171c } .ifFlow b { font-size: 16px; font-weight: 640 }
+body[data-theme='dark'] .ifFlow .done img { filter: brightness(0) }
+.ifKnobs { display: grid; gap: 22px; padding: 14px 15px } .ifKnobs .gnSlider small { grid-column: 1/-1; margin: 0; font-size: 12px; color: var(--low) }
+.ifCurve { width: 100%; max-width: 860px; margin: auto; display: grid; gap: 26px } .ifCurve .gnMetrics strong { font-size: 40px } .ifCurve .gnMetrics small { color: var(--low) }
+.ifChecks { margin-top: var(--gutter); padding: 12px 18px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--rail) }
+.ifChecks > strong { display: flex; align-items: center; gap: 8px; font-size: 14px } .ifChecks small { font-weight: 400; color: var(--low) }
+.ifChecks > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 9px 22px; margin-top: 11px }
+.ifChecks label { display: flex; gap: 9px; align-items: flex-start; font-size: 13px } .ifChecks input { margin: 3px 0 0; accent-color: var(--em) } .ifChecks input:checked + span { color: var(--low) }
+.elRoot .ifPlot .gnCurve text { font-size: 7px } .elRoot .ifPlot .gnCurve .low { font-size: 6px }

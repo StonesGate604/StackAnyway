@@ -254,7 +254,7 @@ function syncChrome() {
     '讨论模型和装配关系…',
     '检查交付包还缺什么…',
   ][ix]
-  if(rcLab.active()) $('#prompt').placeholder = ['询问信号路径或调整时长…','检查选中元件或网络…','讨论选中的代码行…','检查零件与装配关系…','讨论表情和桌面提醒…','询问整机成本或自研范围…'][eng]
+  if(rcLab.active()) $('#prompt').placeholder = ['询问信号路径或调整时长…','检查选中元件或网络…','讨论选中的代码行…','检查零件与装配关系…','讨论表情和桌面提醒…','询问整机成本或自研范围…','继续改这个界面，或说说别的…'][eng]
   updateAssistant()
   updateMenu()
 }
@@ -312,7 +312,8 @@ let firstFit = true
 function go(next) {
   if (stage !== next) designBoard.rememberCamera()
   if (next === 'design') next = 'canvas'
-  if (next === 'engine') eng = 3
+  // The workbench reopens where it was left, as its tab says.
+  if (next === 'engine' && !isRobo()) eng = 3
   const changed = stage !== next
   if (changed) {
     guide.resetUI()

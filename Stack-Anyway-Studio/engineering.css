@@ -247,7 +247,6 @@ body[data-theme='light'] .elRoot {
 }
 .elFlow,
 .elCad,
-.elClient,
 .elBoard,
 .elCode {
   flex: 1;
@@ -452,30 +451,6 @@ body[data-theme='light'] .elRoot {
   left: calc(50% - 0.8em);
   color: #fea157;
   font: bold 1em Consolas;
-}
-.elEyes,
-.elUnit {
-  display: flex;
-  align-items: center;
-  gap: 0.68em;
-  border-radius: 0.7em;
-  background: #152032;
-  padding: 0.65em;
-  box-shadow: inset 0 0 0 0.23em #445065;
-}
-.elMatrix {
-  display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
-  width: 3em;
-  aspect-ratio: 1;
-  gap: 0.11em;
-}
-.elMatrix i {
-  border-radius: 24%;
-  background: color-mix(in srgb, #80effa calc(var(--v) * 100%), #33405a);
-}
-.energized .elMatrix i {
-  box-shadow: 0 0 calc(var(--v) * 0.44em) #6deaff;
 }
 .elScope {
   border-top: 1px solid var(--rule);
@@ -755,99 +730,6 @@ body[data-theme='light'] .elRoot {
   padding: 7px 19px;
   white-space: pre;
 }
-.elClient,
-.elMapping,
-.elUnit,
-.elApp > div,
-.elApp main,
-.elApp main strong {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.elClient {
-  flex-direction: column;
-  gap: clamp(16px, 5vh, 48px);
-}
-.elApp {
-  background: var(--paper);
-  width: min(75%, 465px);
-  border-radius: 12px;
-  border: 1px solid var(--rule);
-  box-shadow: 0 6px 18px #1518220b;
-}
-.elApp > div,
-.elApp main {
-  justify-content: space-between;
-  padding: 10px 18px;
-}
-.elApp > div {
-  font: 12px Segoe UI;
-  letter-spacing: 0.07em;
-  background: var(--soft);
-}
-.elApp main {
-  padding-block: 16px;
-}
-.elApp main strong {
-  gap: 9px;
-}
-.elApp main i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #16c298;
-  box-shadow: 0 0 0 4px #16c29815;
-}
-.elApp main > span,
-.elMapping small {
-  color: var(--low);
-  font-size: 12px;
-}
-.elMapping {
-  gap: 5cqw;
-}
-.elMapping > div {
-  height: clamp(110px, 22vh, 202px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  padding-bottom: 22px;
-}
-.elMapping small {
-  position: absolute;
-  bottom: 0;
-  white-space: nowrap;
-}
-.elUnit {
-  font-size: clamp(16px, 3.8cqw, 32px);
-  padding: 0.1em;
-  border-radius: 0.74em;
-  background: #dde4ef;
-  box-shadow: 0 0.12em #8e99aa;
-}
-.elMapping button {
-  min-height: 0;
-  padding: 0;
-  background: #344564;
-  border-radius: 18%;
-  aspect-ratio: 1;
-}
-.elMapping button.on {
-  background: #6beafa;
-}
-.elMapping button:hover {
-  background: #ff994f;
-}
-.elMapping > div > .elMatrix {
-  width: clamp(80px, 17vh, 175px);
-  background: #162136;
-  border-radius: 8px;
-  padding: 7px;
-  gap: 3px;
-}
 @media (max-height: 790px) {
   .elRoot .elGroup {
     padding: 9px 0;
@@ -868,10 +750,6 @@ body[data-theme='light'] .elRoot {
   }
   .elNode .elDrawing {
     height: 6em;
-  }
-  .elApp > div,
-  .elApp main {
-    padding: 7px 12px;
   }
   .elRoot .elItem {
     height: 31px;

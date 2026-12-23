@@ -1,0 +1,60 @@
+/* Software interface: the running program first, code and changes one step away. */
+.sfSwap { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--soft) }
+.elRoot .sfSwap button { height: 27px; min-height: 0; padding: 0 12px; border-radius: 7px; font-size: 13px; white-space: nowrap; border: 0; background: none; color: var(--low) }
+.elRoot .sfSwap button.chosen { background: var(--paper); color: var(--high); font-weight: 600; box-shadow: 0 1px 3px #1b22332e } body[data-theme='dark'] .elRoot .sfSwap button.chosen { background: #43454e }
+#sfDevice { height: 30px; max-width: 150px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--high); padding: 0 6px; font-size: 13px }
+
+.sfStage { flex: 1; min-height: 0; position: relative; container-type: size; display: grid; place-items: center; overflow: hidden }
+.sfScene { --u: min(1cqw, 1.62cqh); position: relative; width: calc(var(--u) * 72); padding-top: calc(var(--u) * 11); margin-top: calc(var(--u) * -3); transition: padding .3s }
+.sfScene.pc { padding-top: 0 } .sfScene.pc .sfCam { display: none }
+.sfMonitor { position: relative; aspect-ratio: 16/9; border: calc(var(--u) * .9) solid #22252c; border-radius: calc(var(--u) * 1.6); overflow: hidden; background: #dfe6ef; color: #1d2431 }
+body[data-theme='dark'] .sfMonitor { border-color: #0c0d10; background: #39414f }
+.sfFoot { width: 22%; height: calc(var(--u) * 3.4); margin: auto; background: linear-gradient(#a5acb8, #c4cad4); clip-path: polygon(18% 0, 82% 0, 88% 78%, 100% 78%, 100% 100%, 0 100%, 0 78%, 12% 78%) }
+.elRoot .sfCam { position: absolute; z-index: 2; top: 0; left: 50%; width: calc(var(--u) * 20); height: calc(var(--u) * 13.4); min-height: 0; padding: 0; transform: translateX(-50%); display: block; border-radius: calc(var(--u) * 2) }
+.sfShell { position: absolute; inset: 0 0 calc(var(--u) * 2.6); border-radius: calc(var(--u) * 1.7); background: #9dba80; box-shadow: inset 0 calc(var(--u) * -.6) #87a46b }
+.sfFront { position: absolute; inset: calc(var(--u) * .9) calc(var(--u) * .9) calc(var(--u) * 4); border-radius: calc(var(--u) * 1); background: #23262c; display: flex; align-items: center; justify-content: space-evenly; padding: 0 calc(var(--u) * .7) }
+.sfFront b { position: absolute; top: calc(var(--u) * .6); left: 50%; width: calc(var(--u) * 1.5); aspect-ratio: 1; margin-left: calc(var(--u) * -.75); border-radius: 50%; background: #0c0e11; box-shadow: 0 0 0 calc(var(--u) * .22) #4a505a }
+.sfClip { position: absolute; bottom: 0; left: 27%; right: 27%; height: calc(var(--u) * 2.6); background: #87a46b; border-radius: 0 0 calc(var(--u) * .8) calc(var(--u) * .8) }
+.sfEye { display: grid; grid-template-columns: repeat(6, 1fr); gap: calc(var(--u) * .16); width: calc(var(--u) * 6) } .sfEye i { aspect-ratio: 1; border-radius: 24%; background: color-mix(in srgb, #6beafa calc(var(--v, 0) * 100%), #343a45) }
+.sfWork { position: absolute; left: 7%; top: 21%; width: 47%; border-radius: calc(var(--u) * .9); background: #fff; box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1.6) #1b223326; overflow: hidden; font-size: max(11px, calc(var(--u) * 1.5)) }
+.sfDots { display: flex; gap: calc(var(--u) * .5); padding: calc(var(--u) * .9); background: #f1f3f6 } .sfDots i { width: calc(var(--u) * .9); aspect-ratio: 1; border-radius: 50%; background: #c8ced8 }
+.sfWork main { display: grid; grid-template-columns: 1fr auto; gap: calc(var(--u) * 1) ; padding: calc(var(--u) * 2) calc(var(--u) * 1.8) calc(var(--u) * 2.4) } .sfWork progress { grid-column: 1/-1; grid-row: 2; width: 100%; height: calc(var(--u) * .8); appearance: none; border: 0; border-radius: 9px; overflow: hidden; background: #e3e7ed }
+.sfWork progress::-webkit-progress-bar { background: #e3e7ed } .sfWork progress::-webkit-progress-value { background: #6d7786 } .sfWork progress::-moz-progress-bar { background: #6d7786 } .sfWork output { color: #5c6572 }
+.sfBar { position: absolute; inset: auto 0 0; height: 8%; background: #ffffffb8; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .8) } .sfBar i { width: calc(var(--u) * 1.9); aspect-ratio: 1; border-radius: 26%; background: #aab3c0 } .sfBar i:nth-child(2) { background: #7f8a9b }
+.elRoot .sfPop { position: absolute; min-height: 0; padding: 0; display: block; text-align: left; color: #1d2431; background: #fff; border-radius: calc(var(--u) * 1.1); box-shadow: 0 0 0 1px #1b22331f, 0 calc(var(--u) * .6) calc(var(--u) * 2.2) #1b223338; width: 41%; overflow: hidden; opacity: 0; translate: 0 12%; pointer-events: none; transition: opacity .18s, translate .22s cubic-bezier(.2,.8,.2,1) }
+.sfScene.up .sfPop { opacity: 1; translate: 0; pointer-events: auto }
+[data-place^='bottom'] .sfPop { bottom: 11% } [data-place^='top'] .sfPop { top: 5% } [data-place$='right'] .sfPop { right: 3% } [data-place$='left'] .sfPop { left: 3% } [data-place='top-center'] .sfPop { left: 50%; margin-left: -20.5% }
+.both[data-place='top-center'] .sfPop { top: 9% }
+.sfTitle { display: flex; justify-content: space-between; padding: calc(var(--u) * .55) calc(var(--u) * 1.2); background: #eceff3; font-size: max(10px, calc(var(--u) * 1.15)); letter-spacing: .06em } .sfTitle em { font-style: normal }
+.sfMsg { display: flex; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.3) calc(var(--u) * 1.2) } .sfMsg > i { flex: none; display: grid; place-items: center; width: calc(var(--u) * 2.9); aspect-ratio: 1; border-radius: 30%; background: #3bd27c } .sfMsg i img, .sfMsg i svg { width: 62%; height: 62%; filter: brightness(0) }
+.sfMsg span { min-width: 0 } .sfMsg b, .sfMsg small { display: block; white-space: nowrap } .sfMsg b { font-size: max(11px, calc(var(--u) * 1.6)); font-weight: 650 } .sfMsg small { margin-top: .15em; font-size: max(10px, calc(var(--u) * 1.2)); color: #636b79 }
+[data-look='card'] :is(.sfTitle), [data-look='pill'] :is(.sfTitle, small) { display: none } [data-look='card'] .sfMsg { padding: calc(var(--u) * 1.8) calc(var(--u) * 1.6) } [data-look='card'] .sfMsg b { font-size: max(12px, calc(var(--u) * 1.8)) }
+.elRoot [data-look='pill'] .sfPop { width: auto; border-radius: 99px } [data-look='pill'] .sfMsg { padding: calc(var(--u) * .7) calc(var(--u) * 1.8) calc(var(--u) * .7) calc(var(--u) * .8) } [data-look='pill'] .sfMsg > i { width: calc(var(--u) * 2.2); border-radius: 50% } [data-place='top-center'][data-look='pill'] .sfPop { margin-left: calc(var(--u) * -10) }
+.elRoot .sfPop.chosen { background: #fff; color: #1d2431; border: 0; font-weight: inherit } .elRoot .sfCam.chosen { background: none }
+.sfType input:focus-visible { outline: 0 }
+.elRoot :is(.sfPop, .sfCam):is(:hover, .chosen, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+.sfNow { position: absolute; left: 16px; bottom: 12px; margin: 0; font-size: 13px; color: var(--low); font-variant-numeric: tabular-nums }
+
+.sfFiles { display: flex; flex: none; overflow-x: auto; background: var(--rail); border-bottom: 1px solid var(--rule) }
+.sfFiles > div { display: flex; align-items: center; padding: 0 7px 0 4px; border-right: 1px solid var(--rule); color: var(--low) } .sfFiles > .chosen { background: var(--paper); color: var(--high); box-shadow: inset 0 2px var(--accent) }
+.elRoot .sfFiles button { min-height: 0; height: 34px; padding: 0 8px; font-size: 13px } .elRoot .sfFiles button + button { width: 22px; height: 22px; padding: 0 }
+.sfCode { flex: 1; min-height: 0 } .elRoot .sfCode button.linked:hover { background: var(--warm) } .sfCode .linked > span { color: var(--em); font-weight: 700 } .elRoot .sfCode button.chosen { background: var(--warm); border-left-color: var(--accent) } .elRoot .sfCode .elAdd.chosen { background: #3bd27c4d }
+.sfDiff { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px; display: grid; gap: 14px; align-content: start } .sfDiff article { border: 1px solid var(--rule); border-radius: 12px; padding: 13px 15px 15px }
+.sfHead { display: flex; align-items: center; gap: 9px } .sfHead b { font-size: 15px } .sfHead span { flex: 1; color: var(--low); font-size: 13px } .elRoot .sfHead button { height: 32px; min-height: 0; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; gap: 5px } .elRoot .sfDiff .elAsk { border-color: transparent; background: var(--warm); color: var(--em) }
+.sfDiff p { margin: 7px 0 11px; font-size: 13.5px; line-height: 1.6 } .sfNone { color: var(--low) } .elRoot .sfGo { min-height: 0; padding: 3px 0; font-size: 12px; color: var(--em); text-decoration: underline; text-underline-offset: 3px }
+.sfDiff pre, .sfLink pre { margin: 0 }
+.elRoot .sfReview .elRun { height: 34px; border-radius: 8px; padding: 0 14px; gap: 5px; font-weight: 600 } .elRoot .sfReview > button:not(.elRun) { white-space: nowrap }
+
+.sfDebug.elConsole { height: auto; flex: none } .sfDebug.open { height: clamp(150px, 24vh, 240px) } .sfDebug .elConsoleBar { gap: 4px; padding: 5px 10px; border-bottom-width: 0 } .sfDebug.open .elConsoleBar { border-bottom-width: 1px }
+.elRoot .sfDebug .elConsoleBar button { height: 29px; min-height: 0; padding: 0 11px; border-radius: 8px; font-size: 13px; color: var(--low); gap: 6px } .elRoot .sfDebug .elConsoleBar .chosen { background: var(--soft); color: var(--high); font-weight: 600 }
+.sfDebug .elConsoleBar b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ffb05c; color: #15171c; font: 600 11px/18px inherit; text-align: center }
+.sfProblem { display: flex; justify-content: space-between; gap: 16px } .elRoot .sfProblem button { min-height: 0; padding: 3px 0; font-size: 13px; color: var(--high) } .elRoot .sfProblem button:hover { text-decoration: underline } .elRoot .sfProblem button + button { color: var(--low) }
+.sfType { display: flex; gap: 8px } .sfType input { flex: 1; border: 0; outline: 0; background: none; color: var(--high); font: inherit }
+
+.sfKnobs { display: grid; gap: 14px; padding: 6px 0 18px } .sfKnobs h5 { margin: 4px 0 -6px !important } .sfLive { display: grid; gap: 18px; border-top: 1px solid var(--rule); padding-top: 16px }
+.sfGrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; width: min(100%, 262px); margin: auto; padding: 10px; border-radius: 12px; background: #15181d } .elCad .sfGrid button { min-height: 0; width: auto; padding: 0; aspect-ratio: 1; border-radius: 22%; background: #343a45 } .elCad .sfGrid button.on { background: #6beafa } .elCad .sfGrid button:is(:hover, :focus-visible) { outline: 2px solid #ffffffb0; outline-offset: 0 }
+.sfTime { font-size: 13px } .sfTime p { display: flex; justify-content: space-between; margin: 10px 0 5px } .sfTime span { color: var(--low); font-variant-numeric: tabular-nums } .sfTime > div { position: relative; height: 9px; border-radius: 5px; background: var(--soft); overflow: hidden } .sfTime i { position: absolute; inset-block: 0; min-width: 3px; border-radius: 5px; background: var(--low) } .sfTime .wait { background: #ffb05c } .sfTime .win { background: var(--high) } .sfTime .eye { background: #35b9c9 }
+.elMain:has(.sfSwap) .elTools { container: tools / inline-size }
+@container tools (max-width: 620px) { .elTools > strong, .elTools > strong ~ .glyph { display: none } #sfDevice { max-width: 92px } }
+@container tools (max-width: 440px) { #sfDevice, .elTools > img, .elTools > .glyph { display: none } }
+@media (prefers-reduced-motion: reduce) { .elRoot .sfPop, .sfScene { transition: none } }

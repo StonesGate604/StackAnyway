@@ -194,7 +194,7 @@ Return only JSON: {"title":"不超过 8 个字","reply":"one or two short plain 
   return genCheck(JSON.parse(body))
 }
 
-function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refreshModel, show, eyes, pcb, firmware }) {
+function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refreshModel, show, ripple, eyes, pcb, firmware }) {
   const say = (n, m) => (m.signed && n > 0 ? '+' : '') + n.toFixed(m.digits).replace(/\B(?=(\d{3})+(?!\d))/g, m.digits === 0 ? ',' : '')
   const shown = (k, v) => +(+v).toFixed(2)
   const start = (u, set = {}) => ({ ...Object.fromEntries(Object.entries(genParams).map(([k, p]) => [k, p.base(S)])), pixels: (S.tune?.pixels || eyes()).slice(), ...set })
@@ -484,15 +484,18 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     if (k === 'gnapply') {
       const done = [...changed(g).map(p => `${genParams[p].label} ${shown(p, genParams[p].base(S))} → ${shown(p, g.v[p])} ${genParams[p].unit}`.trim()), ...(redrawn(g) ? ['重画表情'] : [])]
       if (!done.length) return true
-      const pixels = redrawn(g) ? g.v.pixels.slice() : S.tune?.pixels
+      const touched = changed(g), drew = redrawn(g), pixels = drew ? g.v.pixels.slice() : S.tune?.pixels
       remember()
       invalidate()
       S.sec = g.v.hold
       S.tune = { ...S.tune, light: g.v.light, ...(pixels && { pixels }) }
+      // The software keeps its own 8 × 8 source; a drawing made on the lamps replaces it.
+      if (drew) S.soft = { ...S.soft, rows: undefined }
       if (Math.abs(g.v.bore - genParams.bore.base(S)) > .001) S.cadEdits = { ...S.cadEdits, bore: +(g.v.bore - 6.6).toFixed(2) }
       S.reason = done.join('，')
       credit()
       save()
+      ripple([...touched, ...(drew ? ['pixels'] : [])])
       notify('已应用到草稿，可撤销')
     }
     paint()
@@ -511,5 +514,5 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
   const ask2 = q => q && window.dispatchEvent(new CustomEvent('workbench-ask', { detail: q }))
   const prompts = (u, most) => u.gen.wait ? '' : (u.gen.spec.next || []).slice(0, most).map((s, i) => cmd('gnnext:' + i, esc(s), 'ideaChip')).join('')
   const edits = (u, base) => u.gen?.v && !u.gen.wait ? { ...base, bore: +(u.gen.v.bore - 6.6).toFixed(2) } : base
-  return { list, dirty: u => !!u.gen?.v && (!!u.gen.wait || changed(u.gen).length > 0 || redrawn(u.gen)), can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
+  return { list, curve: draw.curve, dirty: u => !!u.gen?.v && (!!u.gen.wait || changed(u.gen).length > 0 || redrawn(u.gen)), can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
 }

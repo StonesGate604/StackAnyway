@@ -182,7 +182,7 @@ function refreshActivity() {
       'aria-label',
       (b.dataset.c.startsWith('tab:')
         ? tabs[Number(b.dataset.c.slice(4))]
-        : (b.dataset.c==='pd-system'?'系统架构':workspaceNames[stages.indexOf(b.dataset.c)])) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
+        : (b.dataset.c==='pd-system'?'系统架构':workspaceNames[stages.indexOf(b.dataset.c)])) + (b.dataset.c === 'engine' && b.title ? '，' + b.title.slice(3) : '') + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
     )
   }
   $('#assistant').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
@@ -201,6 +201,8 @@ function updateStack() {
   const label =
     r===1&&inArch()?(prd.inSystem()?'架构':'成本'):r === 0
       ? '小栈'
+      : rcLab.active() && r === rcLab.role()
+        ? rcLab.placeName()
       : activeRoom === 'signal'
         ? '信号监视器'
         : roleStage[r] === 'engine'
@@ -312,7 +314,7 @@ function postTurn(m) {
   m.speaker = r
   if (rcLab.carried()) m.brief = rcLab.carried()
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
-  const jobStage = prd.active() ? 'canvas' : r ? roleStage[r] : stage
+  const jobStage = prd.active() ? 'canvas' : r && stage !== 'engine' ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
   pendingTurns.set(m, job)
   if (shouldCoordinate(key, m)) planTurn(m, key)

@@ -22,7 +22,6 @@ const rcLab = (() => {
         parts: false,
         points: [],
         view: 0,
-        mode: 0,
         face: 0,
         logs: [],
         zoom: 1,
@@ -83,12 +82,14 @@ const rcLab = (() => {
   const outputSize = () => (pick() === 2 ? 8 : 6)
   const context = () => {
     const u = ui()
+    if (eng === 4) return software.context()
+    if (eng === 6) return benchScreens[screens.current()].name
     return [
       labels[u.focus],
       sourceName() + ' · ' + (u.net || u.chip),
       u.file + ' · L' + u.line + (u.end > u.line ? '–' + u.end : ''),
       assembly.name(u),
-      u.mode ? 'desktop.ts' : '表情 · ' + presets[u.face],
+      '',
       '整机成本',
     ][eng]
   }
@@ -106,12 +107,6 @@ const rcLab = (() => {
   const group = (label, body) => '<div class="elGroup"><h5>' + label + '</h5>' + body + '</div>'
   const item = (k, img, label, on = false, extra = '') =>
     cmd(k, I(img, 15) + '<span>' + esc(label) + '</span>' + extra, 'elItem' + (on ? ' chosen' : ''), label)
-  const link = (i) => item('tab:' + i, tabIcons[i], tabs[i])
-  // Only screens that have already joined the project are linked.
-  const related = (...ids) => {
-    const rows = ids.map(link)
-    return rows.length ? group('关联工作区', rows.join('')) : ''
-  }
   const toolbar = (img, label, opts = '') =>
     '<div class="elTools">' +
     icon('tree', 'PanelRight', ui().tree ? '收起资源栏' : '展开资源栏') +
@@ -132,6 +127,8 @@ const rcLab = (() => {
     actions +
     cmd('ask', I('Sparkles', 15) + '询问工程师', 'elAsk') +
     '</div>'
+  // Each interface's description names the panels under its canvas.
+  const bottoms = () => (benchScreens[screens.place()].bottom || []).map(k => ({ scope: monitor, output: consolePane, checks: faces.checks, debug: software.debug })[k]()).join('')
   const frame = (head, tree, center, footer) =>
     '<section class="elRoot ' +
     (ui().tree ? '' : 'narrow') +
@@ -140,7 +137,7 @@ const rcLab = (() => {
     '</div><div class="elList">' +
     tree +
     '</div></aside><div class="elMain">' +
-    center + monitor() +
+    center + bottoms() +
     '</div><div class="elStatus">' +
     I('GitBranch', 14) +
     ' RoboCam <b>/</b> ' +
@@ -173,38 +170,7 @@ const rcLab = (() => {
       m = out ? outputSize() : n
     const bit = (x, y) => (a[y] >> (n - 1 - x)) & 1
     if (n === m) return math(n * n).map((i) => bit(i % n, Math.floor(i / n)))
-    return math(36).map((i) => {
-      let lit = 0
-      for (let v = 0; v < 4; v++)
-        for (let k = 0; k < 4; k++)
-          lit += bit(Math.floor((4 * (i % 6) + k) / 3), Math.floor((4 * Math.floor(i / 6) + v) / 3))
-      return Math.floor((14 * lit + 8) / 16) / 14
-    })
-  }
-  function matrix(out, edit = false) {
-    const values = pixels(out),
-      n = Math.sqrt(values.length)
-    return (
-      '<div class="elMatrix" style="--n:' +
-      n +
-      '">' +
-      values
-        .map((v, i) =>
-          edit
-            ? cmd(
-                'bit:' + i,
-                '',
-                v ? 'on' : '',
-                '第 ' + (Math.floor(i / n) + 1) + ' 行，第 ' + ((i % n) + 1) + ' 列',
-              )
-            : '<i style="--v:' + v + '"></i>',
-        )
-        .join('') +
-      '</div>'
-    )
-  }
-  function smile() {
-    return '<div class="elEyes">' + matrix(true) + matrix(true) + '</div>'
+    return softShrink(a)
   }
   // A single scope follows the project. Expanding it leaves the CAD/PCB viewport mounted.
   function monitor() {
@@ -469,14 +435,14 @@ const rcLab = (() => {
   function syntax(line) {
     return line
       .split(
-        /(\/\/.*|"[^"]*"|#\w+|\b(?:constexpr|namespace|void|if|else|uint\d+_t|bool|return|int|for|static|inline|class|struct|true|false|char|long|const|unsigned|enum|auto|function|let|await|async|export)\b|\b\d+\b)/g,
+        /(\/\/.*|"[^"]*"|'[^']*'|#\w+|\b(?:constexpr|namespace|void|if|else|uint\d+_t|bool|return|int|for|static|inline|class|struct|true|false|char|long|const|unsigned|enum|auto|function|let|await|async|export|import|from|new)\b|\b\d+\b)/g,
       )
       .map((s, i) =>
         i % 2
           ? '<span class="' +
             (s.startsWith('//')
               ? 'comment'
-              : s.startsWith('"')
+              : /^["']/.test(s)
                 ? 'string'
                 : /^\d/.test(s)
                   ? 'num'
@@ -514,7 +480,7 @@ const rcLab = (() => {
           cmd(
             'line:' + (i + 1),
             '<span>' + (i + 1) + '</span><code>' + syntax(l) + '</code>',
-            (eng === 2 && i + 1 >= u.line && i + 1 <= u.end ? 'chosen' : '') + (draft.cut.includes(i + 1) ? ' elCut' : ''),
+            (i + 1 >= u.line && i + 1 <= u.end ? 'chosen' : '') + (draft.cut.includes(i + 1) ? ' elCut' : ''),
           ) + (draft.add[i + 1] || []).map((s) => '<button type="button" class="elAdd" tabindex="-1"><span>+</span><code>' + syntax(s) + '</code></button>').join(''),
         )
         .join('') +
@@ -526,7 +492,7 @@ const rcLab = (() => {
       '<div class="elConsole"><div class="elConsoleBar"><strong>' +
       I('Activity', 14) +
       ' 模拟输出</strong><span class="elGrow"></span><small>' +
-      (eng === 2 ? 'USB CDC　115200' : 'ROBO　/　Windows') +
+      'USB CDC　115200' +
       '</small>' +
       icon('clear', 'Trash2', '清空输出') +
       '</div><div class="elLines">' +
@@ -546,16 +512,14 @@ const rcLab = (() => {
           item('jump:0', 'Grid2X2', '像素映射') +
             item('jump:1', 'Cable', '引脚配置') +
             item('jump:2', 'Settings', '舵机通信'),
-        ) +
-        related(1, 4),
+        ),
       toolbar(
         'CodeXml',
         u.file,
         icon('copy', 'Copy', '复制文件内容') + icon('download', 'ArrowDownToLine', '导出当前文件') + runBtn(),
       ) +
         editor(firmware[u.file], drafted(u.file)) +
-        inspect(context(), edited(u.file) ? '绿色是改动草稿，尚未编译。原始固件只读。' : '单击选行，按住 Shift 扩选。原始固件只读。') +
-        consolePane(),
+        inspect(context(), edited(u.file) ? '绿色是改动草稿，尚未编译。原始固件只读。' : '单击选行，按住 Shift 扩选。原始固件只读。'),
       'C++ · ESP32-S3 · 固件快照 0.1.0',
     )
   }
@@ -600,12 +564,14 @@ const rcLab = (() => {
     return frame.length === 36 ? frame : Array(36).fill(0)
   }
   const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k) })
-  const generator = createGenerator({ ui, show, screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
+  const generator = createGenerator({ ui, show, ripple: v => screens.ripple(v), screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
   const verifier = createVerifier({ ui, cmd, screen: () => screens.current(), paint: repaintCad, act: () => disposeView.act?.() })
   const structureJob = createStructure({ ui, cmd, screen: () => screens.current(), paint: paintTool, refreshModel: () => disposeView.refresh?.() })
-  const toolPanel = u => u.power ? '' : generator.overlay(u) + verifier.overlay(u) + structureJob.overlay(u)
+  const software = createDesktop({ ui, cmd, icon, screen: () => screens.current(), frame: (...a) => frame(...a), toolbar, syntax, repaint: () => repaint(), paint: paintTool, show, ripple: v => screens.ripple(v) })
+  const faces = createInterfaces({ ui, cmd, screen: () => screens.current(), frame: (...a) => frame(...a), toolbar, inspect, curve: generator.curve, repaint: () => repaint(), keep: f => f() })
+  const toolPanel = u => u.power ? '' : generator.overlay(u) + verifier.overlay(u) + structureJob.overlay(u) + software.overlay(u)
   // The band and the function panel belong to every place, so they redraw on their own.
   function repaintFrame() {
     const u = ui(), side = $('.wbSide'), nav = $('.wbScreen > .wbNav')
@@ -621,6 +587,7 @@ const rcLab = (() => {
     generator.bind(u)
     verifier.bind(u)
     structureJob.bind(u)
+    software.bind()
   }
   function paintTool() {
     if (eng === 3) return repaintCad()
@@ -939,17 +906,41 @@ const rcLab = (() => {
   }
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
-    const u = ui(), key = benchAsked(q)
-    if (!key || u.power || u.review || u.waiting || u.region || u.gen?.wait) return false
-    if (key === 'structure' && screens.place() === 'structure') return false
-    const m = { q, a: benchReplies[key], ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, run: key === 'check' && !/实测/.test(q) }
+    const u = ui(), here = screens.place(), key = benchAsked(q, here)
+    if (u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
+    if (!key) return benchWants(q) && composeScreen(q)
+    if (key === 'structure' && here === 'structure') return false
+    const at = benchPlace(key), fresh = !screens.places().includes(at), soft = at === 'desktop' && key !== at
+    // Say which tool ran and what it was made from, then what to do there.
+    const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
+    const m = { q, a: made + (soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' ? benchReplies[key] : `回到${benchScreens[at].name}界面了。`), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, soft: soft && q, run: key === 'check' && !/实测/.test(q) }
+    postTurn(m)
+    return true
+  }
+  // No recipe fits, so Claude describes the interface when it can be reached.
+  function composeScreen(q) {
+    const u = ui(), project = pid, m = { q, a: '这次没有生成出来，请再说一次。', ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    const job = u.joining = { m, key: '' }
+    turnWork.set(m, (async () => {
+      await Promise.race([genReady, new Promise(r => setTimeout(r, 1500))])
+      if (!genSample) { m.a = '离线时只能生成电路、结构、软件、固件、生产和续航界面。在 Claude 里打开，就能按你的描述现场拼一个。'; return }
+      const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 40000)
+      try {
+        const spec = await benchCompose(q, screens.places().map(k => benchScreens[k].name), abort.signal)
+        if (pid !== project || ui().joining !== job) return
+        if (spec.missing != null) { m.a = spec.missing || '现有组件还拼不出这个界面。'; return }
+        job.key = 'ui-' + crypto.randomUUID().slice(0, 8)
+        job.spec = spec
+        m.a = `生成了「${spec.name}」界面，用到${benchMade(spec)}。${spec.reply ? '\n' + spec.reply : ''}`
+      } catch (e) { if (e?.code === 'not_granted') { genSample = null; m.a = '没有得到使用 Claude 的许可，暂时只能生成电路、结构、软件、固件、生产和续航界面。' } } finally { clearTimeout(timer) }
+    })())
     postTurn(m)
     return true
   }
   // The first sentence of a job stays its source until the job is applied or dropped.
   let carried = null
-  const settled = u => !(u.power && !u.power.saved) && !u.review && !u.waiting && !u.region && !generator.dirty(u)
+  const settled = u => !(u.power && !u.power.saved) && !u.review && !u.waiting && !u.region && !generator.dirty(u) && !software.dirty()
   function bring(q, from) {
     carried = from
     if (!settled(ui()) || isWorking()) { carried = null; promptBox.value = q; composer(); return notify('工作台里还有没应用的修改，先处理完再发送这一条') }
@@ -1018,9 +1009,18 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run } = u.joining
+      const { key, run, spec, soft } = u.joining
       u.joining = null
-      queueMicrotask(() => { show(key); if (run) verifier.start() })
+      if (!key) return
+      if (spec) screens.make(key, spec)
+      if (soft) software.take(key, soft)
+      const from = activeRoom, fresh = spec || !screens.places().includes(benchPlace(key))
+      queueMicrotask(() => {
+        show(key)
+        if (run) verifier.start()
+        // 小栈 passed the request on, so the colleague is seen receiving it.
+        if (from === 'main' && activeRoom !== 'main') requestAnimationFrame(() => introduce(agentColors[roleOf(activeRoom)], !!fresh))
+      })
       return
     }
     generator.sync()
@@ -1140,54 +1140,6 @@ const rcLab = (() => {
       <svg class="cadMeasure" aria-hidden="true"></svg>
       <div class="cadOverlay">${cadOverlay(ui())}</div></div></div></section>`
   }
-  function desktop() {
-    const u = ui()
-    const presetsList = group(
-      '表情资源',
-      presets.map((s, i) => item('face:' + i, 'Grid2X2', s, u.face === i)).join(''),
-    )
-    return frame(
-      '桌面客户端',
-      group(
-        'Windows · ROBO',
-        item('mode:0', 'Monitor', '完成提醒', !u.mode) + item('mode:1', 'CodeXml', 'desktop.ts', u.mode),
-      ) +
-        presetsList +
-        related(1, 2),
-      toolbar(
-        u.mode ? 'CodeXml' : 'Monitor',
-        u.mode ? 'desktop.ts · 示意代码' : '任务完成提醒',
-        u.mode
-          ? icon('copy', 'Copy', '复制示意代码') + runBtn()
-          : cmd('duration', S.sec + ' 秒 ' + I('SlidersHorizontal', 14)) + runBtn(),
-      ) +
-        (u.mode
-          ? editor(desktopCode())
-          : '<div class="elClient elDots"><div class="elApp"><div><b>ROBO</b><span>–　□　×</span></div><main><strong><i></i><span id="elTask">等待任务完成</span></strong><span>RoboCam</span></main></div><div class="elMapping"><div>' +
-            matrix(false, true) +
-            '<small>桌面端 · ' +
-            inputSize() +
-            '×' +
-            inputSize() +
-            '</small></div>' +
-            I('ArrowRight', 22) +
-            '<div><div class="elUnit">' +
-            smile() +
-            '</div><small>设备预览 · 双 ' +
-            outputSize() +
-            '×' +
-            outputSize() +
-            '</small></div></div></div>') +
-        inspect(
-          u.mode ? 'desktop.ts' : presets[u.face] + (u.custom ? ' · 已编辑' : ''),
-          u.mode ? '用于交互演示的逻辑片段。' : '点击左侧像素修改双眼图案，实时查看亮度映射。',
-          u.mode ? '' : cmd('face:' + u.face, '重置图案'),
-        ) +
-        consolePane(),
-      '表情调试 · 本地模拟',
-    )
-  }
-
   function costPage() {
     return '<div class="wbCost">' + (powerJob.active() && !ui().power?.before ? powerJob.cost() : '') +
       '<div class="pvRoot" data-mode="system"><div class="vxContent">' + costs().page() + '</div></div></div>'
@@ -1199,7 +1151,7 @@ const rcLab = (() => {
     u.menu = u.places = false
     if (key !== 'home') {
       if (u.gen && u.gen.host !== key && !u.gen.wait) generator.close(u, false)
-      if (key === 'desktop' && !agentRooms.desktop) agentRooms.desktop = emptyRoom()
+      if (benchPlace(key) === 'desktop' && !agentRooms.desktop) agentRooms.desktop = emptyRoom()
       roleOverride = null
     } else if (!u.gen) roleOverride = null
     if (benchScreens[u.screen]?.host || to.host || u.heat) {
@@ -1207,6 +1159,7 @@ const rcLab = (() => {
       Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false, measure: false, region: null, drawing: false, view: 0 })
     }
     u.screen = key
+    u.reached = u.reached?.filter(k => k !== benchPlace(key))
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
     screens.open([key])
     if (u.gen?.host === key && u.gen.spec) closeCadPanels(u)
@@ -1216,7 +1169,8 @@ const rcLab = (() => {
     structureJob.stage(u)
     pause()
     if (leaving) redraw()
-    else repaintCad()
+    else if (eng === 3) repaintCad()
+    else repaint()
     syncChrome()
     save()
   }
@@ -1231,14 +1185,20 @@ const rcLab = (() => {
   }
   const greeting = () => ({
     structure: '圈出要改的零件，告诉我方向和距离。', hardware: '选中元件或网络，我来核对连接。', firmware: '选中代码行，我来解释或检查。',
-    arch: '想改数量、换型号或填报价，都可以告诉我。', desktop: '可以改表情，看看设备上的效果。',
-  })[activeRoom] || '想看什么，直接告诉我。'
+    arch: '想改数量、换型号或填报价，都可以告诉我。', desktop: '哪里不对就直接说，比如提醒来晚了、笑脸不好看。', delivery: '想加步骤、改顺序，都可以告诉我。',
+  })[eng === 6 ? '' : activeRoom] || (eng === 6 ? '想加内容、改数值，直接告诉我。' : '') || '想看什么，直接告诉我。'
   let disposeView = () => {}
   function renderLab() {
     screens.tint()
-    const page = [null, layout, ide, cad, desktop, costPage][eng]()
+    const page = [null, layout, ide, cad, software.page, costPage, faces.page][eng]()
     const html = toolPanel(ui())
-    return `<div class="wbScreen">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div>${ui().power && eng !== 3 ? powerJob.dock(ui()) : ''}</div>`
+    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div>${ui().power && eng !== 3 ? powerJob.dock(ui()) : ''}</div>`
+  }
+  // The panels of a new interface arrive one after another, once.
+  function built() {
+    const u = ui(), fresh = u.built && u.built === screens.place()
+    if (fresh) u.built = null
+    return fresh ? 'wbFresh' : ''
   }
   function addLog(text) {
     const u = ui()
@@ -1253,36 +1213,15 @@ const rcLab = (() => {
     }
   }
   function progress() {
-    if (stage !== 'engine' || !$('.elScope')) return
+    if (eng === 4 || stage !== 'engine' || !$('.elScope')) return
     const u = ui(),
       percent = preview * 100
     const line = $('.elLanes em'),
-      out = $('.elScope output'),
-      task = $('#elTask')
-    const eyes = $('.elEyes')
-    if (eyes && eyes.dataset.idle !== String(preview >= 1)) {
-      eyes.dataset.idle = String(preview >= 1)
-      if (preview >= 1) {
-        const m = outputSize()
-        eyes.querySelectorAll('.elMatrix i').forEach((dot, i) => {
-          const x = i % m,
-            y = Math.floor((i % (m * m)) / m)
-          dot.style.setProperty('--v', Math.abs(x - (m - 1) / 2) < 1 && Math.abs(y - (m - 1) / 2) < 2 ? 1 : 0)
-        })
-      } else if (eyes.dataset.wasIdle) eyes.innerHTML = matrix(true) + matrix(true)
-      eyes.dataset.wasIdle = preview >= 1 ? '1' : ''
-    }
+      out = $('.elScope output')
     if (line) {
       line.style.left = 4.5 + percent * 0.91 + '%'
       out.textContent = (preview * S.sec).toFixed(2) + ' s'
     }
-    if (task)
-      task.textContent =
-        preview >= 1
-          ? '已完成 · 设备恢复待机'
-          : preview > 0 || playing
-            ? '已完成 · 设计稿导出'
-            : '等待任务完成'
     for (const r of $$('.elRun')) {
       const mode = playing ? 'pause' : preview > 0 && preview < 1 ? 'resume' : 'run'
       if (r.dataset.mode === mode) continue
@@ -1333,6 +1272,8 @@ const rcLab = (() => {
     }
     if (eng === 1 && !flow()) disposeView = boardView()
     if (eng !== 3) { powerJob.bind(u); bindTools(u) }
+    if (eng === 4) { software.bindMain(); disposeView = software.stop }
+    if (eng === 6) faces.bind()
     if (eng === 2) {
       const code = $('.elCode')
       code.scrollTop = (u.line - 1) * 23 - Math.floor(code.clientHeight * 0.3)
@@ -1399,7 +1340,9 @@ const rcLab = (() => {
     const [k, arg] = key.slice(4).split(':'),
       n = Number(arg),
       u = ui()
+    if (eng === 4 && active() && software.command(k, arg)) return true
     if (monitorCommand(k,n,u)) return true
+    if (eng === 6 && active() && faces.command(k, arg)) return true
     if (!active()) return false
     if (k === 'screen') { show(arg); return true }
     if (k === 'tab') { show([null, 'circuit', 'firmware', 'structure', 'desktop'][n]); return true }
@@ -1407,6 +1350,17 @@ const rcLab = (() => {
       u.menu = false
       if (benchIdeas[n]) ask(benchIdeas[n].q)
       if ($('.wbList')) { repaintFrame(); bindTools(u) }
+      return true
+    }
+    if (k === 'say') { u.places = false; repaintFrame(); bindTools(u); ask(benchRecipes[arg].say); return true }
+    if (k === 'unmake') {
+      const was = screens.place(), name = benchScreens[arg]?.name
+      if (u.power) { notify('请先应用或放弃这次修改'); return true }
+      screens.unmake(arg)
+      if (was === arg) show('home')
+      else { repaintFrame(); bindTools(u) }
+      save()
+      notify(`移除了${name}界面，设计内容还在。需要时再说一声`)
       return true
     }
     if (k === 'shut') {
@@ -1598,17 +1552,13 @@ const rcLab = (() => {
         openFile([3, 1, 4][n], [40, 5, 1][n])
         return true
       case 'line':
-        if (eng === 4) {
-          notify('桌面交互示意代码 · 只读')
-          return true
-        }
         if (shift) {
           u.end = Math.max(u.line, n)
           u.line = Math.min(u.line, n)
         } else u.line = u.end = n
         break
       case 'copy':
-        navigator.clipboard.writeText(eng === 2 ? firmware[u.file] : desktopCode()).then(
+        navigator.clipboard.writeText(firmware[u.file]).then(
           () => notify('已复制代码'),
           () => notify('浏览器未允许剪贴板访问'),
         )
@@ -1652,23 +1602,6 @@ const rcLab = (() => {
         assembly.isolate(u)
         if (u.camera) u.camera.z = 1
         break
-      case 'mode':
-        u.mode = n
-        break
-      case 'face':
-        preview = 0
-        pause()
-        u.face = n
-        u.custom = null
-        break
-      case 'bit': {
-        preview = 0
-        pause()
-        const m = inputSize()
-        u.custom = pattern().slice()
-        u.custom[Math.floor(n / m)] ^= 1 << (m - 1 - (n % m))
-        break
-      }
       case 'ask':
         roleOverride = null
         chat()
@@ -1681,7 +1614,7 @@ const rcLab = (() => {
   }
   function answer(q) {
     const u = ui()
-    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || eng === 5) return null
+    if (!active() || !/注意事项|帮我检查|解释这|核对当前/.test(q) || eng > 4) return null
     const chip = board().chips.find((c) => c[0] === u.chip)
     const notes = [
       [
@@ -1714,7 +1647,7 @@ const rcLab = (() => {
     ]
     return [
       context() + ' · ' + notes[eng],
-      eng === 1 ? 'lab-pins' : eng === 3 ? 'lab-home' : 'play',
+      eng === 1 ? 'lab-pins' : eng === 3 ? 'lab-home' : 'lab-run',
       eng === 1 ? (u.net ? '查看连接' : '查看焊盘') : eng === 3 ? '复位装配' : '运行模拟',
     ]
   }
@@ -1725,7 +1658,7 @@ const rcLab = (() => {
       ['帮我检查选区', '改成 1 秒', '验证方案'],
       ['核对当前装配', '查看夹具', '验证方案'],
       ['连续完成怎么办？', '改成 1 秒', '验证方案'],
-    ][eng]
+    ][eng] || []
   document.addEventListener('pointerdown', (e) => {
     if (!active() || !(ui().menu || ui().places) || e.target.closest('.wbNav')) return
     ui().menu = ui().places = false
@@ -1757,7 +1690,8 @@ const rcLab = (() => {
     greeting,
     screen: () => active() ? screens.current() : '',
     role: () => active() ? screens.role() : 0,
-    desk: screens.desk,
+    desk: screens.pack, tint: screens.tint,
+    place: () => screens.place(), placeName: () => benchScreens[screens.place()].name,
     smile: () => eyeFrame(0),
     show,
     assembly,

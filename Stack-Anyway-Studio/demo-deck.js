@@ -48,7 +48,7 @@ const demoDeck = (() => {
     )
   }
   function openView(key) {
-    if (key === 'eng3') go('engine')
+    if (key === 'eng3') { go('engine'); if (isRobo()) rcLab.show('home') }
     if (key === 'ship') go('ship')
   }
   function command(cmd) {

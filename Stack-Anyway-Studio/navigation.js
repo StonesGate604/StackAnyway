@@ -53,7 +53,24 @@ function unlockedStage() {
 }
 const inIteration = () => projectReach === 3
 const exportReady = () => inIteration() && hasIdea() && S.confirmed && S.test === 'ok'
+// The workbench tab mirrors the open interface, so its colour and icon can be read from
+// any page. Working agents keep their own signal, the breathing icon.
+let benchMarked = ''
+function markBench(at) {
+  const tab = $('#phases [data-c=engine]'), sign = JSON.stringify(at || '')
+  if (sign === benchMarked) return
+  benchMarked = sign
+  const open = at && at.key !== 'home', name = open ? at.name.slice(0, 4) : ''
+  tab.classList.toggle('synced', !!open)
+  tab.style.setProperty('--sync', open ? at.tone : '')
+  tab.dataset.ink = open ? benchInk(at.tone) : ''
+  tab.title = open ? `工作台当前是${at.name}界面` : ''
+  tab.querySelector('.phaseLabel').innerHTML = phaseMark(2) + (open ? `<small>${esc(name)}</small>` : '')
+  if (open) tab.querySelector('.phaseMark g').innerHTML = glyphs[at.icon]
+}
 function syncNavigation(current) {
+  if (isRobo()) rcLab.tint()
+  else markBench()
   engineeringNav.hidden = true
   for (const button of $$('#phases button')) {
     const selected = button.dataset.c === stages[current]

@@ -86,8 +86,10 @@ body[data-theme='dark'] .wbScreen .pwDock .cadPrimary { background: #f0f1f4; col
 .elCad:has(.gnPanel) .wbModel { max-width: calc(100% - var(--gen) - 40px) }
 
 /* Characters wear the colour of their screen; their accessories follow it. */
-#assistant [fill='#FFB49B'], #assistant [fill='#FF9975'], #assistant [fill='#FF7949'], #assistant [fill='#FF4956'], #assistant [fill='#4E9EFF'] { fill: var(--agent-color) }
-#assistant [fill='#B94728'], #assistant [fill='#244C9E'] { fill: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
+#assistant [fill='#FFB49B'], #assistant [fill='#FF9975'], #assistant [fill='#FF7949'], #assistant [fill='#FF4956'], #assistant [fill='#4E9EFF'], body[data-phase='engine'] #assistant [fill='#40D586'] { fill: var(--agent-color) }
+#assistant [fill='#B94728'], #assistant [fill='#244C9E'], body[data-phase='engine'] #assistant [fill='#116C4C'] { fill: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
+body[data-phase='engine'] #assistant [fill='#18955E'] { fill: color-mix(in srgb, var(--agent-color) 66%, #20151c) }
+#assistant [fill='#244C9E'] { fill: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
 #assistant [stroke='#B94728'] { stroke: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
 #assistant [fill='#FFA45A'] { fill: color-mix(in srgb, var(--agent-color) 66%, #ffe9c9) }
 #assistant [fill='#FFBF73'] { fill: color-mix(in srgb, var(--agent-color) 44%, #fff0d6) }
