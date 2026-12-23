@@ -227,6 +227,7 @@ function updateStack() {
   if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
   shell.classList.toggle('hasStack', layered)
   shell.style.setProperty('--sheet-color', agentColors[r])
+  shell.dataset.ink = benchInk(agentColors[r])
   title.style.setProperty('--agent-color', agentColors[r])
   back.hidden = !layered
   if (layered) {
@@ -248,6 +249,7 @@ function updateStack() {
             : '有新消息'
           : room?.messages.at(-1)?.q || (br ? stage === 'engine' ? '负责这个界面' : '返回专业对话' : stage === 'engine' ? '项目对话' : '构思对话'))
     back.style.setProperty('--rear-color', agentColors[br])
+    back.dataset.ink = benchInk(agentColors[br])
     back.style.setProperty('--agent-color', agentColors[br])
     back.setAttribute('aria-label', '切换到' + roles[br] + '的对话')
     back.title = '切换到' + roles[br] + '，保留当前工作区'

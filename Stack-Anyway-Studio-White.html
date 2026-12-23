@@ -13973,6 +13973,7 @@ body[data-theme='light'][data-phase='engine'][data-bench='home'] #assistant .ass
 body[data-theme='light'][data-phase='engine'][data-bench='home'] :is(#next,#quickNext,#modal .main):enabled { background: #21252b; color: #fff }
 body[data-phase='engine'] .elRoot:not(.cadWorkspace) { --em: var(--accent-ink); --warm: color-mix(in srgb, var(--accent) 20%, var(--paper)); --ground: var(--paper) }
 body[data-phase='engine'] .elRoot .elRun { background: var(--accent); color: #15171c }
+body[data-ink='light'][data-phase='engine'] { --on-accent: #fff; & .elRoot .elRun, & .wbNav .wbPlace { color: #fff } & .elRoot .elRun img, & .wbNav .wbPlace img { filter: brightness(0) invert(1) !important } }
 
 .wbNav { --wb-plain: #dfe2e8; position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px }
 body[data-theme='dark'] .wbNav { --wb-plain: #d4d5da }
@@ -14278,6 +14279,10 @@ body[data-theme='dark'][data-phase='engine'] .wbNav > :not(.wbList) img, body[da
     & #assistant .assistantHead { height: 52px; border-radius: 14px 14px 0 0; box-shadow: inset 0 -1px var(--seam) }
     & #assistant .assistantHead:not(:has(.headerMark[data-agent='0'])) { background: var(--sheet-color) !important;
       & :is(h2, button, #chatStage, span) { color: #15171c } & img { filter: brightness(0) } & .headerMark :is(.eyelids, .edgeEyes, .roleEdge) { filter: none !important } & #shareChat { border-color: #15171c40; background: #ffffff59 } }
+    /* White text and marks on the logo blue. */
+    & #assistant[data-ink='light'] .assistantHead:not(:has(.headerMark[data-agent='0'])) {
+      & :is(h2, button, #chatStage, span) { color: #fff } & img { filter: brightness(0) invert(1) } & .headerMark :is(.eyelids, .edgeEyes) { filter: brightness(0) invert(1) !important } & .headerMark[data-agent='2'] .roleEdge { filter: brightness(0) invert(1) !important } & #shareChat { border-color: #ffffff66; background: #ffffff26 } }
+    & #assistant #agentBack[data-ink='light'] { color: #fff; & .peekText { color: #ffffffd9 } & img, & .headerMark[data-agent='2'] .roleEdge { filter: brightness(0) invert(1) } & .headerMark:not([data-agent='2']) :is(.eyelids, .edgeEyes) { filter: brightness(0) invert(1) } }
   }
 }
 </style></head>
@@ -17393,6 +17398,7 @@ function updateStack() {
   if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
   shell.classList.toggle('hasStack', layered)
   shell.style.setProperty('--sheet-color', agentColors[r])
+  shell.dataset.ink = benchInk(agentColors[r])
   title.style.setProperty('--agent-color', agentColors[r])
   back.hidden = !layered
   if (layered) {
@@ -17414,6 +17420,7 @@ function updateStack() {
             : '有新消息'
           : room?.messages.at(-1)?.q || (br ? stage === 'engine' ? '负责这个界面' : '返回专业对话' : stage === 'engine' ? '项目对话' : '构思对话'))
     back.style.setProperty('--rear-color', agentColors[br])
+    back.dataset.ink = benchInk(agentColors[br])
     back.style.setProperty('--agent-color', agentColors[br])
     back.setAttribute('aria-label', '切换到' + roles[br] + '的对话')
     back.title = '切换到' + roles[br] + '，保留当前工作区'
@@ -33757,14 +33764,12 @@ const benchScreens = {
 }
 const benchPlaces = Object.keys(benchScreens).filter(k => !benchScreens[k].host)
 const benchPlace = k => benchScreens[k]?.host || k
-// The three pages are white. Interfaces draw from the brand palette first. Its yellow is kept
-// for version history and its red for conflicts; the blue is its lighter step, so dark text reads.
-const benchPalette = ['#d44fe4', '#ff794d', '#3bd27c', '#3385ff']
-const benchColors = [...benchPalette, '#35c9cf', '#ff8fbe', '#c6d94f', '#a99bff']
-const benchHue = hex => {
-  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), top = Math.max(r, g, b), d = top - Math.min(r, g, b)
-  return 60 * (top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4)
-}
+// The three pages are white. Interfaces use the exact colours of the logo and no others. Its
+// yellow belongs to version history. Its red reads as an error, so it is given out last.
+const benchPalette = ['#d44fe4', '#ff794d', '#3bd27c', '#055aff']
+const benchColors = [...benchPalette, '#f33442']
+// The logo blue is the only one too dark for dark text.
+const benchInk = hue => hue === '#055aff' ? 'light' : 'dark'
 
 // Asking for a screen by name opens it, so a professional never has to wait for a suggestion.
 const benchAsked = q => {
@@ -33826,11 +33831,7 @@ function createScreens({ ui, cmd, generated, busy }) {
     if (!benchColors.includes(d.paint[role])) {
       const unused = c => !Object.values(d.paint).includes(c)
       const free = benchPalette.some(unused) ? benchPalette.filter(unused) : benchColors.filter(unused)
-      // Random within the palette. Later colours keep their distance from the hues in use.
-      const used = Object.values(d.paint).map(benchHue)
-      const room = c => Math.min(180, ...used.map(h => { const gap = Math.abs(h - benchHue(c)); return Math.min(gap, 360 - gap) }))
-      const best = Math.max(...free.map(room)), fits = free.filter(c => benchPalette.includes(c) || room(c) >= best * .6)
-      agentColors[role] = d.paint[role] = fits[Math.floor(Math.random() * fits.length)]
+      agentColors[role] = d.paint[role] = free[Math.floor(Math.random() * free.length)]
     }
     return d.paint[role]
   }
@@ -33863,9 +33864,10 @@ function createScreens({ ui, cmd, generated, busy }) {
     const d = desk(), known = k => d.asked.includes(k) || d.open.includes(k)
     return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
   }
-  const mark = icon => `<svg class="wbMark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--tab-hue)"/><g transform="translate(5 5) scale(.583)" fill="none" stroke="#15171c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[icon]}</g></svg>`
+  const mark = icon => `<svg class="wbMark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--tab-hue)"/><g transform="translate(5 5) scale(.583)" fill="none" style="stroke:var(--mark-ink,#15171c)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[icon]}</g></svg>`
   // An interface has no colour until it is generated.
   const hue = k => k === place() && benchScreens[k].role ? paint(benchScreens[k].role) : desk().paint[benchScreens[k].role] || 'var(--wb-plain)'
+  const tone = k => `--tab-hue:${hue(k)};--mark-ink:${benchInk(hue(k)) === 'light' ? '#fff' : '#15171c'}`
   const news = k => k !== place() && benchScreens[k].role && agentRooms[benchScreens[k].room]?.unread
   function strip() {
     const u = ui(), now = current(), here = place(), at = benchScreens[here], d = desk(), gen = u.gen?.spec && u.gen.host === now ? u.gen.id : ''
@@ -33879,9 +33881,9 @@ function createScreens({ ui, cmd, generated, busy }) {
       + generated().filter(g => benchPlace(g.host) === here).map(g => tab('gnkit:' + g.id, g.spec.title, 'SlidersHorizontal', g.id === gen) + (g.id === gen ? shut('gnclose', g.spec.title) : '')).join('')
     u.arriving = null
     const next = u.menu ? ideas() : []
-    return `<div class="wbNav" role="navigation" aria-label="工作台界面" style="--tab-hue:${hue(here)}"><div class="wbWhere">
+    return `<div class="wbNav" role="navigation" aria-label="工作台界面" style="${tone(here)}"><div class="wbWhere">
         <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${at.name}</b>${I('ChevronDown', 15)}${benchPlaces.some(news) && !u.power ? '<i class="wbDot"></i>' : ''}</button>
-        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${benchPlaces.map(k => `<button type="button" data-c="lab-screen:${k}" class="${k === here ? 'chosen' : ''}" style="--tab-hue:${hue(k)}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${benchScreens[k].name}</b><small>${benchScreens[k].about}</small>${news(k) ? '<i class="wbDot"></i>' : ''}</button>`).join('')}</div>` : ''}</div>
+        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${benchPlaces.map(k => `<button type="button" data-c="lab-screen:${k}" class="${k === here ? 'chosen' : ''}" style="${tone(k)}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${benchScreens[k].name}</b><small>${benchScreens[k].about}</small>${news(k) ? '<i class="wbDot"></i>' : ''}</button>`).join('')}</div>` : ''}</div>
       <i class="wbCut"></i><div class="wbTabs">${tools}</div>
       ${u.power ? '' : `<div class="wbAdd"><button type="button" class="wbMenu" data-c="lab-menu" aria-haspopup="true" aria-expanded="${!!u.menu}" aria-label="添加功能" title="添加功能">${I('Plus', 17)}${tools ? '' : '<span>添加功能</span>'}</button>
       ${u.menu ? `<div class="wbList" role="group" aria-label="${at.name}里可以做">${next.map(i => `<button type="button" data-c="lab-idea:${benchIdeas.indexOf(i)}"><b>${i.title}</b><small>${i.about}</small></button>`).join('')}
@@ -33894,6 +33896,7 @@ function createScreens({ ui, cmd, generated, busy }) {
     document.body.dataset.place = place()
     document.body.style.setProperty('--place-hue', benchScreens[place()].role ? paint(benchScreens[place()].role) : 'transparent')
     document.body.style.setProperty('--bench-hue', paint(r))
+    document.body.dataset.ink = benchInk(paint(r))
   }
   return { desk, paint, current, place, role, open, shut, learn, ideas, strip, tint }
 }

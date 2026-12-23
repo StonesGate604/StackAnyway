@@ -21,5 +21,9 @@
     & #assistant .assistantHead { height: 52px; border-radius: 14px 14px 0 0; box-shadow: inset 0 -1px var(--seam) }
     & #assistant .assistantHead:not(:has(.headerMark[data-agent='0'])) { background: var(--sheet-color) !important;
       & :is(h2, button, #chatStage, span) { color: #15171c } & img { filter: brightness(0) } & .headerMark :is(.eyelids, .edgeEyes, .roleEdge) { filter: none !important } & #shareChat { border-color: #15171c40; background: #ffffff59 } }
+    /* White text and marks on the logo blue. */
+    & #assistant[data-ink='light'] .assistantHead:not(:has(.headerMark[data-agent='0'])) {
+      & :is(h2, button, #chatStage, span) { color: #fff } & img { filter: brightness(0) invert(1) } & .headerMark :is(.eyelids, .edgeEyes) { filter: brightness(0) invert(1) !important } & .headerMark[data-agent='2'] .roleEdge { filter: brightness(0) invert(1) !important } & #shareChat { border-color: #ffffff66; background: #ffffff26 } }
+    & #assistant #agentBack[data-ink='light'] { color: #fff; & .peekText { color: #ffffffd9 } & img, & .headerMark[data-agent='2'] .roleEdge { filter: brightness(0) invert(1) } & .headerMark:not([data-agent='2']) :is(.eyelids, .edgeEyes) { filter: brightness(0) invert(1) } }
   }
 }

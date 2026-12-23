@@ -9,6 +9,7 @@ body[data-theme='light'][data-phase='engine'][data-bench='home'] #assistant .ass
 body[data-theme='light'][data-phase='engine'][data-bench='home'] :is(#next,#quickNext,#modal .main):enabled { background: #21252b; color: #fff }
 body[data-phase='engine'] .elRoot:not(.cadWorkspace) { --em: var(--accent-ink); --warm: color-mix(in srgb, var(--accent) 20%, var(--paper)); --ground: var(--paper) }
 body[data-phase='engine'] .elRoot .elRun { background: var(--accent); color: #15171c }
+body[data-ink='light'][data-phase='engine'] { --on-accent: #fff; & .elRoot .elRun, & .wbNav .wbPlace { color: #fff } & .elRoot .elRun img, & .wbNav .wbPlace img { filter: brightness(0) invert(1) !important } }
 
 .wbNav { --wb-plain: #dfe2e8; position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px }
 body[data-theme='dark'] .wbNav { --wb-plain: #d4d5da }
