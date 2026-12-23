@@ -33,10 +33,11 @@ function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 5
 // thinnest, snaps apart and springs back. Neighbouring steps overlap; none share a length.
 const splitLead = 110, splitAt = 920, splitHold = 640, splitOpen = 400, splitRoll = 420, splitGap = 14, splitFaceGrow = 1.35
 // With reduced motion nothing travels: the two bars are shown side by side, then the panel opens.
-function splitStill(role, change, done) {
+function splitStill(role, change, done, rate) {
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff, front = $('#chatCard')
   if (!run) { change(); return done() }
+  run.rate = rate
   const art = document.createElement('span')
   art.className = 'splitStill'
   art.setAttribute('aria-hidden', 'true')
@@ -49,14 +50,16 @@ function splitStill(role, change, done) {
   run.onStop = () => { if (!opened) { opened = true; change(); done() } }
   afterBeat(run, 1800, stopHandoff)
 }
-function splitOff(role, change, done = () => {}) {
+// `rate` plays the same beats faster, for the second and later interfaces of one request.
+function splitOff(role, change, done = () => {}, rate = 1) {
   if (document.hidden || !chatVisible() || activeRoom !== 'main') { change(); return done() }
-  if (calm()) return splitStill(role, change, done)
+  if (calm()) return splitStill(role, change, done, rate)
   const shell = $('#assistant'), front = $('#chatCard'), back = $('#agentBack'), head = front.querySelector('.assistantHead'), lids = head.querySelector('.headerMark .eyelids')
   if (!lids) return handOver(role, change, done)
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff
   if (!run) { change(); return done() }
+  run.rate = rate
   const base = head.getBoundingClientRect(), pair = lids.getBoundingClientRect()
   const bar = { x: front.offsetLeft, y: front.offsetTop, w: head.offsetWidth, h: head.offsetHeight }
   const face = { x: pair.left + pair.width / 2 - base.left, y: pair.top + pair.height / 2 - base.top - bar.h / 2, size: pair.width / 46 }
@@ -86,7 +89,7 @@ function splitOff(role, change, done = () => {}) {
   let began
   const draw = now => {
     if (handoff !== run || opened) return
-    const t = Math.min(splitAt, Math.max(0, now - began)), part = splitKeys(t, [190, 0], [470, 1.05, 'inOut'], [600, 1, 'inOut']), out = splitOut(t)
+    const t = Math.min(splitAt, Math.max(0, (now - began) * rate)), part = splitKeys(t, [190, 0], [470, 1.05, 'inOut'], [600, 1, 'inOut']), out = splitOut(t)
     const grow = 1 + (splitFaceGrow - 1) * splitKeys(t, [40, 0], [200, 1, 'back']), ink = mix(dark ? '#fff' : '#1c1c24', '#1c1c24', splitKeys(t, [0, 0], [110, 1]))
     const blink = splitKeys(t, [110, 1], [170, .1], [200, .1], [290, 1, 'back'], [600, 1], [650, .72], [690, .72], [780, 1, 'back'])
     art.innerHTML = `<g transform="translate(${bar.x} ${bar.y + bar.h / 2})"><path d="${splitShape(t, bar.w, bar.h / 2)}" style="fill:${mix(sheet, body, splitKeys(t, [0, 0], [170, 1]))}"/>

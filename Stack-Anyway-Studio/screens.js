@@ -11,10 +11,13 @@ const benchScreens = {
   stress: { name: '应力', icon: 'Activity', eng: 3, role: 4, room: 'structure', host: 'structure' },
   clash: { name: '干涉', icon: 'Layers', eng: 3, role: 4, room: 'structure', host: 'structure' },
   walls: { name: '壁厚', icon: 'Box', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  feed: { name: '供电路径', icon: 'Workflow', eng: 1, role: 2, room: 'hardware', host: 'circuit' },
   mood: { name: '表情', icon: 'Grid2X2', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
   timing: { name: '提醒时机', icon: 'Timer', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
   popup: { name: '窗口样式', icon: 'Monitor', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
 }
+// Functions that show a pending change, so they stay open to it.
+const benchShared = ['cost', 'feed']
 const benchPlace = k => benchScreens[k]?.host || k
 // The three pages are white. A colour is bound when an interface is made. Interfaces use the exact colours of the logo and no others. Its
 // yellow belongs to version history. Its red reads as an error, so it is given out last, and
@@ -28,6 +31,7 @@ const benchInk = hue => hue === '#055aff' ? 'light' : 'dark'
 const benchAsked = (q, here) => {
   if (/不用|不要|别打开|先不|关掉|关闭/.test(q)) return ''
   if (/跑一遍|跑一次|试运行|仿真|验证|实测/.test(q)) return 'check'
+  if (/(打开|进入|切到|切换到|调出|看).{0,6}供电路径|^供电路径[。！!]?$/.test(q)) return 'feed'
   const tool = structureAsked(q)
   if (tool) return tool
   const soft = softAsked(q, here)
@@ -46,6 +50,7 @@ const benchReplies = {
   check: '我按固件的步进规则跑一遍，电流超过上限就停下。跑不出来的项目列在下面，拿到实物后把结果记进来。',
   structure: '结构工程师来负责，在现在这版外壳上改。可以在装配树里选零件，也可以圈出要改的地方。',
   circuit: '硬件工程师来负责。两块板都已经画好，想看是怎么画出来的，就说“从头画一遍电路板”。',
+  feed: '供电路径画好了，从输入到舵机，电怎么走都在这张图上。',
   firmware: '固件工程师来负责。选中代码行就可以提问。',
   produce: '交付专家来负责。步骤是按现有零件排的草稿，还没有真正装过一台。',
   energy: '硬件工程师来负责。拖动左边的数值，能看到续航怎么变。',
@@ -99,6 +104,7 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
   // What is saved with the project. Composed interfaces keep their description.
   const pack = () => { const d = desk(); return { ...d, made: d.made.map(k => benchRecipes[k] ? k : { key: k, spec: benchScreens[k] }) } }
   const places = () => ['home', ...desk().made]
+  const has = k => places().includes(k) || desk().open.includes(k)
   // Colours are drawn at random from the logo and never shared.
   function bind(key) {
     const d = desks.get(pid)
@@ -164,13 +170,15 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
     // The row holds the functions generated for this interface and nothing else, also while a
     // change is pending. What the change touches is marked in the switcher's list.
-    const isOn = k => now === k && !gen && !(u.power && k !== 'cost')
+    const isOn = k => now === k && !gen && !(u.power && benchScreens[k].host && !benchShared.includes(k))
     const tools = d.open.filter(k => benchPlace(k) === here).map(k => {
       const wait = u.power && k === 'cost' && busy(k)
       return tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, isOn(k), (u.arriving?.has(k) ? 'wbNew ' : '') + (wait ? 'wbBusy' : ''), `data-room="${benchScreens[k].room}"`) + (isOn(k) && !u.power ? shut('shut:' + k, benchScreens[k].name) : '')
     }).join('')
       + generated().filter(g => benchPlace(g.host) === here).map(g => tab('gnkit:' + g.id, g.spec.title, 'SlidersHorizontal', g.id === gen) + (g.id === gen ? shut('gnclose', g.spec.title) : '')).join('')
     const touched = u.power && !u.power.before ? touches() : {}
+    // 整机 takes part through the price list, so it is marked once that function exists.
+    if (!d.open.includes('cost')) delete touched.home
     const share = now === 'cost' ? 'home' : here
     if (touched[share] && !touched[share].busy && (here !== 'home' || now === 'cost')) (u.power.seen ||= new Set()).add(share)
     // The selection page belongs to the whole product, so its share of a change is marked there.
@@ -209,5 +217,5 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     document.body.dataset.ink = benchInk(tone)
     markBench({ key: place(), name: benchScreens[place()].name, icon: benchScreens[place()].icon, tone })
   }
-  return { desk, pack, places, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
+  return { desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
 }

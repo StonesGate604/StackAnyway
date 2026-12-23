@@ -28,7 +28,7 @@ function relayLabel(f) {
     reply: '正在接收',
     report: roomTitle(f.source) + '正在汇报',
     review: '正在判断影响范围',
-    dispatch: '发送至' + targetNames(f),
+    dispatch: f.grow ? '正在生成要用的界面' : '发送至' + targetNames(f),
     work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + ' / ' + f.tasks.length,
     collect: '小栈正在汇总',
     done: '已汇总 ' + f.tasks.length + ' 项反馈',
@@ -117,12 +117,13 @@ function afterBeat(run, delay, fn) {
   run.timers.push(
     setTimeout(() => {
       if (run === handoff && chatVisible() && !document.hidden) fn()
-    }, delay),
+    }, delay / (run.rate || 1)),
   )
 }
 function movePart(run, node, frames, duration, delay = 0, easing = 'cubic-bezier(.22,.78,.26,1)', fill = 'backwards') {
   if (!node || reducedMotion.matches) return
-  const a = node.animate(frames, { duration, delay, easing, fill })
+  const rate = run.rate || 1
+  const a = node.animate(frames, { duration: duration / rate, delay: delay / rate, easing, fill })
   run.animations.push(a)
 }
 function centerOf(el) {
@@ -169,7 +170,7 @@ function takeSheet(front) {
 
 const exchangeSheets = (target,automatic) => stackSwap(() => { roleOverride=target; syncChrome() }, automatic)
 // Any change that puts another conversation in front.
-function stackSwap(change,automatic) {
+function stackSwap(change,automatic,rate=1) {
   finishExchange()
   const shell=$('#assistant'), front=$('#chatCard'), back=$('#agentBack')
   const animate=!reducedMotion.matches && chatVisible()
@@ -181,7 +182,7 @@ function stackSwap(change,automatic) {
     if (automatic) scrollLatest()
   } finally { switchingSheets=false }
   if(!old) return
-  const run=sheetMotion={outgoing:old,animations:[]}
+  const run=sheetMotion={outgoing:old,animations:[],rate}
   if (back.hidden) return finishExchange()
   const step=front.offsetTop-back.offsetTop, rise=old.offsetTop-back.offsetTop
   const room=shell.getBoundingClientRect().left
@@ -220,7 +221,7 @@ function stackSwap(change,automatic) {
     {transform:'none',filter:'none'}
   ],duration,0,soft)
   movePart(run,thread,[{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],duration*.34,duration*.53)
-  run.timer=setTimeout(finishExchange,duration)
+  run.timer=setTimeout(finishExchange,duration/rate)
 }
 const bodyIsLight = () => document.body.dataset.theme === 'light'
 

@@ -234,11 +234,13 @@ const relayTiming = {
 function nextStep(f) {
   if (f.phase === 'reply') return relayTiming.report
   const skip = f.source === 'main' ? relayTiming.review - relayTiming.report : 0
+  // Interfaces that a request still needs are made before the work in them starts.
+  const grown = f.grow || 0
   if (f.phase === 'report') return relayTiming.review
   if (f.phase === 'review') return relayTiming.dispatch - skip
-  if (f.phase === 'dispatch') return relayTiming.work - skip
-  if (f.phase === 'work') return relayTiming.returned(f.count) - skip
-  if (f.phase === 'collect') return relayTiming.done(f.tasks.length) - skip
+  if (f.phase === 'dispatch') return relayTiming.work - skip + grown
+  if (f.phase === 'work') return relayTiming.returned(f.count) - skip + grown
+  if (f.phase === 'collect') return relayTiming.done(f.tasks.length) - skip + grown
   return Infinity
 }
 function schedulePlan(project, f) {
@@ -263,6 +265,15 @@ function schedulePlan(project, f) {
     schedulePlan(project, f)
   }
   planTimers.set(tag, setTimeout(tick, Math.max(0, f.start + nextStep(f) - Date.now())))
+}
+// The interfaces are ready, so the work starts now instead of at the latest time allowed.
+function startWork(project, f, wait = 260) {
+  const tag = project + ':' + f.id
+  if (f.phase !== 'dispatch') return
+  f.grow += Math.min(0, Date.now() + wait - f.start - nextStep(f))
+  clearTimeout(planTimers.get(tag))
+  planTimers.delete(tag)
+  schedulePlan(project, f)
 }
 function resumePlans() {
   for (const [project, p] of Object.entries(library)) {
@@ -314,7 +325,8 @@ function publishPlan(project, p, f) {
           : teamStatus(f)),
       f.phase === 'done',
     )
-  if (['work', 'collect', 'done'].includes(f.phase)) {
+  // In the workbench the task card is there when its panel first opens.
+  if (['work', 'collect', 'done'].includes(f.phase) || f.bench && f.phase === 'dispatch') {
     f.tasks.forEach((t, i) =>
       emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : f.bench ? '正在处理' : '正在复核', i < f.count),
     )

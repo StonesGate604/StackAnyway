@@ -96,7 +96,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
       summary: '四项都改好了。点左上角切换界面，可以逐个查看，成本在整机的「选型」里。满意再应用。' }
-    Object.assign(u, { file: 'Config.h', line: 5, end: 5, flow: true })
+    Object.assign(u, { file: 'Config.h', line: 5, end: 5 })
     const fix = plan === 'clip' && old ? { q, what: '电池从头部移到背夹' + (why === 'wire' ? '，电池线不再穿过转轴' : why === 'weight' ? '，转动的部分不再变重' : '') + '。结构、电路、固件和用料一起重算。' } : null
     u.power = track({ m, f, plan, rule, fix, compare: innerWidth > 1250, before: false, draft: (old?.draft || 0) + 1,
       quotes: { ...old?.quotes }, camera: old?.camera, last: old?.plan })
