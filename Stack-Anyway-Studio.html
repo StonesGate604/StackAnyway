@@ -14195,7 +14195,18 @@ body[data-theme='dark'][data-phase='engine'] .wbNav > :not(.wbList) img, body[da
 #assistant .departingSheet .assistantHead > * { white-space: nowrap !important; flex-shrink: 0 !important; width: auto !important }
 #assistant .splitBody { position: absolute; z-index: 6; pointer-events: none; box-shadow: 0 5px 16px #1b223333 }
 #assistant .splitBody svg { position: absolute; width: 50px; height: 50px; overflow: visible }
-#assistant .splitBody i { position: absolute; inset: 0; margin: auto; width: 47%; height: 26%; background: linear-gradient(#1c1c24, #1c1c24) 0 0/24% 100% no-repeat, linear-gradient(#1c1c24, #1c1c24) 100% 0/24% 100% no-repeat }
+#assistant .splitBody i { position: absolute; inset: 0; margin: auto; width: 47%; height: 26%; display: flex; justify-content: space-between } #assistant .splitBody i::before, #assistant .splitBody i::after { content: ''; width: 24%; border-radius: 99px; background: #1c1c24 }
+#assistant .splitTag { position: absolute; z-index: 7; padding: 4px 9px; border-radius: 8px; background: #15171c; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; transform: translateX(-50%); pointer-events: none } body[data-theme='dark'] #assistant .splitTag { background: #f4f4f8; color: #15171c }
+
+/* The task sheet 小栈 hands over. */
+#assistant .outgoing:not([data-from='me']) .question:has(.taskSheet) { width: 100%; max-width: 100%; box-sizing: border-box; padding: 13px 15px 12px; white-space: normal }
+.taskSheet summary { cursor: pointer; list-style: none; border-radius: 6px } .taskSheet summary::-webkit-details-marker { display: none } .taskSheet summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
+.taskSheet summary > span { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px } .taskSheet summary b { font-weight: 650 } .taskSheet summary i { display: grid; color: var(--review-soft); transition: transform .2s } .taskSheet[open] summary i { transform: rotate(180deg) }
+.taskSheet summary + dl { margin-top: 7px }
+.taskSheet dl { display: grid; grid-template-columns: 4.2em 1fr; gap: 7px 12px; margin: 0 }
+.taskSheet dt { color: var(--review-soft); white-space: nowrap } .taskSheet dd { margin: 0 }
+.taskSheet p { margin: 11px 0 0; padding-top: 9px; border-top: 1px solid var(--review-rule); color: var(--review-soft) }
+#assistant .splitStill { position: absolute; z-index: 7; inset: 0; margin: auto; width: 224px; height: 150px; display: flex; align-items: center; justify-content: space-around; border-radius: 18px; background: var(--sheet); box-shadow: 0 8px 30px #1b22332e; pointer-events: none } #assistant .splitStill b { display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 600 } #assistant .splitStill svg { width: 78px; height: 78px; overflow: visible }
 </style><style>/* Generated interfaces. A new one is put together in front of the user, panel by panel. */
 .wbFresh .wbMain > .elRoot > *, .wbFresh .elMain > *, .wbFresh .wbMain > :not(.elRoot) { animation: gnIn .46s cubic-bezier(.2,.7,.2,1) both }
 .wbFresh .elMain > :nth-child(-n+3) { animation-delay: .14s } .wbFresh .elMain > :nth-child(n+4) { animation-delay: .3s } .wbFresh .elStatus { animation-delay: .4s }
@@ -17546,6 +17557,7 @@ function postTurn(m) {
   m.speaker = r
   if (rcLab.carried()) m.brief = rcLab.carried()
   if (rcLab.passed() !== null) m.from = rcLab.passed()
+  if (m.from === 0 && !m.task) m.task = taskBrief(genSubjects(m.q)[0], m.q)
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
   const jobStage = prd.active() ? 'canvas' : r && stage !== 'engine' ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
@@ -17952,6 +17964,7 @@ function teamEntry(m, f) {
       ? '正在发送汇报…'
       : '「' + f.question + '」\n' + f.report
     : f.tasks[i].label + '\n' + '「' + f.question + '」'
+  const sheet = !main && f.tasks[i].task
   const copy = main
     ? {
         report: '正在接收' + roles[from] + '的汇报…',
@@ -17965,7 +17978,7 @@ function teamEntry(m, f) {
       ? '收到，正在' + f.tasks[i].label + '…'
       : f.tasks[i].result + '。'
   return (
-    outgoingMessage(esc(quote), from, label) +
+    outgoingMessage(sheet ? taskCard(sheet) : esc(quote), from, label) +
     `<div class="reply teamReply"><div class="speaker">${portrait(speaker, 'small', busy)}<strong>${senderName(speaker)}</strong></div><div class="response">${esc(copy)}</div>
     ${planPanel(f, main, !main)}</div>`
   )
@@ -24418,6 +24431,12 @@ function revealReply(m) {
   const y = reply.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop
   thread.scrollTop = Math.max(0, y - 12)
 }
+// A task just handed over is read from its first line.
+function revealTask() {
+  const card = [...thread.querySelectorAll('.taskSheet')].at(-1)?.closest('.outgoing')
+  if (!card) return scrollLatest()
+  thread.scrollTop = Math.max(0, card.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop - 12)
+}
 function updateJumpButton() {
   const gap = thread.scrollHeight - thread.scrollTop - thread.clientHeight
   $('.jump').hidden = gap < 100
@@ -24518,7 +24537,7 @@ function updateAssistant(force = false, view = null) {
           )
         const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '来自白板：' + esc(m.brief.text), 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
-          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + esc(m.q), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
+          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + (m.task ? taskCard(m.task) : esc(m.q)), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
           (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))
         )
       })
@@ -24549,6 +24568,7 @@ function updateAssistant(force = false, view = null) {
       if (chatCache !== key) return
       if (view && !view.pinned) thread.scrollTop = view.top || 0
       else if (view?.reveal) revealReply(view.reveal)
+      else if (messages.at(-1)?.task) revealTask()
       else if (messages.length) scrollLatest()
       else thread.scrollTop = 0
       updateJumpButton()
@@ -32739,7 +32759,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
       drawing: false, region: null, points: [], explode: 0, tilt: 0, cadMode: 0 })
     const source = activeRoom, text = brief(plan)
     const tasks = [['structure', '量空位和装配间隙', text.shape], ['circuit', '改供电路径', text.circuit], ['firmware', '改省电和动作', text.code], ['cost', '重算用料', text.cost]]
-      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result })).filter(t => t.key !== source)
+      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result, task: taskBrief(benchScreens[key].room, q, { plan: powerPlans[plan] }) })).filter(t => t.key !== source)
     m.planId = m.at + '-' + source
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
@@ -33861,14 +33881,45 @@ function lightSquare(layer, from, to, { tone, size = 22, delay = 0, duration = 5
 }
 
 // Event A. AI generates an interface whose colleague is new. 小栈's portrait in the chat
-// stretches, a bud parts from it, takes the new colour and features, then unfolds into a
+// stretches sideways, narrows in the middle and parts into two squares like a cell. The new
+// square changes colour, grows the features of its job, then unfolds into a
 // panel stacked on 小栈's. Everything stays inside the chat container. `change` opens the
 // interface at the moment the two separate, so the switcher and the workspace turn with it.
-const splitAt = 900
+const splitAt = 2100, splitHold = 1200, splitGrow = 1.5
+// Everything in the conversation except the portrait steps back while it divides.
+const besides = (root, face) => [...root.children].flatMap(n => !n.contains(face) ? n : n === face ? [] : besides(n, face))
+function splitName(run, text, x, y, delay, length) {
+  const tag = document.createElement('span')
+  tag.className = 'splitTag'
+  tag.setAttribute('aria-hidden', 'true')
+  tag.textContent = text
+  tag.style.cssText = `left:${x}px;top:${y}px`
+  $('#assistant').append(tag)
+  run.corners.add(tag)
+  run.animations.push(tag.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: length, delay, fill: 'both' }))
+}
+// With reduced motion nothing travels: the two are shown side by side, then the panel opens.
+function splitStill(role, change, done) {
+  startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
+  const run = handoff
+  if (!run) { change(); return done() }
+  const art = document.createElement('span')
+  art.className = 'splitStill'
+  art.setAttribute('aria-hidden', 'true')
+  art.innerHTML = [0, role].map(r => `<b style="--agent-color:${r ? agentColors[r] : '#e6e7eb'}"><svg viewBox="0 0 128 128">${cast.rest(cast.index(r))}</svg>${r ? roles[r] : '小栈'}</b>`).join('')
+  $('#assistant').append(art)
+  run.corners.add(art)
+  run.animations.push(art.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 }), art.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 500, fill: 'both' }))
+  let opened = false
+  run.onStop = () => { if (!opened) { opened = true; change(); done() } }
+  afterBeat(run, 2100, stopHandoff)
+}
 function splitOff(role, change, done = () => {}) {
   const shell = $('#assistant'), front = $('#chatCard'), face = [...thread.querySelectorAll(".portraitBox[data-person='0']")].at(-1)
+  if (activeRoom === 'main') face?.scrollIntoView({ block: 'nearest' })
   const view = thread.getBoundingClientRect(), at = face?.getBoundingClientRect()
-  if (calm() || !chatVisible() || activeRoom !== 'main') { change(); return done() }
+  if (document.hidden || !chatVisible() || activeRoom !== 'main') { change(); return done() }
+  if (calm()) return splitStill(role, change, done)
   if (!at?.width || at.top < view.top - 4 || at.bottom > view.bottom) return handOver(role, change, done)
   startHandoff({ source: 'main', recipient: true, tasks: [], count: 0, phase: 'dispatch' })
   const run = handoff
@@ -33879,6 +33930,7 @@ function splitOff(role, change, done = () => {}) {
     const base = shell.getBoundingClientRect(), b = face.getBoundingClientRect()
     return { x: b.left + b.width / 2 - base.left - shell.clientLeft, y: b.top + b.height * .53 - base.top - shell.clientTop }
   }
+  for (const n of besides(thread, face)) movePart(run, n, [{ opacity: 1 }, { opacity: .16 }], 420, 0, 'ease-out', 'both')
   const ground = getComputedStyle(face.querySelector('svg rect')).fill
   const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   art.setAttribute('class', 'splitArt')
@@ -33897,18 +33949,16 @@ function splitOff(role, change, done = () => {}) {
   // The switcher feels the same pull before it changes.
   const place = $('.wbPlace')
   if (place) movePart(run, place, [0, .34, .5, .68, .875, 1].map((offset, i) => ({ offset, transform: ['none', 'none', 'scale(1.05,.9)', 'scale(.96,1.08)', 'none', 'scale(1.04,.94)'][i] })), splitAt)
-  const eyes = (x, size, alpha, blink = 1) => `<g opacity="${alpha}" transform="translate(${x} 0) scale(${size / 96})" fill="#1c1c24">${[-23, 12].map(e => `<rect x="${e}" y="${-12.5 * blink}" width="11" height="${25 * blink}" rx="5.5"/>`).join('')}</g>`
+  const eyes = (x, size, open) => `<g transform="translate(${x} 0) scale(${size * 36 / 96})" fill="#1c1c24">${[-23, 12].map(e => `<rect x="${e}" y="${-12.5 * open}" width="11" height="${25 * open}" rx="5.5"/>`).join('')}</g>`
   const began = performance.now()
   const draw = now => {
     if (handoff !== run || opened) return
-    const t = Math.min(1.12, Math.max(0, now - began) / splitAt * 1.12)
-    // It gathers, stretches towards the bud and settles once the neck lets go.
-    const w = splitKeys(t, 0, 36, .3, 33, .62, 42, .95, 39, 1.12, 35), h = splitKeys(t, 0, 36, .3, 38, .62, 32, .95, 34.5, 1.12, 37)
-    const { x: x0, y: y0 } = spot(), look = 4 * splitEase(t, .3, .6), edge = w - 18
-    art.innerHTML = `<g transform="translate(${x0} ${y0}) scale(${k})"><rect x="-18" y="${-h / 2}" width="${w}" height="${h}" rx="6" fill="${ground}"/>
-      <g transform="translate(${edge} 0) rotate(90)">${sprout(t, 0, ground)}</g>${eyes(w / 2 - 18 + look, 36, 1, 1 - .9 * (splitEase(t, .5, .56) - splitEase(t, .6, .68)))}
-      ${t > .74 ? eyes(edge - budMiddle(t), 30, splitEase(t, .74, .89)) : ''}</g>`
-    if (t < 1.12) requestAnimationFrame(draw)
+    const t = Math.min(1, Math.max(0, now - began) / splitAt)
+    const { x: x0, y: y0 } = spot(), grown = k * (1 + (splitGrow - 1) * splitEase(t, 0, .2)), far = splitReach(t)
+    art.innerHTML = `<g transform="translate(${x0} ${y0}) scale(${grown})"><path d="${splitShape(t)}" fill="${ground}"/>
+      ${eyes(3 * splitEase(t, .12, .4) * (1 - splitEase(t, .8, .95)), 1, 1 - .9 * (splitEase(t, .5, .56) - splitEase(t, .6, .68)))}
+      ${t > .56 ? eyes(far - 18, splitEase(t, .56, .7), .1 + .9 * splitEase(t, .64, .78)) : ''}</g>`
+    if (t < 1) requestAnimationFrame(draw)
   }
   draw(began)
   afterBeat(run, splitAt, () => {
@@ -33917,7 +33967,17 @@ function splitOff(role, change, done = () => {}) {
     run.corners.add(old)
     open()
     art.remove()
-    unfoldPanel(run, role, old, { x: x0 + (17 - budMiddle(1.12)) * k, y: y0, size: 30 * k, ground })
+    // The copy of 小栈's panel keeps the enlarged portrait until the new colleague has arrived.
+    const twin = [...old.querySelectorAll(".portraitBox[data-person='0']")].at(-1), log = old.querySelector('.conversation'), big = k * splitGrow
+    if (twin && log) {
+      for (const n of besides(log, twin)) movePart(run, n, [{ opacity: .16 }, { opacity: 1 }], 400, splitHold, 'ease-out', 'both')
+      movePart(run, twin, [{ transform: `scale(${splitGrow})` }, { transform: 'none' }], 420, splitHold, 'cubic-bezier(.4,0,.2,1)', 'both')
+      twin.style.transformOrigin = '50% 53%'
+    }
+    const x = x0 + (splitReach(1) - 18) * big, foot = y0 + 18 * big + 9
+    splitName(run, '小栈', x0, foot, 0, splitHold)
+    splitName(run, roles[role], x, foot, 200, splitHold - 200)
+    unfoldPanel(run, role, old, { x, y: y0, size: 36 * big, ground })
   })
 }
 const splitEase = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u) }
@@ -33925,15 +33985,23 @@ function splitKeys(t, ...a) {
   for (let i = 2; i < a.length; i += 2) if (t <= a[i]) return a[i - 1] + (a[i + 1] - a[i - 1]) * splitEase(t, a[i - 2], a[i])
   return a.at(-1)
 }
-const budSize = t => splitKeys(t, 0, 0, .46, 0, .68, 13, .89, 23, 1.12, 30)
-const budMiddle = t => -48 * splitEase(t, .46, 1.1) + budSize(t) / 2
-// V1's bud: a neck between the title bar and the new square, thinning until it parts.
-function sprout(t, top, fill) {
-  if (t <= .46) return ''
-  const mix = (a, b, u) => a + (b - a) * u, bud = splitEase(t, .46, .8), pinch = splitEase(t, .79, 1.12)
-  const h = -48 * splitEase(t, .46, 1.1), size = budSize(t), w = (12 + 3 * splitEase(t, .82, 1.09)) * bud
-  const foot = h + size, mid = (foot + top) / 2, thin = mix(6.8 * bud, .28, pinch), a = 12 * bud - pinch * 5, r = Math.min(w * .56, size * .4, 5.4)
-  return `<path fill="${fill}" d="M${-a} ${top + 1}V${top}C${-(a * .38 + thin * .62)} ${top} ${-thin} ${mid + 3 * pinch} ${-thin} ${mid}C${-thin} ${foot} ${-w + r} ${foot} ${-w + r} ${foot}Q${-w} ${foot} ${-w} ${foot - r}V${h + r}Q${-w} ${h} ${-w + r} ${h}H${w - r}Q${w} ${h} ${w} ${h + r}V${foot - r}Q${w} ${foot} ${w - r} ${foot}C${w - r} ${foot} ${thin} ${foot} ${thin} ${mid}C${thin} ${mid + 3 * pinch} ${a * .38 + thin * .62} ${top} ${a} ${top}V${top + 1}Z"/>`
+// Right edge of the shape, in units where a portrait is 36 wide and centred on 0.
+const splitReach = t => splitKeys(t, 0, 18, .12, 15, .46, 62, .74, 64, 1, 70)
+// One outline all the way: a square, a bar, a bar with a waist, then two squares whose
+// points draw back in. Left and right halves meet at the waist until it reaches zero.
+function splitShape(t) {
+  const left = splitKeys(t, 0, -18, .12, -16.5, .3, -19, 1, -18), right = splitReach(t), mid = (left + right) / 2, r = 6
+  const H = splitKeys(t, 0, 18, .12, 19.5, .46, 15, .74, 17, .88, 18.6, 1, 18)
+  const pinch = splitEase(t, .4, .76), back = splitEase(t, .76, .92)
+  const n = t < .76 ? H * (1 - pinch) + .35 * pinch : .35 + (H - r - .35) * back
+  const half = (edge, side) => {
+    // `side` is 1 for the left half, whose waist lies to its right.
+    const inner = edge + 36 * side, start = side > 0 ? Math.min(inner - r, mid - 2) : Math.max(inner + r, mid + 2)
+    const tip = mid + (inner - mid) * back, reach = tip - start, c = start + reach * .55
+    const cx = tip - reach * .55 * (1 - back), cy = n + (H - n) * .45 * back
+    return `M${edge + r * side} ${-H}L${start} ${-H}C${c} ${-H} ${cx} ${-cy} ${tip} ${-n}L${tip} ${n}C${cx} ${cy} ${c} ${H} ${start} ${H}L${edge + r * side} ${H}Q${edge} ${H} ${edge} ${H - r}V${-H + r}Q${edge} ${-H} ${edge + r * side} ${-H}Z`
+  }
+  return half(left, 1) + half(right, -1)
 }
 // The free square becomes the new colleague's title bar, and the panel unrolls below it
 // while 小栈's panel moves back in the same stack.
@@ -33947,31 +34015,34 @@ function unfoldPanel(run, role, old, bud) {
   shell.append(body)
   run.corners.add(body)
   const s = bud.size, box = (x, y, w, h, r, more) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: r, ...more })
-  const square = (dx, dy, sx, sy, more) => box(bud.x - s * sx / 2 + dx, bud.y - s * sy / 2 + dy, s * sx, s * sy, '7px 7px 7px 7px', more)
-  const fall = 'cubic-bezier(.5,0,.2,1)', full = 900
+  const square = (dx, dy, sx, sy, more) => box(bud.x - s * sx / 2 + dx, bud.y - s * sy / 2 + dy, s * sx, s * sy, '12px 12px 12px 12px', more)
+  const fall = 'cubic-bezier(.5,0,.2,1)', open = 800, full = splitHold + open, part = ms => ms / full, whole = full + 485, seen = full / whole, z = s / 37.5
+  // Colour first, then a blink, and the features open where the plain eyes closed.
   movePart(run, body, [
-    square(0, 0, 1, 1, { backgroundColor: bud.ground }), square(6, -6, .92, 1.1, { backgroundColor: bud.ground, offset: .12 }),
-    square(8, 2, 1.12, .9, { backgroundColor: tone, offset: .3 }), square(8, 0, 1, 1, { backgroundColor: tone, offset: .52, easing: fall }),
+    square(0, 0, 1, 1, { backgroundColor: bud.ground }), square(0, 0, 1, 1, { backgroundColor: bud.ground, offset: part(120) }),
+    square(0, 0, .94, 1.06, { backgroundColor: tone, offset: part(400) }), square(0, 0, 1.08, .94, { backgroundColor: tone, offset: part(560) }),
+    square(0, 0, 1, 1, { backgroundColor: tone, offset: part(720) }), square(0, 0, 1, 1, { backgroundColor: tone, offset: part(splitHold), easing: fall }),
     box(to.x, to.y, to.w, to.h, '14px 14px 0px 0px', { backgroundColor: tone }),
   ], full, 0, 'ease-in-out', 'both')
-  // The portrait has a square of its own, a little larger than its body.
   const mark = head.querySelector('.headerMark'), slot = centerOf(mark), shellBox = shell.getBoundingClientRect()
+  const art = mark.querySelector('svg')?.getBoundingClientRect().width, land = art ? art / 50 : .8
+  const seat = (sx, sy, more) => ({ left: s / 2 + 'px', top: s / 2 + 'px', transform: `translate(-50%,-50%) scale(${sx * z},${sy * z})`, ...more })
   movePart(run, body.firstElementChild, [
-    { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }, { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 0, offset: .14 },
-    { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1.08)', opacity: 1, offset: .34 }, { left: s / 2 + 'px', top: s / 2 + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .52, easing: fall },
-    { left: slot.x - shellBox.left - to.x + 'px', top: slot.y - shellBox.top - to.y + 'px', transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 },
+    seat(1, .04, { opacity: 0 }), seat(1, .04, { opacity: 0, offset: part(449) }), seat(1, .04, { opacity: 1, offset: part(450) }),
+    seat(1.06, 1.1, { opacity: 1, offset: part(660) }), seat(1, 1, { opacity: 1, offset: part(780) }), seat(1, 1, { opacity: 1, offset: part(splitHold), easing: fall }),
+    { left: slot.x - shellBox.left - to.x + 'px', top: slot.y - shellBox.top - to.y + 'px', transform: `translate(-50%,-50%) scale(${land})`, opacity: 1 },
   ], full, 0, 'ease-in-out', 'both')
-  movePart(run, body.lastElementChild, [{ opacity: 1 }, { opacity: 1, offset: .16 }, { opacity: 0, offset: .3 }, { opacity: 0 }], full, 0, 'linear', 'both')
+  movePart(run, body.lastElementChild, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: part(340) }, { transform: 'scaleY(.08)', opacity: 1, offset: part(449) }, { transform: 'scaleY(.08)', opacity: 0, offset: part(450) }, { transform: 'scaleY(.08)', opacity: 0 }], full, 0, 'linear', 'both')
   const rolled = `inset(-24px -24px calc(100% - ${to.h}px) -24px)`
-  movePart(run, front, [{ clipPath: rolled, opacity: 0 }, { clipPath: rolled, opacity: 0, offset: .64 }, { clipPath: rolled, opacity: 1, offset: .65, easing: 'cubic-bezier(.3,0,.12,1)' }, { clipPath: 'inset(-24px)', opacity: 1 }], full / .65, 0, 'linear', 'both')
-  for (const item of head.children) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 220, full - 40, 'ease-out', 'backwards')
+  movePart(run, front, [{ clipPath: rolled, opacity: 0 }, { clipPath: rolled, opacity: 0, offset: seen - .01 }, { clipPath: rolled, opacity: 1, offset: seen, easing: 'cubic-bezier(.3,0,.12,1)' }, { clipPath: 'inset(-24px)', opacity: 1 }], whole, 0, 'linear', 'both')
+  for (const item of head.children) if (item !== mark && !item.contains(mark)) movePart(run, item, [{ opacity: 0 }, { opacity: 1 }], 220, full - 40, 'ease-out', 'backwards')
   movePart(run, thread, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], 320, full + 120)
   const rise = old.offsetTop - back.offsetTop
   old.style.zIndex = 0
-  movePart(run, old, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 1, offset: .7 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 0 }], 1000, 180, 'cubic-bezier(.4,0,.2,1)', 'both')
-  for (const item of old.querySelector('.assistantHead').children) movePart(run, item, [{ opacity: 1 }, { opacity: 0 }], 260, 300, 'ease-out', 'both')
-  movePart(run, back, [{ opacity: 0 }, { opacity: 1 }], 260, 760)
-  afterBeat(run, 1500, stopHandoff)
+  movePart(run, old, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 1, offset: .7 }, { transform: `translateY(${-rise}px) scale(.94)`, opacity: 0 }], 1000, splitHold + 80, 'cubic-bezier(.4,0,.2,1)', 'both')
+  for (const item of old.querySelector('.assistantHead').children) movePart(run, item, [{ opacity: 1 }, { opacity: 0 }], 260, splitHold + 200, 'ease-out', 'both')
+  movePart(run, back, [{ opacity: 0 }, { opacity: 1 }], 260, splitHold + 660)
+  afterBeat(run, whole + 120, stopHandoff)
 }
 
 // 小栈 passes a task to a colleague who already has a panel: the panels change places as in
@@ -34777,6 +34848,13 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     boardLive = w
     if (calm()) w.t = planOf(w.board).end
     refresh()
+    // On from the task sheet to the steps.
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (now() === w) scrollLatest() }))
+  }
+  // The task sheet stays in view for a moment before the first line is drawn.
+  function begin() {
+    const w = now()
+    if (w) setTimeout(() => { if (now() === w) start() }, calm() ? 0 : 2400)
   }
   function finish() {
     const w = now()
@@ -34795,7 +34873,7 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     sync()
   }
 
-  const intro = i => `我来画${boardNames[i]}。这块板 RoboCam 已经设计好了，我按真实数据从头画一遍给你看，不是现场新设计。中途可以说“停一下”，也可以直接跳到最后。`
+  const intro = i => `收到。${boardNames[i]}已经设计好了，我按真实数据从头画一遍，不是现场新设计。可以随时说“停一下”或“跳过”。`
   // Words that steer the work while it runs.
   function heard(q) {
     if (!now()) return ''
@@ -34933,8 +35011,62 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     }
     return true
   }
-  return { prepare, start, skip, intro, heard, amount, bar, layer, run, sync, command, now, shown }
+  return { prepare, start, begin, skip, intro, heard, amount, bar, layer, run, sync, command, now, shown }
 }
+</script><script>// The task sheet 小栈 hands to a colleague: goal, input, limits, output and the conditions
+// for accepting the work. The person's own words stay at the bottom, unedited.
+const briefRows = [['goal', '目标'], ['input', '输入'], ['limits', '约束'], ['output', '交付物'], ['check', '验收标准']]
+const briefSheets = {
+  draw: which => ({
+    goal: `画出 RoboCam 的${boardNames[which]}，每一步都能看到`,
+    input: `现有 PCB 数据：${rcEngineeringData.pcb[which].chips.length} 个元件和它们的连接关系`,
+    limits: `外形 ${boardSizes[which]} mm，两层走线；沿用已有设计，不改元件位置`,
+    output: '板框、元件和走线，外加一份检查结果',
+    check: '元件都在外形以内；除 GND 外全部接通；写明最窄线距和没法确认的项目',
+  }),
+  circuit: () => ({ goal: '让用户能查看两块板的走线和供电', input: '主控板和灯板的现有 PCB 数据', limits: '只读，不改走线', output: '电路界面：图层、元件、网络和画布', check: '两块板都能打开；选中元件能看到它连到哪里' }),
+  structure: () => ({ goal: '让用户能在现有外壳上直接修改', input: 'RoboCam 的 Fusion v20 装配模型', limits: '先预览，用户确认后才应用', output: '结构界面：选零件、圈选、对比修改前后', check: '能选中单个零件；修改可以对比，也可以放弃' }),
+  desktop: () => ({ goal: '做出任务完成时电脑上的提醒', input: `提醒停留 ${S.sec} 秒，以及现在的表情`, limits: '不抢走正在输入的光标；代码是示例，没有编译过', output: '可以运行的提醒预览', check: '点运行能看到提醒出现和收起；位置和样子可以改' }),
+  firmware: () => ({ goal: '让用户能看懂并定位固件参数', input: 'RoboCam 的固件源码', limits: '只读快照，改动要在本机编译后联调', output: '固件界面：文件、代码和模拟输出', check: '能找到亮度、角度和接口所在的行' }),
+  produce: () => ({ goal: '排出小批量生产的步骤', input: '现有用料清单和零件关系', limits: '还没有真正装过一台，步骤只能当草稿', output: '分步生产计划和要准备的东西', check: '每步写清要做什么；缺的文件单独列出' }),
+  energy: () => ({ goal: '估算电池能用多久', input: '电池容量、待机电流、每小时提醒次数和微笑时长', limits: '全部是估算，转换效率按 85%，摄像头不算在内', output: '续航曲线和可以调的数值', check: '改数值后续航跟着变；写明哪些是假设' }),
+  cost: () => ({ goal: '比较零件型号和总价', input: '现有用料清单和已知报价', limits: '没有报价的零件标成待询价，不猜价格', output: '选型表和合计', check: '换型号或改数量后，合计跟着变' }),
+  stress: () => ({ goal: '判断推一下头部，颈座会不会断', input: '外壳模型和材料的典型强度', limits: '打印件按一半强度算；仿真不代替实测', output: '标在模型上的受力分布', check: '指出最弱的位置；推力可以调' }),
+  clash: () => ({ goal: '找出点头时会碰到的地方', input: '外壳模型和固件允许的角度', limits: '按模型计算，没有拿实物验证', output: '每个角度的间隙和碰撞位置', check: '写明从多少度开始碰到' }),
+  walls: () => ({ goal: '找出太薄、不好打印的外壳', input: '全部外壳零件的模型', limits: '按设定的最小壁厚判断', output: '每个零件的壁厚和标红的位置', check: '列出低于设定值的零件' }),
+  mood: () => ({ goal: '换一个更合适的提醒表情', input: '现在的灯珠图案', limits: '两只眼睛同步，先预览再应用', output: '表情编辑工具', check: '改动能马上在预览里看到' }),
+  timing: () => ({ goal: '找出提醒来晚的原因', input: '从任务完成到亮眼的每一步耗时', limits: '弹窗时间是假设值，其余按固件规则仿真', output: '分步耗时和可以调的间隔', check: '指出最慢的一步；调整后能看到总时间变化' }),
+  popup: () => ({ goal: '给提醒窗口换一个样式', input: '现在的位置、样子和停留时间', limits: '不抢走正在输入的光标', output: '可以切换的窗口样式', check: '每种样式都能运行预览' }),
+}
+// A question passed on by subject, without a tool of its own.
+const briefTopics = {
+  light: ['把眼睛调到合适的亮度', '固件里的亮度设置'], face: ['改眼睛的图案', '现在的灯珠图案'], power: ['判断现在的供电够不够', '舵机、灯板和主控的电流'],
+  runtime: ['估算能用多久', '电池容量和待机电流'], cost: ['算出总价', '用料清单和已知报价'], tilt: ['看清点头能转多大角度', '固件允许的角度范围'], bore: ['改镜头孔的大小', '前面板模型和现在的孔径'],
+  inside: ['看清内部怎么装', 'RoboCam 的装配模型'], code: ['找到参数在哪一行', 'RoboCam 的固件源码'], board: ['找到线路接到哪里', '两块板的现有 PCB 数据'],
+}
+const briefShared = {
+  hardware: ['circuit', p => ({ goal: '改供电路径，不插线也能工作', input: `电池 ${p.mAh} mAh，充放电芯片 IP5306`, limits: '芯片最大输出 2.1 A，舵机不能一起动', output: '新的供电路径和新增用料', check: '标出新增的线路和有风险的位置' })],
+  structure: ['structure', p => ({ goal: `在${p.name}里放下电池`, input: `现有外壳模型，电池 ${p.size.join(' × ')} mm`, limits: '不能碰到其他零件', output: '电池位置和需要改的外壳', check: '写明空位尺寸和装配间隙' })],
+  firmware: ['firmware', () => ({ goal: '用电池时省电，提醒照常送达', input: '现有固件和新的供电上限', limits: '一次只动一颗舵机，静止时断电', output: '要改的参数和代码位置', check: '最大电流不超过供电上限；改动逐条标出' })],
+  arch: ['cost', () => ({ goal: '重算加电池后的单台用料', input: '现有用料清单和新增零件', limits: '没有报价的零件标成待询价', output: '更新后的用料和合计', check: '新增项单独列出，合计能对上' })],
+}
+function taskBrief(key, q, { board = 0, spec, plan } = {}) {
+  let sheet
+  if (plan) sheet = briefShared[key]?.[1](plan)
+  else if (spec) sheet = { goal: spec.about || spec.name, input: '用户的描述和 RoboCam 的现有数据', limits: '只用现有组件；估算值要标明', output: `「${spec.name}」界面`, check: '能直接操作；待核对的项目单独列出' }
+  else if (key === 'draw') sheet = briefSheets.draw(board)
+  else if (briefTopics[key]) sheet = { goal: briefTopics[key][0], input: briefTopics[key][1], limits: '没有实测的数值按估算标明；改动先预览', output: '一个可以调整的功能面板和结论', check: '先回答问题，再给出依据' }
+  else sheet = briefSheets[key]?.()
+  return sheet ? { ...sheet, q } : null
+}
+// The card shows the goal; the rest opens on request and stays open when the chat redraws.
+const openTasks = new Set(), taskId = t => t.goal + '|' + t.q
+const taskRows = (t, rows) => `<dl>${rows.map(([k, name]) => `<dt>${name}</dt><dd>${esc(t[k])}</dd>`).join('')}</dl>`
+const taskCard = t => `<details class="taskSheet" data-task="${esc(taskId(t))}"${openTasks.has(taskId(t)) ? ' open' : ''}><summary><span><b>任务卡</b><i>${I('ChevronDown', 16)}</i></span>${taskRows(t, briefRows.slice(0, 1))}</summary>${taskRows(t, briefRows.slice(1))}<p>用户原话：${esc(t.q)}</p></details>`
+document.addEventListener('toggle', e => {
+  const id = e.target.dataset?.task
+  if (id) openTasks[e.target.open ? 'add' : 'delete'](id)
+}, true)
 </script><script>// Second-level navigation of the workbench. It starts with the whole model only. V1's
 // specialist screens are kept as they were and join as tabs once the conversation calls
 // for them. Each belongs to one specialist, whose conversation stacks in front.
@@ -36111,9 +36243,9 @@ const rcLab = (() => {
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
     const say = draws ? boardWork.intro(which) : soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : key === 'circuit' ? '电路界面在这里。想重新看它怎么生成，就说“能帮我设计一下电路板吗”。' : `回到${benchScreens[at].name}界面了。`
     // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
-    const owner = benchScreens[at].role, assign = !r && owner && (draws || key !== at || passed !== null)
-    const m = { q, a: made + (assign ? fresh ? `这件事由${roles[owner]}来做。` : `这件事归${roles[owner]}，我转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, run: key === 'check' && !/实测/.test(q) }
+    const owner = benchScreens[at].role, assign = !r && owner && (draws || fresh || key !== at || passed !== null)
+    const m = { q, a: made + (assign ? fresh ? `我写好了任务卡，交给新来的${roles[owner]}。` : `这件事归${roles[owner]}，任务卡转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, task: taskBrief(draws ? 'draw' : key, q, { board: which }), run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -36131,7 +36263,12 @@ const rcLab = (() => {
         if (spec.missing != null) { m.a = spec.missing || '现有组件还拼不出这个界面。'; return }
         job.key = 'ui-' + crypto.randomUUID().slice(0, 8)
         job.spec = spec
-        m.a = `生成了「${spec.name}」界面，用到${benchMade(spec)}。${spec.reply ? '\n' + spec.reply : ''}`
+        m.a = `生成了「${spec.name}」界面，用到${benchMade(spec)}。`
+        if (spec.role && !getRole()) {
+          m.a += `\n我写好了任务卡，交给${roles[spec.role]}。`
+          job.say = spec.reply || '界面准备好了，可以直接改数值，也可以提要求。'
+          job.task = taskBrief('', q, { spec })
+        } else if (spec.reply) m.a += '\n' + spec.reply
       } catch (e) { if (e?.code === 'not_granted') { genSample = null; m.a = '没有得到使用 Claude 的许可，暂时只能生成电路、结构、软件、固件、生产和续航界面。' } } finally { clearTimeout(timer) }
     })())
     postTurn(m)
@@ -36234,7 +36371,7 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft, up, say, later, m, draws } = u.joining
+      const { key, run, spec, soft, up, say, later, m, draws, task } = u.joining
       u.joining = null
       if (up) {
         queueMicrotask(() => reportUp(() => {
@@ -36249,17 +36386,18 @@ const rcLab = (() => {
       if (soft) software.take(key, soft)
       queueMicrotask(() => {
         const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
-        if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, task, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
         // Asking again shows the interface being put together again too.
         if (draws) { boardWork.prepare(draws - 1); u.built = 'circuit' }
         const next = () => {
-          if (draws) return boardWork.start()
+          if (draws) return boardWork.begin()
           if (!later || !active() || getRole() !== role) return
           passed = 0
           try { generator.ask(later) } finally { passed = null }
         }
         if (activeRoom !== 'main' || !role) { open(); next() }
-        else if (fresh && !staff.includes(role)) splitOff(role, open, next)
+        // Designing a board makes the interface again, so its colleague is seen arriving again too.
+        else if (draws || fresh && !staff.includes(role)) splitOff(role, open, next)
         else handOver(role, open, next)
       })
       return

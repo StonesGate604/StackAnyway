@@ -52,6 +52,12 @@ function revealReply(m) {
   const y = reply.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop
   thread.scrollTop = Math.max(0, y - 12)
 }
+// A task just handed over is read from its first line.
+function revealTask() {
+  const card = [...thread.querySelectorAll('.taskSheet')].at(-1)?.closest('.outgoing')
+  if (!card) return scrollLatest()
+  thread.scrollTop = Math.max(0, card.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop - 12)
+}
 function updateJumpButton() {
   const gap = thread.scrollHeight - thread.scrollTop - thread.clientHeight
   $('.jump').hidden = gap < 100
@@ -152,7 +158,7 @@ function updateAssistant(force = false, view = null) {
           )
         const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '来自白板：' + esc(m.brief.text), 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
-          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + esc(m.q), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
+          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + (m.task ? taskCard(m.task) : esc(m.q)), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
           (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))
         )
       })
@@ -183,6 +189,7 @@ function updateAssistant(force = false, view = null) {
       if (chatCache !== key) return
       if (view && !view.pinned) thread.scrollTop = view.top || 0
       else if (view?.reveal) revealReply(view.reveal)
+      else if (messages.at(-1)?.task) revealTask()
       else if (messages.length) scrollLatest()
       else thread.scrollTop = 0
       updateJumpButton()

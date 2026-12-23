@@ -352,6 +352,7 @@ function teamEntry(m, f) {
       ? '正在发送汇报…'
       : '「' + f.question + '」\n' + f.report
     : f.tasks[i].label + '\n' + '「' + f.question + '」'
+  const sheet = !main && f.tasks[i].task
   const copy = main
     ? {
         report: '正在接收' + roles[from] + '的汇报…',
@@ -365,7 +366,7 @@ function teamEntry(m, f) {
       ? '收到，正在' + f.tasks[i].label + '…'
       : f.tasks[i].result + '。'
   return (
-    outgoingMessage(esc(quote), from, label) +
+    outgoingMessage(sheet ? taskCard(sheet) : esc(quote), from, label) +
     `<div class="reply teamReply"><div class="speaker">${portrait(speaker, 'small', busy)}<strong>${senderName(speaker)}</strong></div><div class="response">${esc(copy)}</div>
     ${planPanel(f, main, !main)}</div>`
   )

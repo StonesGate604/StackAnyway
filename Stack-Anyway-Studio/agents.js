@@ -315,6 +315,7 @@ function postTurn(m) {
   m.speaker = r
   if (rcLab.carried()) m.brief = rcLab.carried()
   if (rcLab.passed() !== null) m.from = rcLab.passed()
+  if (m.from === 0 && !m.task) m.task = taskBrief(genSubjects(m.q)[0], m.q)
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
   const jobStage = prd.active() ? 'canvas' : r && stage !== 'engine' ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }

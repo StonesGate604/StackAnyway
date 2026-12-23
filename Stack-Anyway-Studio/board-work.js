@@ -194,6 +194,13 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     boardLive = w
     if (calm()) w.t = planOf(w.board).end
     refresh()
+    // On from the task sheet to the steps.
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (now() === w) scrollLatest() }))
+  }
+  // The task sheet stays in view for a moment before the first line is drawn.
+  function begin() {
+    const w = now()
+    if (w) setTimeout(() => { if (now() === w) start() }, calm() ? 0 : 2400)
   }
   function finish() {
     const w = now()
@@ -212,7 +219,7 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     sync()
   }
 
-  const intro = i => `我来画${boardNames[i]}。这块板 RoboCam 已经设计好了，我按真实数据从头画一遍给你看，不是现场新设计。中途可以说“停一下”，也可以直接跳到最后。`
+  const intro = i => `收到。${boardNames[i]}已经设计好了，我按真实数据从头画一遍，不是现场新设计。可以随时说“停一下”或“跳过”。`
   // Words that steer the work while it runs.
   function heard(q) {
     if (!now()) return ''
@@ -350,5 +357,5 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     }
     return true
   }
-  return { prepare, start, skip, intro, heard, amount, bar, layer, run, sync, command, now, shown }
+  return { prepare, start, begin, skip, intro, heard, amount, bar, layer, run, sync, command, now, shown }
 }

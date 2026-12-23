@@ -971,9 +971,9 @@ const rcLab = (() => {
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
     const say = draws ? boardWork.intro(which) : soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : key === 'circuit' ? '电路界面在这里。想重新看它怎么生成，就说“能帮我设计一下电路板吗”。' : `回到${benchScreens[at].name}界面了。`
     // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
-    const owner = benchScreens[at].role, assign = !r && owner && (draws || key !== at || passed !== null)
-    const m = { q, a: made + (assign ? fresh ? `这件事由${roles[owner]}来做。` : `这件事归${roles[owner]}，我转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, run: key === 'check' && !/实测/.test(q) }
+    const owner = benchScreens[at].role, assign = !r && owner && (draws || fresh || key !== at || passed !== null)
+    const m = { q, a: made + (assign ? fresh ? `我写好了任务卡，交给新来的${roles[owner]}。` : `这件事归${roles[owner]}，任务卡转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, task: taskBrief(draws ? 'draw' : key, q, { board: which }), run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -991,7 +991,12 @@ const rcLab = (() => {
         if (spec.missing != null) { m.a = spec.missing || '现有组件还拼不出这个界面。'; return }
         job.key = 'ui-' + crypto.randomUUID().slice(0, 8)
         job.spec = spec
-        m.a = `生成了「${spec.name}」界面，用到${benchMade(spec)}。${spec.reply ? '\n' + spec.reply : ''}`
+        m.a = `生成了「${spec.name}」界面，用到${benchMade(spec)}。`
+        if (spec.role && !getRole()) {
+          m.a += `\n我写好了任务卡，交给${roles[spec.role]}。`
+          job.say = spec.reply || '界面准备好了，可以直接改数值，也可以提要求。'
+          job.task = taskBrief('', q, { spec })
+        } else if (spec.reply) m.a += '\n' + spec.reply
       } catch (e) { if (e?.code === 'not_granted') { genSample = null; m.a = '没有得到使用 Claude 的许可，暂时只能生成电路、结构、软件、固件、生产和续航界面。' } } finally { clearTimeout(timer) }
     })())
     postTurn(m)
@@ -1094,7 +1099,7 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft, up, say, later, m, draws } = u.joining
+      const { key, run, spec, soft, up, say, later, m, draws, task } = u.joining
       u.joining = null
       if (up) {
         queueMicrotask(() => reportUp(() => {
@@ -1109,17 +1114,18 @@ const rcLab = (() => {
       if (soft) software.take(key, soft)
       queueMicrotask(() => {
         const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
-        if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, task, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
         // Asking again shows the interface being put together again too.
         if (draws) { boardWork.prepare(draws - 1); u.built = 'circuit' }
         const next = () => {
-          if (draws) return boardWork.start()
+          if (draws) return boardWork.begin()
           if (!later || !active() || getRole() !== role) return
           passed = 0
           try { generator.ask(later) } finally { passed = null }
         }
         if (activeRoom !== 'main' || !role) { open(); next() }
-        else if (fresh && !staff.includes(role)) splitOff(role, open, next)
+        // Designing a board makes the interface again, so its colleague is seen arriving again too.
+        else if (draws || fresh && !staff.includes(role)) splitOff(role, open, next)
         else handOver(role, open, next)
       })
       return

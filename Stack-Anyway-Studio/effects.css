@@ -14,4 +14,15 @@
 #assistant .departingSheet .assistantHead > * { white-space: nowrap !important; flex-shrink: 0 !important; width: auto !important }
 #assistant .splitBody { position: absolute; z-index: 6; pointer-events: none; box-shadow: 0 5px 16px #1b223333 }
 #assistant .splitBody svg { position: absolute; width: 50px; height: 50px; overflow: visible }
-#assistant .splitBody i { position: absolute; inset: 0; margin: auto; width: 47%; height: 26%; background: linear-gradient(#1c1c24, #1c1c24) 0 0/24% 100% no-repeat, linear-gradient(#1c1c24, #1c1c24) 100% 0/24% 100% no-repeat }
+#assistant .splitBody i { position: absolute; inset: 0; margin: auto; width: 47%; height: 26%; display: flex; justify-content: space-between } #assistant .splitBody i::before, #assistant .splitBody i::after { content: ''; width: 24%; border-radius: 99px; background: #1c1c24 }
+#assistant .splitTag { position: absolute; z-index: 7; padding: 4px 9px; border-radius: 8px; background: #15171c; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; transform: translateX(-50%); pointer-events: none } body[data-theme='dark'] #assistant .splitTag { background: #f4f4f8; color: #15171c }
+
+/* The task sheet 小栈 hands over. */
+#assistant .outgoing:not([data-from='me']) .question:has(.taskSheet) { width: 100%; max-width: 100%; box-sizing: border-box; padding: 13px 15px 12px; white-space: normal }
+.taskSheet summary { cursor: pointer; list-style: none; border-radius: 6px } .taskSheet summary::-webkit-details-marker { display: none } .taskSheet summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
+.taskSheet summary > span { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px } .taskSheet summary b { font-weight: 650 } .taskSheet summary i { display: grid; color: var(--review-soft); transition: transform .2s } .taskSheet[open] summary i { transform: rotate(180deg) }
+.taskSheet summary + dl { margin-top: 7px }
+.taskSheet dl { display: grid; grid-template-columns: 4.2em 1fr; gap: 7px 12px; margin: 0 }
+.taskSheet dt { color: var(--review-soft); white-space: nowrap } .taskSheet dd { margin: 0 }
+.taskSheet p { margin: 11px 0 0; padding-top: 9px; border-top: 1px solid var(--review-rule); color: var(--review-soft) }
+#assistant .splitStill { position: absolute; z-index: 7; inset: 0; margin: auto; width: 224px; height: 150px; display: flex; align-items: center; justify-content: space-around; border-radius: 18px; background: var(--sheet); box-shadow: 0 8px 30px #1b22332e; pointer-events: none } #assistant .splitStill b { display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 600 } #assistant .splitStill svg { width: 78px; height: 78px; overflow: visible }

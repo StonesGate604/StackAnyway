@@ -68,7 +68,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
       drawing: false, region: null, points: [], explode: 0, tilt: 0, cadMode: 0 })
     const source = activeRoom, text = brief(plan)
     const tasks = [['structure', '量空位和装配间隙', text.shape], ['circuit', '改供电路径', text.circuit], ['firmware', '改省电和动作', text.code], ['cost', '重算用料', text.cost]]
-      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result })).filter(t => t.key !== source)
+      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result, task: taskBrief(benchScreens[key].room, q, { plan: powerPlans[plan] }) })).filter(t => t.key !== source)
     m.planId = m.at + '-' + source
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, 160), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
