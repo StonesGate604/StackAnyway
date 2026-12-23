@@ -7,7 +7,7 @@ const tabs = [null, '电路', '固件', '结构', '软件']
 const tabIcons = ['Workflow', 'Cpu', 'CodeXml', 'Box', 'CodeXml']
 const markerFont = 'Segoe UI, Microsoft YaHei UI, PingFang SC, sans-serif'
 function phaseMark(i, label = workspaceNames[i]) {
-  return `<svg class="phaseMark" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 96 34" fill="#111820" font-family="${markerFont}">
+  return `<svg class="phaseMark" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${i === 2 ? '11 0 71 34' : '17 0 58 34'}" style="--wide:${i === 2 ? 76 : 62}px" fill="#111820" font-family="${markerFont}">
     <rect width="96" height="34" rx="9" fill="var(--tab-hue)"/>
     <g transform="translate(${i === 2 ? 12 : 18} 8) scale(.75)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">${glyphs[phaseIcons[i]]}</g>
     <text x="60" y="22" font-size="14" font-weight="600" text-anchor="middle">${label}</text>
