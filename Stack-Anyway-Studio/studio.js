@@ -452,7 +452,9 @@ function parts() {
 }
 function engineering() {
   if(rcLab.active())return rcLab.render()
-  return `<div class="wbEmpty">${I('Box',36)}<h2>工作台</h2><p>这个项目还没有装配模型。</p>${btn('deck:eng3','打开 RoboCam 示例')}</div>`
+  // Every project starts with the whole product only. Other interfaces need a model first.
+  const shot = S.sampleShot
+  return `<div class="wbScreen"><div class="wbNav"><div class="wbWhere"><span class="wbPlace">${I('Box',19)}<b>整机</b></span></div></div><div class="wbBody"><div class="wbMain"><div class="wbEmpty">${shot ? `<img src="${outsideMedia[shot]}" alt="${esc(S.title)}示意图"><p>示意图，还没有三维模型。</p>` : `${I('Box',36)}<h2>整机还没有模型</h2><p>先在白板说清楚要做什么。需要电路、结构时，界面才会生成。</p>${btn('canvas','回到白板')}`}</div></div></div></div>`
 }
 function delivery() {
   if (isRobo()) return handover.page()
@@ -723,26 +725,6 @@ function compare(a) {
     'versionPanel',
   )
 }
-function projects() {
-  pop(
-    '我的项目',
-    Object.entries(library)
-      .sort(([, a], [, b]) => (b.savedAt || 0) - (a.savedAt || 0))
-      .map(([id, p]) =>
-        item(
-          'open:' + id,
-          'FolderOpen',
-          esc(p.data.title),
-          p.updated + ' · ' + state(p.data),
-          id === pid,
-          id === pid ? 'Check' : 'ChevronRight',
-        ),
-      )
-      .join('') +
-      btn('new', '新建项目' + I('Plus', 16)) +
-      btn('demo', '新建 RoboCam 示例', 'wide'),
-  )
-}
 function chooseProject(id) {
   save()
   loadProject(id)
@@ -755,9 +737,10 @@ function chooseProject(id) {
   fit()
   designBoard.restore()
   guide.opened()
+  outside.leave()
 }
 function createProject(template) {
-  const data = template ? guide.project(template) : blankProject($('#newname').value.trim() || defaultProjectTitle)
+  const data = guide.project(template)
 
   const id = 'p' + uid++
   library[id] = { data, snaps: [], messages: [] }
@@ -1286,21 +1269,16 @@ function run(cmd,shift=false) {
       chooseProject(id)
       break
     case 'projects':
-      projects()
+      outside.open('home')
       break
     case 'new':
-      pop(
-        '新建项目',
-        `<label>项目名称<input id="newname" placeholder="${defaultProjectTitle}" maxlength="36"></label>` +
-          btn('create', '创建并打开'),
-      )
+      outside.open('home')
       break
     case 'example':
       loadExample()
       break
-    case 'create':
     case 'demo':
-      createProject(c === 'demo')
+      createProject(true)
       break
     case 'history':
       history()

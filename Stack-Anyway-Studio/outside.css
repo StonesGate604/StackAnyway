@@ -1,0 +1,172 @@
+/* Website, 我的项目, 社区 and a work's page. Same header, sheets, frame and dotted canvas as
+   the project pages. Colours are the logo's own; yellow only marks versions. */
+#outside {
+  color-scheme: light;
+  --bg: light-dark(#fff, #2a2b31); --page: light-dark(#fff, #34353c); --canvas: light-dark(#f8f9fb, #222328); --soft: light-dark(#f0f2f5, #232429);
+  --text: light-dark(#191d25, #f4f4ef); --sub: light-dark(#5c6471, #b9bbc6); --rule: light-dark(#dfe2e8, #ffffff1f); --dots: light-dark(#d7dae0, #45474f);
+  --act: light-dark(#191b22, #f4f4ef); --onact: light-dark(#fff, #191b22); --lifted: 0 1px 3px #1b22331a, 0 8px 26px -8px #1b223326;
+  position: fixed; inset: var(--main-bar) 0 0; z-index: 30; overflow: hidden auto; background: var(--page); color: var(--text); font-size: 16px; line-height: 1.6;
+}
+body[data-theme='dark'] #outside { color-scheme: dark }
+body[data-out='site'] #outside { inset: 0 }
+body[data-out='site'] > header, body[data-out] :is(#demoPlayer, #guideBar) { visibility: hidden }
+body[data-out]::before { display: none !important }
+#outside[hidden] { display: none }
+
+/* ── Header: the same sheets as 白板, 工作台, 交付 ── */
+#places { display: none }
+body[data-out] header {
+  & > .left, & #phases, & :is(#finderOpen, #versionHub, #expandAI, #continueDemo), & [data-menu='file'], & [data-menu='edit'] { display: none }
+  & .wordmark { cursor: pointer }
+  & #places { --sheet: #fff; --back: #dcdfe5; --edge: #1b223324; display: flex; align-self: end; margin-left: 14px; isolation: isolate }
+  & > .right { grid-column: 3 }
+}
+#places button { position: relative; flex: 0 0 138px; height: 40px; margin-right: -12px; border-radius: 0; background: none !important; transform: none; z-index: 1; gap: 8px; color: #15171c; font-size: 14px; font-weight: 600; letter-spacing: 0 }
+#places button::before { content: ''; position: absolute; inset: 4px 0 -1px; z-index: -1; border: 1px solid var(--edge); border-bottom: 0; border-radius: 11px 11px 0 0; background: var(--back) }
+#places button.here { z-index: 2 }
+#places button.here::before { inset-block-start: 0; border-color: transparent; background: var(--sheet); box-shadow: 0 -1px 6px #1b22331a }
+#places button.here::after { --r: 10px; --cut: #0000 calc(var(--r) - .5px), var(--sheet) calc(var(--r) + .5px); content: ''; position: absolute; inset: auto calc(-1 * var(--r)) 0; height: var(--r); z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 0 0, var(--cut)) left / var(--r) 100% no-repeat, radial-gradient(circle at 100% 0, var(--cut)) right / var(--r) 100% no-repeat }
+#places button:not(.here) > * { opacity: .66 } #places button:not(.here):is(:hover, :focus-visible) > * { opacity: 1 }
+#places button:not(.here):hover::before { background: color-mix(in srgb, var(--back) 45%, var(--sheet)) }
+#places button:focus-visible { outline: none } #places button:focus-visible > span { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px }
+#places .glyph { filter: brightness(0) }
+body[data-theme='dark'][data-out] header #places { --sheet: #34353c; --back: #232429; --edge: #ffffff1f; & button { color: #f1f1f5 } & .glyph { filter: brightness(0) invert(1) } & button.here::before { box-shadow: none } }
+
+/* ── Shared pieces ── */
+#outside {
+  & * { min-width: 0 }
+  & :is(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0 } & :is(ul, ol) { list-style: none }
+  & :is(h1, h2, h3) { font-weight: 650; line-height: 1.22; letter-spacing: -.015em; text-wrap: balance }
+  & h1 { font-size: clamp(30px, 3.4vw, 42px) } & h2 { font-size: clamp(23px, 2.4vw, 30px) } & h3 { font-size: 20px; letter-spacing: 0 }
+  & small { font-size: 14px; color: var(--sub) } & img { display: block; max-width: 100% } & b { font-weight: 600 }
+  & button { white-space: normal; letter-spacing: 0; color: inherit }
+  & :is(button, input, select):focus-visible { outline: 2px solid var(--act); outline-offset: 2px }
+  & .glyph { filter: light-dark(brightness(0), brightness(0)) }
+}
+body[data-theme='dark'] #outside .glyph { filter: brightness(0) invert(1) }
+#outside .oxW { width: min(1240px, 100% - 48px); margin-inline: auto }
+#outside .oxDots { background: radial-gradient(circle, var(--dots) .85px, transparent 1.12px) 0 0 / 22px 22px var(--canvas) }
+#outside .oxB { min-height: 44px; padding: 0 20px; border-radius: 12px; background: var(--act); color: var(--onact); font-size: 15px; font-weight: 600; white-space: nowrap }
+#outside .oxB:hover { opacity: .86 }
+#outside .oxB.l { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--rule) } #outside .oxB.l:hover { background: var(--soft); opacity: 1 }
+body[data-theme] #outside .oxB:not(.l) .glyph, body[data-theme] #outside .oxGo .glyph { filter: brightness(0) invert(1) } body[data-theme='dark'] #outside :is(.oxB:not(.l), .oxGo) .glyph { filter: brightness(0) }
+.oxRow { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap }
+.oxAsk { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 22px; background: var(--bg); border: 1px solid var(--rule); border-radius: 20px; box-shadow: var(--lifted) }
+.oxAsk:focus-within { border-color: var(--sub) }
+#outside .oxAsk input { flex: 1; height: 48px; border: 0; outline: 0; background: none; font-size: 17px; color: inherit } #outside .oxAsk input::placeholder, #outside .oxFind input::placeholder { color: var(--sub); opacity: 1 }
+#outside .oxGo { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--act) }
+.oxIdeas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
+#outside :is(.oxIdeas, .oxStates) button { min-height: 40px; padding: 0 15px; border: 1px solid var(--rule); border-radius: 20px; background: var(--bg); font-size: 14px; font-weight: 450 }
+#outside :is(.oxIdeas, .oxStates) button:hover { border-color: var(--sub) }
+#outside .oxStates button[aria-pressed='true'] { background: var(--act); color: var(--onact); border-color: transparent }
+
+/* ── Cards ── */
+.oxGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 262px), 1fr)); gap: 30px 22px; margin-top: 26px }
+#outside .oxCard { display: block; align-self: start; width: 100%; text-align: left; border-radius: 16px; background: none; transform: none; font-weight: 400 }
+.oxCover { position: relative; display: grid; place-items: center; aspect-ratio: 5/4; border-radius: 16px; background: var(--soft); overflow: hidden }
+.oxCover img { position: absolute; inset: 13% 14%; width: 72%; height: 74%; object-fit: contain; transition: transform .25s } .oxCard:hover .oxCover img { transform: scale(1.04) }
+#outside .oxCover p { padding: 24px 26px 0; font-size: 18px; font-weight: 550; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; justify-self: start; align-self: start }
+.oxCard.no .oxCover img { opacity: .4 }
+.oxCover em { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 9px; background: var(--bg); font-size: 14px; font-style: normal; font-weight: 600; box-shadow: 0 1px 4px #0002 }
+.oxCover em::before, .oxPic i { content: ''; width: 9px; height: 9px; border-radius: 3px; background: var(--c) }
+.oxCover em[style*='transparent']::before { display: none }
+.oxCard > b { display: block; margin-top: 12px; font-size: 17px; line-height: 1.4 }
+.oxFacts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; font-size: 14px; color: var(--sub) }
+.oxState { display: inline-flex; align-items: center; gap: 7px }
+.oxState::before { content: ''; width: 11px; height: 11px; border: 1.6px solid currentColor; border-radius: 3px }
+.oxState.s1::before { background: linear-gradient(135deg, currentColor 50%, transparent 50%) } .oxState.s2::before { background: #3bd27c; border-color: #3bd27c }
+
+/* ── Website ── */
+.oxTop { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--rule) }
+.oxTop .oxW { display: flex; align-items: center; gap: 10px; height: 64px }
+#outside .oxLogo { flex: none; background: none } .oxLogo img { width: 146px }
+#outside .oxTop nav { display: flex; flex: 1; gap: 4px; margin-left: 18px; background: none; border: 0; position: static; transform: none; padding: 0 }
+#outside .oxTop nav button { min-height: 40px; padding: 0 14px; font-size: 15px; color: var(--text); background: none } #outside .oxTop nav button:hover { background: var(--soft) }
+.oxLang { display: flex; padding: 3px; border-radius: 10px; background: var(--soft) } #outside .oxLang button { height: 32px; padding: 0 11px; border-radius: 8px; font-size: 14px; color: var(--sub) } #outside .oxLang button[aria-pressed='true'] { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px #0002 }
+.oxHero { overflow: hidden; border-bottom: 1px solid var(--rule) }
+.oxHero .oxW { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr); gap: 40px; align-items: center; padding-block: 60px 52px }
+#outside .oxHero h1 { font-size: clamp(34px, 4.4vw, 56px); line-height: 1.16 } #outside .oxHero .oxLead { max-width: 34em; margin: 20px 0 28px; font-size: 18px; color: var(--sub) }
+#outside .oxHero .oxNote { margin-top: 14px; font-size: 14px; color: var(--sub) }
+.oxPic { position: relative; display: grid; place-items: center } .oxPic img { height: clamp(380px, 40vw, 520px); width: auto; object-fit: contain }
+.oxPic span { position: absolute; display: flex; align-items: center; gap: 9px; padding: 9px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--bg); box-shadow: var(--lifted); font-size: 14px; line-height: 1.4 }
+.oxPic span:nth-of-type(1) { left: 0; top: 12% } .oxPic span:nth-of-type(2) { right: 0; top: 42% } .oxPic span:nth-of-type(3) { left: 2%; bottom: 14% }
+.oxChange { padding: 76px 0; background: var(--f, light-dark(#e3e6eb, #4a4c55)); color: light-dark(#15171c, #f4f4ef); transition: background .3s }
+.oxChange[style*='#'] { color: #15171c } .oxChange[data-ink='light'] { color: #fff }
+.oxHead { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; margin-bottom: 26px } #outside .oxHead p { display: flex; align-items: end; min-height: 3.2em }
+#outside :is(.oxHead h2, .oxSec h2, .oxEnd h2) { font-size: clamp(26px, 3vw, 38px) }
+.oxSeg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px }
+#outside .oxSeg button { min-height: 44px; padding: 0 20px; border-radius: 12px; font-weight: 600; font-size: 15px; background: none } #outside .oxSeg button:hover { background: #ffffff40 } #outside .oxSeg button[aria-selected='true'] { background: #fff; color: #15171c }
+#outside .oxChange button:focus-visible { outline-color: currentColor }
+.oxShot { border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 24px 60px -24px #0008 } .oxShot img { width: 100%; aspect-ratio: 8/5 }
+.oxSaid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 34px !important }
+#outside .oxTry { margin-top: 30px; background: #15171c; color: #fff } body[data-theme] #outside .oxTry .glyph { filter: brightness(0) invert(1) }
+.oxSec { padding: 84px 0 }
+.oxThree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 34px } .oxThree img { width: 100%; aspect-ratio: 4/3; object-fit: cover; object-position: left top; border-radius: 14px; border: 1px solid var(--rule) }
+#outside .oxThree h3 { margin: 18px 0 6px } #outside .oxThree p { color: var(--sub) }
+.oxTools { background: #222328; color: #f4f4ef } .oxTools .oxW { display: grid; grid-template-columns: .8fr 1.2fr; gap: 64px } #outside .oxTools p { margin-top: 16px; color: #b9bac0 }
+.oxTools li { display: grid; grid-template-columns: 5.5em 1fr 1fr; gap: 20px; padding: 17px 0; border-top: 1px solid #44454d; font-size: 17px } .oxTools li span:last-child { color: #b9bac0 }
+.oxEnd { background: #101113; color: #fff } .oxEnd .oxW { display: flex; align-items: center; gap: 28px 44px; flex-wrap: wrap; padding-block: 66px } .oxEnd img { width: 300px } #outside .oxEnd h2 { flex: 1 1 300px } #outside .oxEnd .oxB { background: #fff; color: #15171c } #outside .oxEnd .oxB:focus-visible { outline-color: #fff }
+#outside footer { padding: 26px 0 40px; font-size: 14px; color: var(--sub) } #outside footer b { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 650; color: var(--ink, inherit) }
+#outside .oxHero h1 { word-break: keep-all }
+#outside .oxHero .oxBrand { margin-bottom: 12px; font-size: 22px; font-weight: 650 }
+
+/* ── Entry ── */
+.oxStart { padding: 60px 24px 50px; border-bottom: 1px solid var(--rule) } .oxStart > div { width: min(720px, 100%); margin: auto } #outside .oxStart h1 { margin-bottom: 26px; text-align: center } .oxStart .oxIdeas { justify-content: center }
+.oxBelow { padding: 44px 0 90px }
+.oxWait { display: grid; grid-template-columns: 180px 1fr auto; gap: 28px; align-items: center; margin-bottom: 48px; padding: 20px 28px 20px 20px; border-radius: 17px; background: var(--soft) } .oxWait .oxCover { background: var(--bg) } #outside .oxWait h2 { margin: 3px 0 7px; font-size: 23px } #outside .oxWait p { color: var(--sub) }
+.oxFirst { margin-bottom: 54px } #outside .oxFirst p { margin-top: 6px; color: var(--sub) }
+.oxSteps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 22px } #outside .oxSteps button { display: block; text-align: left; background: none; border-radius: 12px } .oxSteps img { width: 100%; aspect-ratio: 3/2; object-fit: cover; object-position: left top; border: 1px solid var(--rule); border-radius: 12px } .oxSteps button:hover img { border-color: var(--sub) } .oxSteps b { display: block; margin-top: 9px }
+
+/* ── Community ── */
+.oxCommunity { padding: 42px 0 90px } #outside .oxCommunity h1 { word-break: keep-all }
+.oxBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px } .oxBar + .oxBar { margin-top: 14px } .oxBar small { margin-left: auto }
+.oxFind { flex: 1 1 280px; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--bg) } .oxFind:focus-within { border-color: var(--sub) } #outside .oxFind input { width: 100%; border: 0; outline: 0; background: none; color: inherit; font-size: 16px }
+.oxInto { display: flex; align-items: center; gap: 10px } #outside .oxInto select { min-height: 46px; max-width: 220px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--bg); color: inherit; font: inherit; font-weight: 600 }
+.oxKind { display: flex; padding: 4px; border-radius: 12px; background: var(--soft) } #outside .oxKind button { min-height: 36px; padding: 0 18px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--sub) } #outside .oxKind button[aria-pressed='true'] { background: var(--bg); color: var(--text); box-shadow: 0 1px 4px #0002 }
+.oxStates { display: flex; flex-wrap: wrap; gap: 8px }
+.oxTold { display: flex; align-items: center; gap: 12px; margin-top: 22px !important } #outside .oxFace { flex: none; width: 34px; height: 34px } .oxNone { padding: 70px 0 !important; text-align: center; color: var(--sub) }
+
+/* ── A work ── */
+.oxWork { display: grid; grid-template-columns: 1fr 384px; gap: 12px; height: 100%; min-height: 600px; padding: 12px 8px 8px }
+.oxStage { position: relative; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--rule); border-radius: 17px }
+.oxName { position: absolute; left: 22px; top: 16px; z-index: 1; max-width: 46% } #outside .oxName h1 { font-size: 27px } #outside .oxName p { font-size: 14px; color: var(--sub) } #outside .oxName button { gap: 6px; min-height: 34px; font-size: 14px; color: var(--sub); background: none }
+.oxModel { position: relative; height: min(100vh - 250px, 700px); aspect-ratio: 1009/1046 } .oxModel img { width: 100%; height: 100%; object-fit: contain } .oxModel.whole { aspect-ratio: 722/1027 } .oxModel.one { width: min(68%, 600px); height: min(100vh - 300px, 560px); aspect-ratio: auto }
+.oxModel.dim > img:first-child { opacity: .2 } .oxModel .lit { position: absolute; inset: 0 }
+#outside .oxSpot { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); background: none } .oxSpot::before { content: ''; width: 16px; height: 16px; flex: none; border: 5px solid #055aff; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #0005; transition: .2s }
+.oxSpot span { position: absolute; left: 38px; padding: 4px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--bg); box-shadow: var(--lifted); font-size: 14px; white-space: nowrap } .oxSpot.left span { left: auto; right: 38px }
+.oxSpot[aria-pressed='true']::before { width: 26px; height: 26px } .oxSpot[aria-pressed='true'] span { background: #055aff; border-color: transparent; color: #fff }
+.oxDock { position: absolute; bottom: 18px; display: flex; gap: 5px; padding: 5px; border: 1px solid var(--rule); border-radius: 14px; background: var(--bg); box-shadow: var(--lifted) } #outside .oxDock button { min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 15px } #outside .oxDock button[aria-pressed='true'] { background: light-dark(#e3e6eb, #4a4c55); font-weight: 600 }
+.oxSide { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--rule); border-radius: 22px; background: var(--bg); box-shadow: var(--lifted) }
+.oxTabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--rule) } #outside .oxTabs button { min-height: 52px; padding: 0 13px; border-radius: 0; background: none; color: var(--sub); font-size: 15px; font-weight: 600; box-shadow: none } #outside .oxTabs button[aria-selected='true'] { color: var(--text); box-shadow: inset 0 -2px var(--text) }
+.oxBody { flex: 1; overflow: auto; padding: 22px; font-size: 15px } #outside .oxBody h2 { font-size: 22px } #outside .oxBody h2 + p { margin-top: 7px; color: var(--sub) }
+.oxFoot { display: grid; gap: 9px; padding: 16px 22px; border-top: 1px solid var(--rule) }
+#outside .oxBody dl { margin-top: 18px } .oxBody dl div { display: grid; grid-template-columns: 5em 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule) } .oxBody dt { color: var(--sub) }
+.oxSay { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px } #outside .oxSay p { flex: 1; padding: 11px 15px; border-radius: 4px 14px 14px; background: var(--soft) }
+#outside .oxChecks { margin-top: 14px } .oxChecks li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rule) } .oxChecks :is(svg, img) { margin-top: 3px }
+.oxFix { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule) } .oxFix div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px } #outside .oxFix button { min-height: 40px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 10px; font-size: 14px; text-align: left } #outside .oxFix button:hover { border-color: var(--sub) } #outside .oxFix button[aria-pressed='true'] { background: var(--act); color: var(--onact); border-color: transparent }
+#outside .oxPick { width: 100%; justify-content: flex-start; gap: 14px; margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; text-align: left } #outside .oxPick:hover { border-color: var(--sub) } .oxPick > :is(img, svg) { width: 52px; height: 44px; object-fit: contain } .oxPick > .glyph { padding: 10px } .oxPick :is(b, small) { display: block }
+#outside .oxBranch { margin: 18px 0 4px } .oxBranch li { position: relative; padding: 0 0 20px 30px } #outside .oxBranch p { color: var(--sub) } .oxBranch li::before { content: ''; position: absolute; left: 4px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: #ffca3d } .oxBranch li:not(:last-child)::after { content: ''; position: absolute; left: 9px; top: 18px; bottom: -7px; width: 3px; background: #ffca3d }
+.oxTalk { padding: 13px 0; border-bottom: 1px solid var(--rule) } #outside .oxTalk button { min-height: 30px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rule) } .oxTalk ~ small { display: block; margin-top: 14px }
+
+/* The sheet of 我的项目 runs into the canvas under it, as 白板 does. */
+body[data-out='home'] header #places { --sheet: #f8f9fb } body[data-theme='dark'][data-out='home'] header #places { --sheet: #222328 }
+
+/* 工作台 of a project that has no model yet */
+.wbEmpty img { width: min(520px, 60%); max-height: 56vh; object-fit: contain; justify-self: center } .wbEmpty button { height: 42px; padding: 0 18px; border-radius: 12px; background: #191b22 !important; color: #fff !important; font-weight: 600 } body[data-theme='dark'] .wbEmpty button { background: #f4f4ef !important; color: #191b22 !important }
+.wbNav span.wbPlace { cursor: default; padding-right: 14px }
+
+@media (max-width: 980px) {
+  .oxHero .oxW, .oxHead, .oxTools .oxW, .oxWork { grid-template-columns: minmax(0, 1fr) } .oxHead { gap: 14px } .oxTools .oxW { gap: 30px }
+  .oxThree, .oxSaid { grid-template-columns: minmax(0, 1fr); gap: 24px } .oxSteps { grid-template-columns: 1fr 1fr } .oxWait { grid-template-columns: 110px 1fr; gap: 18px } .oxWait > button { grid-column: 1/-1 }
+  .oxWork { height: auto } .oxStage { min-height: 560px; padding-bottom: 72px } .oxModel { height: auto; width: min(80%, 460px) } .oxModel.one { height: 340px } .oxName { max-width: 80% }
+}
+@media (max-width: 760px) {
+  body[data-out] header #places { grid-area: 3/1/4/-1; margin-left: 8px } body[data-out] header > .right { grid-area: 2/2 }
+  .oxTop nav { display: none !important } #outside .oxTop .oxW { justify-content: flex-end } .oxLogo { margin-right: auto }
+}
+@media (max-width: 600px) {
+  #outside .oxW { width: calc(100% - 32px) } .oxMine { display: none !important } .oxLogo img { width: 118px } #outside .oxTop .oxB { padding: 0 14px } .oxHero .oxW { padding-block: 40px } .oxPic span { font-size: 13px; padding: 7px 10px }
+  .oxSec, .oxChange { padding: 54px 0 } .oxTools li { grid-template-columns: 5em 1fr } .oxTools li span:last-child { grid-column: 2 } .oxSpot:not([aria-pressed='true']) span { display: none } .oxBar small { margin-left: 0 }
+}
+@media (prefers-reduced-motion: reduce) { #outside * { transition: none !important } }
