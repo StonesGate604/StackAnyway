@@ -129,6 +129,7 @@ const rcLab = (() => {
     '</div>'
   // Each interface's description names the panels under its canvas.
   const bottoms = () => (benchScreens[screens.place()].bottom || []).map(k => ({ scope: monitor, output: consolePane, checks: faces.checks, debug: software.debug })[k]()).join('')
+  const changeBar = () => ui().power ? powerJob.dock(ui()) : ''
   const frame = (head, tree, center, footer) =>
     '<section class="elRoot ' +
     (ui().tree ? '' : 'narrow') +
@@ -138,7 +139,7 @@ const rcLab = (() => {
     tree +
     '</div></aside><div class="elMain">' +
     center + bottoms() +
-    '</div><div class="elStatus">' +
+    '</div>' + changeBar() + '<div class="elStatus">' +
     I('GitBranch', 14) +
     ' RoboCam <b>/</b> ' +
     footer +
@@ -1300,7 +1301,7 @@ const rcLab = (() => {
     screens.tint()
     const page = [null, layout, ide, cad, software.page, costPage, faces.page][eng]()
     const html = toolPanel(ui())
-    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div>${ui().power && eng !== 3 ? powerJob.dock(ui()) : ''}</div>`
+    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}${eng === 5 ? changeBar() : ''}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div></div>`
   }
   // The panels of a new interface arrive one after another, once.
   function built() {

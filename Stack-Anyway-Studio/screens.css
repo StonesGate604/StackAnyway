@@ -50,15 +50,23 @@ body[data-theme='light'] .wbScreen { background: #fff }
 .wbScreen > .wbNav { flex: none; height: 58px; padding: 0 12px; border-bottom: 1px solid var(--line); z-index: 5 }
 .wbScreen > :is(.elRoot,.wbCost) { flex: 1; min-height: 0; height: auto }
 .wbScreen > .elRoot .elStatus { white-space: nowrap; overflow: hidden }
-.wbScreen .pwDock { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; z-index: 6; white-space: nowrap;
-  --paper: #fff; --rule: #dfe3e8; --high: #1d2431; --low: #636b79; --em: #1d5fb8; --warm: #e5f0ff; background: var(--paper); border: 1px solid var(--rule); border-radius: 15px; padding: 6px; box-shadow: 0 8px 26px #1118271c; font-size: 14px }
+/* The bar that compares and applies a change is a row of its own at the foot of the canvas,
+   in every interface, so it never lies over the content. */
+.wbScreen .pwDock { flex: none; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px; white-space: nowrap; font-size: 14px;
+  --paper: #fff; --rule: #dfe3e8; --high: #1d2431; --low: #636b79; --em: #1d5fb8; --warm: #e5f0ff; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px }
+.wbScreen .pwDock .pwActs { flex: 1; min-width: 0 } .wbScreen .pwDock .pwActs i { flex: 1; width: auto; height: auto; margin: 0; background: none }
+.wbMain > .pwDock { margin-top: var(--gutter) }
+.wbMain > .elRoot:has(> .pwDock) { grid-template-rows: minmax(0, 1fr) auto 29px } .elRoot > .pwDock { grid-column: 1 / -1 }
+.wbScreen .elCad .cadOverlay > .cadBottom:is(.pwDock, .cadReview) { inset: auto 0 0; transform: none; width: auto; max-width: none; min-height: 56px; padding: 8px 10px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; flex-wrap: nowrap }
+.cadReview > strong { padding-left: 8px } .cadReview > i:last-of-type { flex: 1; height: 0 }
+.elCad:has(.pwDock, .cadReview) :is(.elViewport, .elInk, .cadMeasure) { height: calc(100% - 56px) }
+.elCad:has(.pwDock, .cadReview) .cadPanel { max-height: calc(100% - 140px) }
 body[data-theme='dark'] .wbScreen .pwDock { --paper: #26272c; --rule: #3a3b42; --high: #f3f4f9; --low: #a7a8b2; --em: #8fbfff; --warm: #2b3f58 }
 .wbScreen .pwDock button { height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--high); font: inherit; cursor: pointer }
 .wbScreen .pwDock button.chosen { background: var(--warm); color: var(--em) }
 .wbScreen .pwDock .cadPrimary { background: #24262b; color: #fff; font-weight: 600 }
 body[data-theme='dark'] .wbScreen .pwDock .cadPrimary { background: #f0f1f4; color: #17181b }
 .wbScreen .pwDock button:disabled { opacity: .4 }
-.wbScreen:has(.pwDock) :is(.elCode,.wbCost,.pwFlow) { padding-bottom: 84px }
 .pwBrief { display: grid; padding: 0 14px 0 12px; line-height: 1.35 }
 .pwBrief b { font-size: 13px; color: var(--high) } .pwBrief small { font-size: 12px; color: var(--low) }
 .pwActs i { width: 1px; height: 20px; background: var(--rule); margin: 0 6px }
@@ -97,7 +105,6 @@ body[data-phase='engine'] #assistant [fill='#18955E'] { fill: color-mix(in srgb,
 @media (prefers-reduced-motion: reduce) { .wbTab.wbNew, .wbTab.wbBusy .wbMark { animation: none } }
 
 .wbTab.wbMail .wbMark { filter: none } .wbTab.wbMail::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-left: -1px }
-.wbScreen:has(.elScopeToggle) .pwDock { bottom: 82px }
 body[data-phase='engine'] .elRoot .wbNav .wbTab.chosen { color: var(--ink); background: color-mix(in srgb, var(--tab-hue) 34%, var(--phase-surface, #fff)) }
 body[data-phase='engine'] .wbCost .pvRoot[data-mode='system'] { --axRed: color-mix(in srgb, var(--accent) 72%, var(--accent-ink)); --axInk: var(--accent-ink) }
 body[data-phase='engine'] #prompts .vxChip { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--ink); font-size: 13px; cursor: pointer }
