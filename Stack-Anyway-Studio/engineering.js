@@ -1934,6 +1934,8 @@ const rcLab = (() => {
     render: renderLab,
     index, foresee, hear,
     monitor,
+    // A change that is finished but neither applied nor discarded, for the project list.
+    pending: id => { const p = projects.get(id)?.power; return p?.f?.phase === 'done' ? { plan: p.plan, fix: !!p.fix } : null },
     forget: (key) => {
       if (ui().power) { notify('请先应用或放弃这次修改'); return false }
       screens.unmake(key)

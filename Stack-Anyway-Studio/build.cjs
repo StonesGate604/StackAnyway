@@ -47,14 +47,6 @@ fs.writeFileSync('model.js', '/*\n' + read(three) + '*/\n' + out.outputFiles[0].
 const a = fs.readdirSync('assets').filter((f) => /^[A-Z].*svg$/.test(f))
 const glyphs = Object.fromEntries(a.map((f) => [f.replace('.svg', ''), 'assets/' + f]))
 fs.writeFileSync('fig-icons.js', 'const figmaGlyphs=' + JSON.stringify(glyphs))
-// Preserve the prism colors, only change the lettering for white surfaces.
-fs.writeFileSync(
-  'assets/stack-anyway-ink.svg',
-  read('assets/stack-anyway.svg').replace(
-    'id="Stack-Anyway-Stack-Anyway" fill="#fff"',
-    'id="Stack-Anyway-Stack-Anyway" fill="#181b22"',
-  ),
-)
 fs.writeFileSync(
   preview + '/Agent-Playground.html',
   read('agent-playground.html')

@@ -59,6 +59,7 @@ const demoDeck = (() => {
       menu()
       return true
     }
+    outside.leave()
     if (key === 'resume') {
       const prev = last()
       if (prev) {
