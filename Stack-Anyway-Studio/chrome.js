@@ -118,7 +118,7 @@ function countDemoTokens(question, answer) {
               ['modelEntry', 'Box', '导入 3D 模型'],
             ]
           : []),
-        ['example', 'Layers', '载入 RoboCam 示例'],
+        ['example', 'Layers', '从零构思 RoboCam'],
       ]
     const actions = [
       ['undo', 'Undo2', '撤销', 'Ctrl Z', !hist.length],

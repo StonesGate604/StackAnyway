@@ -20,34 +20,19 @@ function reportEdit(reason) {
   })
 }
 function nextAction() {
-  const reach = unlockedStage()
-  const review = currentReview()
-  if (review && review.phase !== 'done') return ['',teamStatus(review)]
-  if (review && !review.applied) return ['taskImpact','查看影响 · '+review.tasks.length+' 项']
-  if (!hasIdea()) return stage === 'canvas' ? ['startDesign','进入设计'] : ['canvas','补充构思']
-  if (localProposal()) return ['localProposal','查看修改方案']
-  if (stage === 'ship') {
-    if (!exportReady()) return ['taskCheck','前往验证']
-    return S.files.some(Boolean) ? ['export','导出交付包','Download'] : ['','请先选择文件']
-  }
-  if (inIteration()) {
-    if (!exportReady()) return ['taskCheck',S.test === 'fail' ? '重新验证' : '前往验证']
-    return null
-  }
-  if (stage === 'canvas') return ['startDesign',reach ? '返回设计' : '进入设计']
-  if (stage === 'design' && reach < 2) return ['approve','确认并进入工程']
-  if (stage === 'design' && !S.confirmed) return ['approve','确认修改']
-  if (stage === 'design' && S.test === 'fail') return ['taskCheck','重新验证']
-  if (stage === 'engine') return ['check',S.test === 'fail' ? '重新验证' : '验证方案']
-  return null
+  if (stage === 'canvas' && isRobo()) return ['engine','打开工作台']
+  if (stage !== 'ship' || !hasIdea() || isRobo()) return null
+  if (!exportReady()) return ['check', S.test === 'fail' ? '重新验证' : '验证方案']
+  return S.files.some(Boolean) ? ['export','导出交付包','Download'] : ['','请先选择文件']
 }
 function renderNextAction() {
   const step = nextAction()
+  const needsIdea = stage === 'canvas' && !hasIdea()
   for (const b of [$('#next'),$('#quickNext')]) {
     b.hidden = !step
-    b.disabled = !step?.[0] || (stage === 'canvas' && !hasIdea())
+    b.disabled = !step?.[0] || needsIdea
     b.dataset.c = step?.[0] || ''
-    b.title = step && !hasIdea() ? '请先在画布上添加一个想法' : ''
+    b.title = needsIdea ? '请先在画布上添加一个想法' : ''
     const label = step?.[1] || ''
     if (b.dataset.label !== label) {
       b.dataset.label = label
@@ -130,7 +115,7 @@ function playApprovalCue(commit) {
     color:css.backgroundColor})
   document.body.append(layer)
   button.setAttribute('aria-busy','true')
-  const project=pid, design=S, version=S.rev
+  const project=pid, design=S, version=S.rev, fromStage=stage
   const duration=635, reach=innerWidth-rect.left-w, effects=[]
   const cue=approvalCue={button,layer,effects,arrive}
   const animate=(node,frames)=>{
@@ -173,12 +158,12 @@ function playApprovalCue(commit) {
   function arrive() {
     if (approvalCue!==cue) return
     stopApprovalCue()
-    if (pid!==project || S!==design || S.rev!==version || stage!=='design' || D.open || !hasIdea()) return
+    if (pid!==project || S!==design || S.rev!==version || stage!==fromStage || D.open || !hasIdea()) return
     commit()
-    if (reducedMotion.matches || document.hidden || stage!=='engine') return
+    if (reducedMotion.matches || document.hidden || !['engine','design'].includes(stage)) return
     const enter={duration:285,easing:'cubic-bezier(.16,1,.3,1)'}
     W.querySelector('.page')?.animate([{translate:'36px 0',opacity:.65},{translate:'0 0',opacity:1}],enter)
-    $('#phases [data-c="engine"] .phaseLabel').animate(
+    $('#phases [data-c="'+stage+'"] .phaseLabel').animate(
       [{transform:'scale(.94)'},{transform:'scale(1.055)'},{transform:'scale(1)'}],enter)
     for(const b of [$('#next'),$('#quickNext')]) if (b.getClientRects().length)
       b.animate([{translate:'12px 0',opacity:0},{translate:'0 0',opacity:1}],{...enter,delay:65,fill:'backwards'})

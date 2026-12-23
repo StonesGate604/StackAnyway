@@ -1,0 +1,76 @@
+/* Generated panels. One surface, sized by what the request needs. */
+.wbScreen { --gen: clamp(300px, 34cqw, 372px) }
+/* A function's panel slides out beside the conversation, full height. */
+.wbSide .gnPanel { width: var(--gen); height: 100%; display: flex; flex-direction: column }
+.gnHead { display: flex; align-items: center; gap: 2px; padding: 9px 9px 5px 18px }
+.gnPanel h3 { margin: 0; font-size: 16px; white-space: nowrap; font-weight: 650; color: var(--high) }
+.elCad .gnHead button { font-size: 13px; color: var(--low) }
+.elCad .gnHead .gnOwner { margin-right: auto; gap: 6px; font-size: 12px; padding: 0 8px }
+.gnOwner i { width: 9px; height: 9px; border-radius: 3px }
+.elCad .gnHead button.chosen { color: var(--em) }
+.gnBody { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 14px; overscroll-behavior: contain }
+.gnBlock { position: relative; padding: 11px 0 }
+.gnPanel h5 { margin: 0 0 7px; font-size: 13px; font-weight: 600; color: var(--high); display: flex; justify-content: space-between }
+.gnPanel small { font-size: 12px; font-weight: 400; color: var(--low) }
+.elCad .gnDrop { position: absolute; top: 2px; right: -14px; min-height: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--paper); border: 1px solid var(--rule); color: var(--low); opacity: 0; z-index: 1 }
+.gnBlock:hover > .gnDrop, .elCad .gnDrop:focus-visible { opacity: 1 }
+@media (hover: none) { .elCad .gnDrop { opacity: 1 } }
+.gnNew { animation: gnIn .42s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 170ms + 80ms) }
+@keyframes gnIn { from { opacity: 0; transform: translateY(14px) } }
+.gnSlider { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 14px; color: var(--high) }
+.gnSlider + .gnSlider { margin-top: 15px }
+.gnSlider small { margin-left: 8px }
+.gnSlider output { font-weight: 600; font-variant-numeric: tabular-nums }
+.gnSlider input { grid-column: 1/-1; width: 100%; height: 20px; margin: 0; accent-color: var(--em); cursor: pointer }
+.gnMetrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px }
+.gnMetrics div { display: flex; flex-direction: column }
+.gnMetrics strong { font-size: 27px; line-height: 1.25; font-weight: 650; color: var(--high); font-variant-numeric: tabular-nums }
+.gnMetrics em { font-size: 13px; font-style: normal; font-weight: 500; margin-left: 4px; color: var(--low) }
+.gnMetrics .bad strong { color: #d6402b }
+.gnMetrics .good strong { color: #16804a }
+body:not([data-theme='light']) .gnMetrics .bad strong { color: #ff8770 }
+body:not([data-theme='light']) .gnMetrics .good strong { color: #6fdca0 }
+.gnChips { display: flex; flex-wrap: wrap; gap: 6px }
+.elCad .gnChips button { border: 1px solid var(--rule); border-radius: 9px; padding: 5px 11px; font-size: 13px }
+.elCad .gnChips button.chosen { background: var(--warm); border-color: var(--em); color: var(--em) }
+.gnFace { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 20px 12px; border-radius: 14px; background: #101317 }
+.gnFace > span { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #3a4048; align-self: flex-start }
+.gnFace + .gnChips { margin-top: 10px }
+.gnEye { display: grid; grid-template-columns: repeat(6, 15px); gap: 3px }
+.gnEye :is(i, button) { height: 15px; border-radius: 3px; background: #23282e }
+.gnEye .on { background: color-mix(in srgb, #59ecff calc(var(--v)*100%), #23282e); box-shadow: 0 0 calc(var(--v)*9px) rgb(89 236 255 / calc(var(--v)*.65)) }
+.elCad .gnEye button { padding: 0; min-height: 0; width: 15px }
+.elCad .gnEye button:hover { outline: 1px solid #8cecff }
+.gnStack { position: relative; display: flex; height: 26px; border-radius: 7px; background: var(--soft) }
+.gnStack i { height: 100% } .gnStack i:first-child { border-radius: 7px 0 0 7px }
+.gnBars .s0 { background: #ff794d } .gnBars .s1 { background: #3f7be0 } .gnBars .s2 { background: #ffca3d }
+.gnStack b { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--high) }
+.gnBars p { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 13px 0 0; font-size: 12px; color: var(--low) }
+.gnBars p i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px }
+.gnBars .gnVerdict { margin-top: 7px; font-size: 13px; color: var(--high) }
+.gnCurve { display: block; width: 100%; height: auto }
+.gnCurve path { fill: none } .gnCurve .axis { stroke: var(--rule) } .gnCurve .line { stroke: var(--em); stroke-width: 2.4 }
+.gnCurve .mark { stroke: var(--low); stroke-dasharray: 3 3 } .gnCurve circle { fill: var(--em); stroke: var(--paper); stroke-width: 2 }
+.gnCurve text { font-size: 13px; font-weight: 600; fill: var(--high) } .gnCurve .low { font-size: 12px; font-weight: 400; fill: var(--low) }
+.gnRows > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--rule); font-size: 13px; color: var(--high) }
+.gnRows small { margin-left: 8px } .gnRows b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap } .gnRows .low { font-weight: 400; color: var(--low) }
+.gnCode + .gnCode { margin-top: 13px }
+.gnCode pre { margin: 0; padding: 7px 0; overflow-x: auto; border-radius: 9px; background: var(--soft); font: 12px/1.75 Consolas, 'SF Mono', Menlo, monospace }
+.gnCode code { display: block; font: inherit; white-space: pre; width: max-content; min-width: 100%; box-sizing: border-box; padding-right: 12px; color: var(--high) }
+.gnCode code i { display: inline-block; width: 36px; padding-right: 10px; text-align: right; font-style: normal; color: var(--low); box-sizing: border-box }
+.gnCode .add { background: #3bd27c33 } .gnCode .del { background: #f334422b }
+.elCad .gnBoard canvas { position: static; width: 100%; height: 240px; margin-bottom: 9px; cursor: default }
+.gnChecks { display: grid; gap: 8px }
+.gnChecks label { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: var(--high) }
+.gnChecks input { margin: 3px 0 0; accent-color: var(--em) }
+.gnSource { margin: 8px 0 0; font-size: 12px; color: var(--low) }
+.gnFoot { display: flex; align-items: center; gap: 5px; padding: 9px 12px 9px 18px; border-top: 1px solid var(--rule) }
+.gnFoot span { margin-right: auto; font-size: 13px; color: var(--low) }
+.gnBusy .gnBody { opacity: .5 }
+.gnBusy .gnBlock { min-height: 40px }
+.gnWaiting { padding: 16px 18px 20px; gap: 12px }
+.gnWaiting p { margin: 0; color: var(--low); font-size: 14px }
+.gnWaiting i { height: 46px; border-radius: 10px; background: var(--soft); animation: pwPulse 1.3s ease-in-out infinite }
+.gnWaiting i:nth-of-type(2) { height: 86px; animation-delay: .15s } .gnWaiting i:nth-of-type(3) { width: 64%; animation-delay: .3s }
+@media (prefers-reduced-motion: reduce) { .gnNew, .gnWaiting i { animation: none } }
+.gnMetrics > :only-child { grid-column: 1/-1 }

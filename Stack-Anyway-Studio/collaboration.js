@@ -28,7 +28,7 @@ function reviewPlan(source, message) {
     ms = sec * 1000 + ' ms'
   const timing = [
     ['design', '核对交互说明', '单击后亮起，' + span + '后熄灭'],
-    ['signal', '核对信号图', '计时器应设为 ' + ms],
+    ['hardware', '核对信号时序', '计时器应设为 ' + ms],
     ['firmware', '核对固件计时', 'DURATION_MS 应为 ' + sec * 1000],
   ]
   const pinReview = [
@@ -57,15 +57,15 @@ function reviewPlan(source, message) {
     review = timing
     summary =
       candidate !== null
-        ? '建议把交互时长调整为 ' + span + '，信号图和固件统一使用 ' + ms + '。引脚不变，方案尚未应用。'
-        : '信号图和固件应统一为 ' + ms + '。建议在样机上复测连续单击。'
+        ? '建议把交互时长调整为 ' + span + '，信号时序和固件统一使用 ' + ms + '。引脚不变，方案尚未应用。'
+        : '信号时序和固件应统一为 ' + ms + '。建议在样机上复测连续单击。'
   } else if (/长按/.test(q)) {
     review = [
       ['design', '确认长按手势', '需要明确按住多久才触发'],
       ['firmware', '核对按键逻辑', '需区分单击与长按的触发时机'],
-      ['signal', '核对信号图', '当前只有单击路径，需增加判断分支'],
+      ['hardware', '核对信号时序', '当前只有单击路径，需增加判断分支'],
     ]
-    summary = '先确定长按阈值和渐暗时长，再补充信号图与固件分支。'
+    summary = '先确定长按阈值和渐暗时长，再补充信号时序与固件分支。'
   } else if (/验收|验证|测试/.test(q)) {
     review = verify
     summary = '验收时请检查立即亮起、' + span + '后熄灭和重复单击重新计时。还需实际验证。'
@@ -107,7 +107,7 @@ function reviewPlan(source, message) {
     summary = '接口与固件应共用 GPIO ' + pin + '。装配前再核对接口位置。'
   } else {
     review = timing
-    summary = '当前反馈时长为 ' + span + '。交互预览、信号图和固件应使用同一计时值。'
+    summary = '当前反馈时长为 ' + span + '。交互预览、信号时序和固件应使用同一计时值。'
   }
   // A changed specification also goes to the release notes. A request for an
   // engineering check alone never creates a delivery task.
@@ -135,7 +135,7 @@ function reviewPlan(source, message) {
     summary=waiting?'为等待授权增加安静的眼神提示，审批仍在电脑端完成。':'核对 '+topic+' 的双眼反馈和桌面状态。'
     review=[
       ['design','核对眼神反馈',waiting?'待确认的眼神需与完成微笑区分':'微笑持续 '+span+' 后恢复待机'],
-      [agentRooms.desktop?'desktop':'signal','核对桌面事件','即时更新任务状态，保留原窗口焦点'],
+      [agentRooms.desktop?'desktop':'hardware','核对桌面事件','即时更新任务状态，保留原窗口焦点'],
       ['firmware','检查双眼点阵','检查每眼 8 × 8 到 6 × 6 的映射'],
       ['delivery','更新模拟验收项',topic+' · 无声提醒，待实物验证']
     ]
@@ -187,14 +187,14 @@ function planTurn(m, source) {
       if (old.phase === 'done' && !refs.has(old.id)) delete plans[old.id]
   }
 }
-const oldPlan = (f) => ['rev', 'sec', 'pin', 'wall'].some((k) => S[k] !== f[k])
+const oldPlan = (f) => !f.bench && ['rev', 'sec', 'pin', 'wall'].some((k) => S[k] !== f[k])
 const teamStatus = (f) =>
   ({
     reply: '正在接收反馈',
     report: '正在接收汇报',
     review: '正在判断影响范围',
     dispatch: '正在分配任务',
-    work: '复核中 · ' + f.count + '/' + f.tasks.length,
+    work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + '/' + f.tasks.length,
     collect: '正在汇总反馈',
     done: '已汇总 ' + f.count + ' 项反馈',
   })[f.phase]
@@ -209,9 +209,9 @@ function roomActivity(key) {
 function teamJobs() {
   const jobs = []
   for (const f of Object.values(plans)) {
-    if (['report', 'review', 'dispatch', 'collect'].includes(f.phase)) jobs.push({ stage: 'canvas' })
+    if (['report', 'review', 'dispatch', 'collect'].includes(f.phase)) jobs.push({ stage: f.bench ? 'engine' : 'canvas' })
     if (f.phase === 'work')
-      for (const t of f.tasks.slice(f.count)) {
+      for (const t of f.bench ? [] : f.tasks.slice(f.count)) {
         jobs.push({ stage: roleStage[roleOf(t.key)], tab: subTab[t.key] })
       }
   }
@@ -276,6 +276,7 @@ function publishPlan(project, p, f) {
   const relevant =
     live && (activeRoom === f.source || activeRoom === 'main' || f.tasks.some((t) => t.key === activeRoom))
   function emit(key, question, answer, complete) {
+    if (key === 'signal') key = 'hardware'
     const room = (p.agentRooms[key] ||= emptyRoom())
     // If the conversation was archived mid-task, finish in that same transcript.
     const target = [room, ...room.threads].find((t) => t.messages.some((m) => m.planId === f.id)) || room
@@ -285,7 +286,7 @@ function publishPlan(project, p, f) {
       item = {
         planId: f.id,
         assignment: key,
-        name: roles[roleOf(key)],
+        name: roomTitle(key),
         speaker: roleOf(key),
         at: Date.now(),
         rev: f.rev,
@@ -304,22 +305,23 @@ function publishPlan(project, p, f) {
     emit(
       'main',
       f.question,
-      roles[roleOf(f.source)] +
+      roomTitle(f.source) +
         '反馈了「' +
         f.question +
         '」。' +
         (f.phase === 'done'
-          ? f.tasks.map((t) => roles[roleOf(t.key)] + ' · ' + t.result).join('\n') + '\n' + f.summary
+          ? f.tasks.map((t) => roomTitle(t.key) + ' · ' + t.result).join('\n') + '\n' + f.summary
           : teamStatus(f)),
       f.phase === 'done',
     )
   if (['work', 'collect', 'done'].includes(f.phase)) {
     f.tasks.forEach((t, i) =>
-      emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : '正在复核', i < f.count),
+      emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : f.bench ? '正在处理' : '正在复核', i < f.count),
     )
   }
   writeLibrary()
   if (!live) return
+  if (f.bench) rcLab.onPlan(f)
   renderNextAction()
   if (advanceHandoff(f)) return
   if (relevant && messages.some((m) => m.planId === f.id)) {
@@ -350,20 +352,21 @@ function teamEntry(m, f) {
       ? '正在发送汇报…'
       : '「' + f.question + '」\n' + f.report
     : f.tasks[i].label + '\n' + '「' + f.question + '」'
+  const sheet = !main && f.tasks[i].task
   const copy = main
     ? {
         report: '正在接收' + roles[from] + '的汇报…',
-        review: '收到了。我来看看这次修改会影响哪些阶段。',
+        review: f.bench ? '收到了。我来看看还有哪些部分要跟着改。' : '收到了。我来看看这次修改会影响哪些阶段。',
         dispatch: '我正在把任务发给' + target + '。',
-        work: '已发给' + target + '，正在等他们复核。',
+        work: '已发给' + target + '，' + (f.bench ? '正在等他们改完。' : '正在等他们复核。'),
         collect: '已收到反馈，正在汇总。',
-        done: target + '已反馈。以下是复核结果。',
+        done: target + (f.bench ? '都改完了。' : '已反馈。以下是复核结果。'),
       }[f.phase]
     : busy
       ? '收到，正在' + f.tasks[i].label + '…'
       : f.tasks[i].result + '。'
   return (
-    outgoingMessage(esc(quote), from, label) +
+    outgoingMessage(sheet ? taskCard(sheet) : esc(quote), from, label) +
     `<div class="reply teamReply"><div class="speaker">${portrait(speaker, 'small', busy)}<strong>${senderName(speaker)}</strong></div><div class="response">${esc(copy)}</div>
     ${planPanel(f, main, !main)}</div>`
   )

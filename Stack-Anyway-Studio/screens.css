@@ -1,0 +1,108 @@
+/* Project tabs stay white. Colour now belongs to the specialist screens below them. */
+header nav :is([data-c='engine'],[data-c='ship']) { --tab-hue: var(--canvas-color) }
+body[data-phase='engine'] { --accent: var(--bench-hue, var(--canvas-color)) } body[data-phase='ship'] { --accent: var(--canvas-color) } body[data-theme='light'][data-phase='ship'] { --accent-ink: #30343c }
+body[data-theme='light']:is([data-phase='engine'],[data-phase='ship']) header { background: #e9ebef; box-shadow: inset 0 -2px #fff, 0 1px #292d370d }
+body[data-theme='dark']:is([data-phase='engine'],[data-phase='ship']) header { box-shadow: inset 0 -2px var(--canvas-color) }
+body[data-theme='light'][data-phase='engine'] { --accent-ink: color-mix(in srgb, var(--bench-hue, #000) 48%, #14161c); --plot-focus: var(--accent-ink) }
+body[data-theme='light'][data-phase='engine'][data-bench='home'] { --accent-ink: #30343c; --phase-tool: #f0f2f5; --fog: #20242d0c }
+body[data-theme='light'][data-phase='engine'][data-bench='home'] #assistant .assistantHead { box-shadow: inset 0 -1px var(--line) }
+body[data-theme='light'][data-phase='engine'][data-bench='home'] :is(#next,#quickNext,#modal .main):enabled { background: #21252b; color: #fff }
+body[data-phase='engine'] .elRoot:not(.cadWorkspace) { --em: var(--accent-ink); --warm: color-mix(in srgb, var(--accent) 20%, var(--paper)); --ground: var(--paper) }
+body[data-phase='engine'] .elRoot .elRun { background: var(--accent); color: #15171c }
+body[data-ink='light'][data-phase='engine'] { --on-accent: #fff; & .elRoot .elRun, & .wbNav .wbPlace { color: #fff } & .elRoot .elRun img, & .wbNav .wbPlace img { filter: brightness(0) invert(1) !important } }
+
+.wbNav { --wb-plain: #dfe2e8; position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px }
+body[data-theme='dark'] .wbNav { --wb-plain: #d4d5da }
+.wbNav button { border: 0; font: inherit; cursor: pointer; color: var(--ink) }
+.wbNav button:focus-visible { outline: 2px solid var(--em, var(--accent-ink)); outline-offset: 1px }
+.wbNav .wbMenu { display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 8px; border-radius: 10px; background: none; font-weight: 600; flex: none }
+.wbNav .wbMenu:hover { background: var(--fog) }
+.wbTabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px }
+.wbNav .wbTab { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 0 7px; border-radius: 11px; background: transparent; white-space: nowrap; flex: none; transition: background-color .18s }
+.wbNav .wbTab:hover { background: color-mix(in srgb, var(--tab-hue) 18%, transparent) }
+.wbNav .wbTab.chosen { background: color-mix(in srgb, var(--tab-hue) 34%, var(--phase-surface, #fff)); font-weight: 600 }
+.wbMark { width: 23px; height: 23px; flex: none; overflow: visible }
+.wbTab.wbNew { animation: wbIn .5s cubic-bezier(.2,.8,.25,1.15) both }
+.wbTab.wbNew:nth-child(3) { animation-delay: .1s } .wbTab.wbNew:nth-child(4) { animation-delay: .2s } .wbTab.wbNew:nth-child(5) { animation-delay: .3s }
+.wbTab.wbBusy .wbMark { animation: wbPulse 1.3s ease-in-out infinite }
+@keyframes wbIn { from { opacity: 0; transform: translateX(-14px) scale(.9) } }
+@keyframes wbPulse { 50% { opacity: .42; transform: scale(.9) } }
+.wbMark { transform-origin: center }
+.wbAdd { position: relative; flex: none }
+.wbList { position: absolute; top: 44px; left: 0; z-index: 20; display: grid; gap: 2px; width: 272px; padding: 6px; border-radius: 14px; background: var(--phase-surface, #fff); border: 1px solid var(--line); box-shadow: 0 12px 34px #11182729 }
+body[data-theme='light'] .wbList { background: #fff }
+.wbList button { display: grid; gap: 3px; height: auto; padding: 9px 12px; place-content: start; justify-items: start; line-height: 1.3; border-radius: 9px; background: none; text-align: left }
+.wbList button:hover { background: var(--fog) }
+.wbNav .wbList b { font-size: 14px; font-weight: 600 } .wbNav .wbList small { color: var(--secondary); font-size: 12px }
+.wbNav .wbList p { margin: 4px 0 0; padding: 9px 12px 7px; border-top: 1px solid var(--line); color: var(--secondary); font-size: 12px }
+.wbNav .wbShut { display: grid; place-items: center; width: 26px; height: 26px; margin: 5px 4px 0 -2px; padding: 0; border-radius: 8px; background: none; color: var(--secondary); flex: none }
+.wbNav .wbShut:hover { background: var(--fog); color: var(--ink) }
+.elCad .wbModel { top: 14px; left: 12px; max-width: calc(100% - 24px); z-index: 4 }
+.elCad .wbModel button { height: 36px; gap: 7px; font-weight: 500 }
+.elCad .wbModel .wbTab.chosen, .elCad .wbModel .wbMenu { font-weight: 600 }
+.elCad .wbModel .wbList button { height: auto; gap: 3px } .elCad .wbModel .wbShut { height: 26px }
+.elCad .wbModel span { color: inherit; opacity: 1; font-weight: inherit }
+.elCad .pwSaved { top: 62px; left: 18px }
+
+/* V1 specialist screens, below the same strip. */
+.wbScreen { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--phase-bg); container-type: inline-size }
+body[data-theme='light'] .wbScreen { background: #fff }
+.wbScreen > .wbNav { flex: none; height: 58px; padding: 0 12px; border-bottom: 1px solid var(--line); z-index: 5 }
+.wbScreen > :is(.elRoot,.wbCost) { flex: 1; min-height: 0; height: auto }
+.wbScreen > .elRoot .elStatus { white-space: nowrap; overflow: hidden }
+.wbScreen .pwDock { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; z-index: 6; white-space: nowrap;
+  --paper: #fff; --rule: #dfe3e8; --high: #1d2431; --low: #636b79; --em: #1d5fb8; --warm: #e5f0ff; background: var(--paper); border: 1px solid var(--rule); border-radius: 15px; padding: 6px; box-shadow: 0 8px 26px #1118271c; font-size: 14px }
+body[data-theme='dark'] .wbScreen .pwDock { --paper: #26272c; --rule: #3a3b42; --high: #f3f4f9; --low: #a7a8b2; --em: #8fbfff; --warm: #2b3f58 }
+.wbScreen .pwDock button { height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--high); font: inherit; cursor: pointer }
+.wbScreen .pwDock button.chosen { background: var(--warm); color: var(--em) }
+.wbScreen .pwDock .cadPrimary { background: #24262b; color: #fff; font-weight: 600 }
+body[data-theme='dark'] .wbScreen .pwDock .cadPrimary { background: #f0f1f4; color: #17181b }
+.wbScreen .pwDock button:disabled { opacity: .4 }
+.wbScreen:has(.pwDock) :is(.elCode,.wbCost,.pwFlow) { padding-bottom: 84px }
+.pwBrief { display: grid; padding: 0 14px 0 12px; line-height: 1.35 }
+.pwBrief b { font-size: 13px; color: var(--high) } .pwBrief small { font-size: 12px; color: var(--low) }
+.pwActs i { width: 1px; height: 20px; background: var(--rule); margin: 0 6px }
+.pwFlow { overflow: auto; padding: 26px 28px; background: var(--ground, var(--paper)); min-height: 0; flex: 1 }
+.pwFlow .pwCircuit { max-height: none; max-width: 1000px; margin: auto }
+.pwFlow .pwFoot { margin-inline: auto; max-width: 1000px }
+.elCode .elAdd { background: #3bd27c2e } .elCode .elCut { background: #f334422b }
+.elItem em { margin-left: auto; font: 600 11px/1 inherit; font-style: normal; color: var(--em) }
+.wbCost { overflow: auto; position: relative }
+.wbCost .pvRoot { position: static; height: auto; min-height: 100%; background: none }
+.wbCost .vxContent { position: static; overflow: visible }
+.wbCost .pwCost { max-width: none; margin: 22px 28px 0; padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 16px; --rule: var(--line); --paper: transparent; --high: var(--ink); --low: var(--secondary); --em: var(--accent-ink) }
+.wbCost .pwFoot { margin: 8px 48px 0; color: var(--secondary) }
+
+/* Orientation axes, in the archive's own coordinates. */
+.cadAxis { position: absolute; top: 66px; right: 18px; width: 92px; height: 92px; z-index: 1; overflow: visible }
+.cadAxis g { cursor: pointer } .cadAxis g:focus-visible { outline: 2px solid var(--em); border-radius: 50% }
+.cadAxis text { font-size: 11px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none }
+.elCad:has(.cadTop[hidden]) .cadAxis { top: 16px }
+.elCad:has(.gnPanel) .cadAxis { right: calc(var(--gen) + 30px) }
+.elCad:has(.cadPanel:not([hidden])) .cadAxis { right: calc(var(--panel) + 30px) }
+.elCad:has(.cadViews, .cadRange:not([hidden])) .cadAxis { top: 118px }
+@container (max-width: 1040px) { .elCad .cadTop { top: 62px } .elCad .cadAxis { top: 116px } .elCad .cadPanel { top: 112px; max-height: calc(100% - 128px) } }
+.elCad:has(.gnPanel) :is(.cadTop) { top: 62px } .elCad:has(.gnPanel) .cadAxis { top: 116px }
+.elCad:has(.gnPanel) .wbModel { max-width: calc(100% - var(--gen) - 40px) }
+
+/* Characters wear the colour of their screen; their accessories follow it. */
+#assistant [fill='#FFB49B'], #assistant [fill='#FF9975'], #assistant [fill='#FF7949'], #assistant [fill='#FF4956'], #assistant [fill='#4E9EFF'], body[data-phase='engine'] #assistant [fill='#40D586'] { fill: var(--agent-color) }
+#assistant [fill='#B94728'], #assistant [fill='#244C9E'], body[data-phase='engine'] #assistant [fill='#116C4C'] { fill: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
+body[data-phase='engine'] #assistant [fill='#18955E'] { fill: color-mix(in srgb, var(--agent-color) 66%, #20151c) }
+#assistant [fill='#244C9E'] { fill: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
+#assistant [stroke='#B94728'] { stroke: color-mix(in srgb, var(--agent-color) 48%, #20151c) }
+#assistant [fill='#FFA45A'] { fill: color-mix(in srgb, var(--agent-color) 66%, #ffe9c9) }
+#assistant [fill='#FFBF73'] { fill: color-mix(in srgb, var(--agent-color) 44%, #fff0d6) }
+#assistant [stroke='#FFBF73'] { stroke: color-mix(in srgb, var(--agent-color) 44%, #fff0d6) }
+@media (prefers-reduced-motion: reduce) { .wbTab.wbNew, .wbTab.wbBusy .wbMark { animation: none } }
+
+.wbTab.wbMail .wbMark { filter: none } .wbTab.wbMail::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-left: -1px }
+.wbScreen:has(.elScopeToggle) .pwDock { bottom: 82px }
+body[data-phase='engine'] .elRoot .wbNav .wbTab.chosen { color: var(--ink); background: color-mix(in srgb, var(--tab-hue) 34%, var(--phase-surface, #fff)) }
+body[data-phase='engine'] .wbCost .pvRoot[data-mode='system'] { --axRed: color-mix(in srgb, var(--accent) 72%, var(--accent-ink)); --axInk: var(--accent-ink) }
+body[data-phase='engine'] #prompts .vxChip { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--ink); font-size: 13px; cursor: pointer }
+body[data-phase='engine'] #prompts .vxChip:hover { background: var(--fog) }
+.wbCost .pwCost { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px } .wbCost .pwTotal { grid-column: 1 / -1 }
+@container (max-width: 720px) { .wbCost .pwCost { grid-template-columns: 1fr } }
+.wbCost .pwRow { padding: 7px 0 }
+body[data-theme='dark'][data-phase='engine'] #assistant .assistantHead:has(.headerMark[data-agent='6']) { background: color-mix(in srgb, var(--sheet-color, var(--accent)) 65%, #837f89) }

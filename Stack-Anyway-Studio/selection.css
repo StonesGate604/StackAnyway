@@ -1,0 +1,353 @@
+.spRoot {
+  padding: clamp(20px, 3cqw, 42px) 3.6cqw;
+  max-width: 1380px;
+  margin: auto;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.spHead,
+.spEnd,
+.spCrumb,
+.spNote,
+.spPart,
+.spChild,
+.spBomRow > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.spHead h1 {
+  margin: 0 auto 0 0;
+  font-size: clamp(22px, 2.45cqw, 32px);
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+.spHead h1 span {
+  font-weight: 500;
+  margin-left: 6px;
+}
+.spHead .axBorder {
+  font-size: 13px;
+}
+.spStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.13fr 1fr;
+  margin: clamp(20px, 3cqw, 36px) 0 2cqw;
+  padding-block: 6px;
+}
+.spStats > div {
+  padding: 0 2.4cqw;
+  border-left: 1px solid var(--edge);
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.spStats > div:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.spStats > div:last-child {
+  padding-right: 0;
+}
+.spStats b {
+  font: 620 clamp(22px, 2.65cqw, 36px) / 1.15 system-ui;
+  letter-spacing: -0.04em;
+}
+.spStats > div:nth-child(2) b {
+  font-size: clamp(19px, 2.3cqw, 32px);
+}
+.spStats > div:last-child b {
+  font-size: 17px;
+}
+.spStats small,
+.spStats b span,
+.spLabels,
+.spMuted,
+.spCost > span,
+.spNote,
+.spCrumb,
+.spSub {
+  font-size: 13px;
+  color: var(--axQuiet);
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.spProgress {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.spProgress i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--edge);
+}
+.spProgress .priced {
+  background: var(--axRed);
+}
+.spProgress .partial {
+  background: linear-gradient(90deg, var(--axRed) 50%, var(--edge) 50%);
+}
+.spTable {
+  border-top: 1px solid var(--edge);
+}
+.spRow,
+.spBomRow {
+  display: grid;
+  grid-template-columns: 23% 29% 14% 12% 18% 4%;
+  align-items: center;
+  line-height: 1.5;
+  padding: 0 8px;
+  min-height: 53px;
+}
+.spRoot button.spRow {
+  display: grid;
+  justify-content: normal;
+  gap: 0;
+  text-align: left;
+  font-size: clamp(13px, 1.35cqw, 16px);
+  font-weight: 450;
+  width: 100%;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge);
+  min-height: clamp(56px, 6.2cqw, 78px);
+  padding: 0 8px;
+}
+.spRoot button.spRow:hover,
+.spLine:has(summary:hover),
+.spRoot .axQuiet:hover {
+  background: var(--pale);
+}
+.spRoot button.spRow:hover .spPart {
+  color: var(--axInk);
+}
+.spRow > svg {
+  justify-self: end;
+  color: var(--axQuiet);
+}
+.spRow > :nth-child(5),
+.spBomRow > :nth-child(4) {
+  text-align: right;
+}
+.spRow > :nth-child(4) {
+  text-align: center;
+}
+.spRow small {
+  font-weight: 450;
+  color: var(--axQuiet);
+  margin-inline: 6px;
+  font-size: 11px;
+}
+.spLabels {
+  min-height: 40px;
+  border-bottom: 1px solid var(--edge);
+}
+.spPart,
+.spCost {
+  font-weight: 620;
+}
+.spArt {
+  width: clamp(42px, 5cqw, 62px);
+  display: grid;
+  place-items: center;
+}
+.spArt svg {
+  display: block;
+  width: 100%;
+  max-height: 43px;
+  margin: 0;
+}
+.spType {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.spType:before {
+  content: '';
+  height: 8px;
+  width: 8px;
+  background: #eba14b;
+  border-radius: 50%;
+}
+.spType.t1:before {
+  background: #5792ef;
+}
+.spType.t2:before {
+  background: #ac7adf;
+}
+.spEnd,
+.spNote,
+.spChild {
+  justify-content: space-between;
+  line-height: 1.8;
+}
+.spNote {
+  font-size: 12px;
+  margin-top: 15px;
+}
+.spNote .axQuiet {
+  font-size: 12px;
+}
+.spCrumb {
+  gap: 4px;
+  margin: 0 0 18px -6px;
+}
+.spCrumb .axQuiet {
+  font-size: 13px;
+}
+.spEyes > .spCrumb {
+  margin: 16px 3.7cqw 0;
+}
+.spEyes .axDecision {
+  padding-top: 16px;
+}
+.spDetail .axSheet thead button {
+  font-size: clamp(13px, 1.32cqw, 16px);
+  white-space: normal;
+  line-height: 1.45;
+  padding: 8px;
+  min-height: 55px;
+  height: auto;
+}
+.spSheet td,
+.spDetail .axSheet tbody td {
+  padding-inline: 12px;
+}
+.spDetail .axSheet .axPrice {
+  font-size: 20px;
+}
+.spSub {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.spEnd {
+  margin: 22px 0;
+}
+.spEnd p {
+  margin: 0;
+}
+.spEnd strong {
+  font-size: 22px;
+}
+.spBomRow {
+  grid-template-columns: 43% 20% 12% 15% 10%;
+}
+.spLine {
+  position: relative;
+  border-bottom: 1px solid var(--edge);
+}
+.spLine summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: clamp(52px, 5.7cqw, 72px);
+  font-size: clamp(12px, 1.32cqw, 16px);
+}
+.spLine details[open] summary svg {
+  transform: rotate(90deg);
+}
+.spRoot .spEdit {
+  position: absolute;
+  right: 6px;
+  top: clamp(26px, 2.85cqw, 36px);
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--axInk);
+  padding: 5px 9px;
+}
+.spChild {
+  font-size: 13px;
+  padding: 8px 32px 18px;
+  color: var(--axQuiet);
+}
+.spChild p {
+  margin: 5px 0 0;
+}
+.spChild a,
+.spSources a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.spForm label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.spForm label input {
+  width: 140px;
+  min-width: 80px;
+  padding: 9px;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--border);
+  font-size: 14px;
+}
+#modal:has(.spForm),
+#modal:has(.spSources) {
+  width: min(480px, 90vw);
+}
+.spForm p {
+  margin-block: 12px;
+}
+@media (max-height: 815px) {
+  .spRoot {
+    padding-block: 15px;
+  }
+  .spHead .axBorder {
+    padding: 6px 12px;
+  }
+  .spStats {
+    margin: 14px 0 13px;
+  }
+  .spStats b {
+    font-size: 21px;
+  }
+  .spStats > div {
+    gap: 5px;
+  }
+  .spRoot button.spRow {
+    min-height: 47px;
+  }
+  .spArt {
+    width: 42px;
+  }
+  .spLabels {
+    min-height: 32px;
+  }
+  .spLine summary {
+    min-height: 46px;
+  }
+  .spRoot .spEdit {
+    top: 23px;
+  }
+  .spNote,
+  .spEnd {
+    margin: 8px 0;
+  }
+  .spCrumb {
+    margin-bottom: 8px;
+  }
+  .spDetail .axSheet td {
+    padding-block: 10px;
+  }
+  .spEyes .axDecision {
+    padding-top: 8px;
+  }
+  .spEyes > .spCrumb {
+    margin-top: 6px;
+  }
+}

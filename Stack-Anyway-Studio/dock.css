@@ -1,0 +1,28 @@
+/* The conversation. It stays where it is when the page changes. */
+@media (min-width: 901px) {
+  #assistant, body[data-theme] #assistant { --inset: 0px; top: var(--bar); right: 0; bottom: 0; width: var(--chat-width); border: 0; border-radius: 0; box-shadow: none; background: var(--sheet) }
+  body { --sheet: #202126; --seam: #ffffff1f } body[data-theme='light'] { --sheet: #fff; --seam: #1b22331f }
+  #assistant #chatCard, body[data-theme] #assistant.hasStack #chatCard { margin: 0; border: 0; border-radius: 0; background: var(--sheet); box-shadow: inset 1px 0 var(--seam) }
+  body[data-theme] #assistant .assistantHead { height: 60px; border-radius: 0; background: none !important; color: inherit; box-shadow: inset 0 -1px var(--seam), inset 1px 0 var(--seam) }
+  body[data-theme='dark'] #assistant .assistantHead { & :is(h2, button, #chatStage, span) { color: #f1f1f5 } & img { filter: brightness(0) invert(1) } & .headerMark :is(.eyelids, .edgeEyes) { filter: invert(1) } & .headerMark[data-agent="2"] .roleEdge { filter: invert(1) hue-rotate(180deg) } & .headerMark[data-agent="2"] .edgeEyes { filter: none } & #shareChat { border-color: #ffffff3d } }
+  #assistant .departingSheet, #assistant .departingSheet .assistantHead { border-radius: 0; background: var(--sheet) }
+  body[data-theme] #assistant #agentBack:not([hidden]) { margin: 9px 10px -24px 14px }
+  #resizeAI { top: 0; bottom: 0; left: -5px }
+
+  /* The conversations are a stacked panel group of their own, in one place on every page, floating
+     on the frame, which runs on behind them. The colleague in front lies on the one behind; a specialist's title has its colour. */
+  body[data-phase], body[data-theme][data-phase] {
+    & #assistant { top: 107px; right: 10px; bottom: var(--gutter); width: calc(var(--chat-width) - 20px); background: none }
+    & #assistant #agentBack:not([hidden]) { --peek: 42px; margin: 0 12px -24px; border: 1px solid #1b223324; border-radius: 13px 13px 0 0; background: var(--rear-color); color: #15171c; box-shadow: 0 2px 10px #1b22331a; opacity: 1 }
+    & #assistant #agentBack:has(.headerMark[data-agent='0']) { background: #f0f2f5 }
+    & #assistant :is(#chatCard, .departingSheet), & #assistant.hasStack #chatCard { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #1b223324, 0 -3px 8px #1b223314, 0 6px 18px #1b223326 }
+    & #assistant #chatCard:has(.roleEdge) { overflow: visible; & .conversationBottom { border-radius: 0 0 14px 14px } }
+    & #assistant .assistantHead { height: 52px; border-radius: 14px 14px 0 0; box-shadow: inset 0 -1px var(--seam) }
+    & #assistant .assistantHead:not(:has(.headerMark[data-agent='0'])) { background: var(--sheet-color) !important;
+      & :is(h2, button, #chatStage, span) { color: #15171c } & img { filter: brightness(0) } & .headerMark :is(.eyelids, .edgeEyes, .roleEdge) { filter: none !important } & #shareChat { border-color: #15171c40; background: #ffffff59 } }
+    /* White text and marks on the logo blue. */
+    & #assistant[data-ink='light'] .assistantHead:not(:has(.headerMark[data-agent='0'])) {
+      & :is(h2, button, #chatStage, span) { color: #fff } & img { filter: brightness(0) invert(1) } & .headerMark :is(.eyelids, .edgeEyes) { filter: brightness(0) invert(1) !important } & .headerMark[data-agent='2'] .roleEdge { filter: brightness(0) invert(1) !important } & #shareChat { border-color: #ffffff66; background: #ffffff26 } }
+    & #assistant #agentBack[data-ink='light'] { color: #fff; & .peekText { color: #ffffffd9 } & img, & .headerMark[data-agent='2'] .roleEdge { filter: brightness(0) invert(1) } & .headerMark:not([data-agent='2']) :is(.eyelids, .edgeEyes) { filter: brightness(0) invert(1) } }
+  }
+}

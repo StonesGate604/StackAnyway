@@ -1,0 +1,60 @@
+#nodes .node[class*="flow-"].sticky {border-radius:15px;min-height:84px;display:grid;place-items:center;padding:16px 9px;color:#20222a;box-shadow:0 0 0 1.4px #9ca2ae55,0 4px 8px #22273308}
+#nodes .node[class*="flow-"] p {font-size:20px;line-height:1.4;text-align:center;margin:0;font-weight:550}
+#nodes .flow-title p {font-size:28px!important;text-align:left!important;font-weight:650!important;color:var(--ink)}
+#board #nodes .node.flow-title {background:transparent;min-height:0;height:auto;box-shadow:none;display:block;padding:0}
+#board #nodes .node.flow-title p {color:var(--ink);margin:0;line-height:1.35}
+
+#board #nodes :is(.copyBlock,.productName,.productSub,.filmFrame,.flow-title) {
+  color:var(--ink); background:transparent; padding:0; box-shadow:none;
+  min-height:0; height:auto; overflow-wrap:anywhere; font-size:20px;
+}
+#board #nodes :is(.copyBlock,.productName,.productSub,.filmFrame,.flow-title) :is(p,strong) {
+  color:inherit; margin:0; white-space:pre-wrap; text-align:left; text-shadow:none;
+}
+#board #nodes :is(.copyBlock,.filmFrame) strong {
+  font-size:25px;line-height:1.4;font-weight:660;display:block
+}
+#board #nodes :is(.copyBlock,.filmFrame) p {
+  font-weight:400;line-height:1.56;font-size:21px;opacity:.84;margin-top:7px
+}
+#board #nodes .productName p {font-size:78px;line-height:1.04;letter-spacing:-.052em;font-weight:740}
+#board #nodes .productSub p {font-size:23px;font-weight:530;opacity:.72}
+#board #nodes .productSketch, #board #nodes .sourceArt {padding:0;background:transparent;box-shadow:none;color:var(--ink)}
+#board #nodes .productSketch svg {width:100%;display:block}
+#board #nodes :is(.productSketch,.sourceArt) strong {display:block;text-align:center;font-size:17px;line-height:2;font-weight:500;opacity:.68}
+#board #nodes .sourceArt img {width:100%;max-height:none;height:auto;display:block}
+#board #nodes .taskBox .shapeContent p {color:#161a21;font-size:22px}
+#board #nodes .filmFrame p {font-size:19px}
+#board #nodes .filmFrame strong {font-size:23px}
+.frameVisual {aspect-ratio:448/242;position:relative}
+.frameVisual canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.frameVisual.running [data-frame] {visibility:hidden}
+.frameBar {display:flex;align-items:center;gap:10px;height:49px;margin:5px 0 14px;color:inherit}
+.frameBar label {display:flex;align-items:center;margin-left:auto;font-size:17px;color:inherit}
+.frameBar input {border:0;appearance:textfield;width:43px;padding:0 4px;text-align:right;font:inherit;background:none;color:inherit}
+.frameBar input::-webkit-inner-spin-button {appearance:none}
+.frameBar button {border:none;color:inherit;font-size:17px;padding:0;height:36px;background:none}
+.frameBar .framePlay {width:36px;border-radius:50%;background:var(--ink);color:var(--bg,#888)}
+.frameBar button:hover,.frameBar input:hover {opacity:.65}
+#board #nodes .filmFrame:has(.running) .framePlay {background:#ffc845;color:#18191a}
+#board #nodes .partOption strong {font-size:22px}
+#board #nodes .partOption p {font-size:18px}
+
+#world .node.simple.titledNote {display:block;min-height:167px;padding:23px 24px;border-radius:7px;box-shadow:0 5px 10px #0000000e,0 1px 1px #0001}
+#world .node.simple.titledNote strong {display:block;font-size:18px;line-height:1.4;margin-bottom:17px;opacity:.73}
+#world .node.simple.titledNote p {font-size:23px;line-height:1.45;text-align:left;font-weight:550;letter-spacing:-.4px}
+#board #objectMenu .noteTitleAction {padding:0 7px;font-size:13px}
+#board #world #nodes .node:is(.textnode,.stroke):not([style*='#f1f1ec']):not(.guidedItem):not(.notInAI) :is(strong,p) {color:var(--paint)}
+#board #world .node.stroke[style*='#649af5'],#board #world .node.stroke[style*='#f46d52'] {opacity:1;filter:none}
+#board #world .node.shape p {font-size:21px;line-height:1.43}
+#board #world .frameBar .framePlay {color:var(--ipanel)}
+#objectHits {max-height:52vh;overflow:auto}
+#findObject {margin:4px 0 12px}
+
+/* Seen from far away, the board becomes a map of its questions. */
+#boardMap {position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#boardMap button {position:absolute;left:0;top:0;height:26px;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--ink);font:650 13px/1 inherit;font-family:inherit;white-space:nowrap;pointer-events:auto;cursor:pointer}
+#boardMap b {font-weight:500;opacity:.55} #boardMap button:hover {text-decoration:underline;text-underline-offset:4px} #boardMap[hidden] {display:none}
+#board #objectMenu .bringNote {display:flex;align-items:center;gap:6px;padding:0 10px;font-weight:600}
+.fromNote {display:flex;align-items:center;gap:5px;max-width:100%;border:0;background:none;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.fromNote:hover {text-decoration:underline}

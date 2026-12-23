@@ -70,9 +70,8 @@ function updateReadout() {
     '<span>' +
     esc(local) +
     ' · ' +
-    nodes.length +
-    ' 项' +
-    (links.length ? ' · ' + links.length + ' 条关系' : '') +
+    (sel.length ? nodes.length + ' 项' : ideaGroups.count(nodes)) +
+    (sel.length && links.length ? ' · ' + links.length + ' 条关系' : '') +
     '</span><b>预览引用</b>' +
     I('ChevronRight', 13)
   el.title = '查看本次对话使用的素材、意图和关系'
@@ -186,6 +185,9 @@ function drawCaptions() {
         r = S.links[k],
         name = relationName(r),
         p = path.getPointAtLength(path.getTotalLength() / 2)
+      if (k !== selectedLink && S.boardEdition && z < .26) return ''
+      if (k !== selectedLink && by(r[0])?.sheetGroup && by(r[1])?.sheetGroup && !r[5]) return ''
+      if (k !== selectedLink && name === '关联' && !r[5] && by(r[0])?.journey && by(r[1])?.journey) return ''
       const txt = name === '关联' && !r[4] ? '关联' : name
       const title = relationText(r) + ' · ' + name + (r[5] ? ' · ' + r[5] : '')
       return `<button class="wireLabel ${k === selectedLink ? 'current' : ''}" style="left:${p.x}px;top:${p.y}px;--lc:${relationColor(k)}" title="${esc(title)}" aria-label="${esc(title)}" data-c="edge:${k}">${esc(txt)}${r[5] ? '<i></i>' : ''}</button>`
@@ -361,6 +363,8 @@ function referenceReply(nodes, scope, compact = false) {
           .join('\n'),
     )
   if (edges.length) blocks.push('素材关系\n' + edges.map((r) => '· ' + describeRelation(r)).join('\n'))
+  if (compact && !sel.length && (S.guideStep != null || nodes.some((n) => n.ideaTopic)))
+    blocks.splice(0, blocks.length, ideaGroups.overview(nodes, scope))
   const caution = []
   for (const r of edges) {
     const a = by(r[0]),
@@ -389,10 +393,12 @@ function previewRefs() {
   const nodes = activeIdeas(),
     scope = selectedArea()?.name || (sel.length ? '选区' : '画布')
   const text = referenceReply(nodes, scope)
+  const grouped = !sel.length && nodes.length
   pop(
     'AI 引用预览',
     `<p>以下是本次引用的内容。图片仅引用文字说明，3D 模型会附上尺寸和选中的零件信息。原文件保留在本机。</p>
- <pre id="referenceText">${esc(text)}</pre>
+ ${grouped ? '<pre class="topicPreview">' + esc(ideaGroups.overview(nodes, scope)) + '</pre><details class="topicLinks"><summary>查看完整引用与关系</summary>' : ''}
+ <pre id="referenceText">${esc(text)}</pre>${grouped ? '</details>' : ''}
  <div class="refActions">${btn('copyRefs', I('Copy', 15) + '复制参考内容', 'pill')}${btn('askRefs', I('Sparkles', 15) + '整理参考', 'main')}</div><small id="refResult">本地演示 · 可复制给其他 AI 使用</small>`,
     'refPanel',
   )
@@ -447,6 +453,7 @@ function referenceAction(c, id) {
     case 'copyRefs': {
       const field = $('#referenceText'),
         range = new Range()
+      if (field.closest('details')) field.closest('details').open = true
       range.selectNodeContents(field)
       window.getSelection().removeAllRanges()
       window.getSelection().addRange(range)

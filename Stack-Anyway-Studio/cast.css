@@ -1,0 +1,20 @@
+/* Preserve the chat slots. All pose changes happen inside the SVG. */
+.portraitBox {
+  position:relative; display:inline-block; flex:none; vertical-align:middle;
+  padding:0; margin:0; border:0; user-select:none; background:transparent;
+  transform-origin:50% 55%;
+}
+.portraitBox > svg {
+  display:block; width:100%; height:100%; max-width:none;
+  overflow:visible; pointer-events:none;
+}
+body[data-theme='light'] .portraitBox[data-cast='0'] svg [fill='#FFFFFF'] { fill:#e7e8eb }
+.portraitBox.hello { width:clamp(68px,min(53cqw,45cqh),183px) }
+#assistant .portraitBox.hello { aspect-ratio:1 }
+#assistant button.portraitBox, #assistant button.portraitBox:hover {
+  padding:0; background:transparent; border-radius:20%; cursor:pointer;
+  touch-action:manipulation;
+}
+.portraitBox:focus-visible { outline:2px solid #719efa; outline-offset:7px }
+.portraitBox.small { width:60px; height:60px; margin-left:-3px }
+.portraitBox.tiny { width:33px; height:33px }

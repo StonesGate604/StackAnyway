@@ -1,0 +1,650 @@
+/* Architecture only. Keep the diagram on the same neutral surface as the workspace. */
+.pvRoot[data-mode='system'] {
+  --axRed: #f04d5e;
+  --axInk: #bc2439;
+  --axQuiet: #626672;
+  --axLine: #979daa;
+  --axPaper: #fff;
+  --ink: var(--axInk);
+  --ground: #fafafc;
+  color: #1b1d25;
+}
+body[data-theme='dark'] .pvRoot[data-mode='system'] {
+  --axRed: #ff6979;
+  --axInk: #ff98a2;
+  --axQuiet: #b6b7c2;
+  --axLine: #9496a3;
+  --axPaper: #292a30;
+  --ground: #1a1b1f;
+  color: #f6f6fa;
+}
+.pvRoot[data-mode='system'] .vxBody {
+  background: var(--ground);
+}
+.pvRoot[data-mode='system'] .vxTop {
+  padding: 0 3.4cqw;
+  height: 60px;
+  gap: 24px;
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--edge);
+}
+.pvRoot[data-mode='system'] .vxTop > span {
+  flex: 1;
+  width: auto;
+}
+.pvRoot[data-mode='system'] .vxTab {
+  height: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  color: var(--axQuiet);
+}
+.pvRoot[data-mode='system'] .vxTab.picked {
+  color: inherit;
+}
+.pvRoot[data-mode='system'] .vxTab.picked:after {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--axRed);
+}
+.pvRoot[data-mode='system'] .vxTab em {
+  font: 600 11px/18px system-ui;
+  border-radius: 6px;
+  background: var(--axRed);
+  color: #15171c;
+  width: 18px;
+}
+.pvRoot[data-mode='system'] .vxDoc {
+  background: transparent;
+  border: 0;
+  color: var(--axQuiet);
+  padding: 7px;
+}
+.pvRoot[data-mode='system'] .vxContent {
+  top: 60px;
+  bottom: 0;
+  scrollbar-width: thin;
+}
+.pvRoot[data-mode='system'] .vxUndo {
+  display: none;
+}
+.pvRoot :is(.axBorder, .axMain, .axQuiet) {
+  padding: 9px 14px;
+  border-radius: 22px;
+  font-weight: 570;
+  white-space: nowrap;
+  line-height: 1.45;
+  color: inherit;
+}
+.pvRoot .axBorder {
+  border: 1px solid var(--edge);
+  background: var(--axPaper);
+}
+.pvRoot .axMain {
+  background: var(--axRed);
+  color: #17151a;
+  padding: 11px 17px;
+}
+.pvRoot .axMain:hover {
+  filter: brightness(1.08);
+}
+.pvRoot .axQuiet {
+  padding: 5px 7px;
+  color: var(--axQuiet);
+}
+.pvRoot .axBorder:hover,
+.pvRoot .axQuiet:hover {
+  background: var(--pale);
+}
+.axDialog h4 {
+  font-size: 14px;
+  margin: 16px 0 5px;
+}
+.axDialog button {
+  margin-top: 10px;
+}
+.vxArchitecture #assistant #prompts .vxChip {
+  padding: 6px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: inherit;
+}
+.vxArchitecture #assistant #prompts .vxChip:hover {
+  background: var(--fog);
+}
+.axDialog details {
+  font-size: 13px;
+  border-block: 1px solid var(--border);
+  padding: 10px 0;
+  margin: 16px 0;
+}
+.axDialog summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.axDialog summary::marker {
+  color: var(--accent);
+}
+.axMap {
+  height: 100%;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 3.5cqw 3.1cqw;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--axLine) 28%, transparent) 0.85px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+.axGraph {
+  flex: 1;
+  position: relative;
+}
+.axDiagram {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  max-width: 1260px;
+  margin: auto;
+  overflow: visible;
+}
+.axDiagram text {
+  font-family: inherit;
+  pointer-events: none;
+  user-select: none;
+  fill: currentColor;
+}
+.axWire {
+  cursor: pointer;
+  outline: none;
+  color: var(--axLine);
+}
+.axWire text {
+  fill: var(--axQuiet);
+  text-anchor: middle;
+  pointer-events: auto;
+  font-size: 15px;
+}
+.axWire.hot {
+  color: var(--axRed);
+}
+.axWire.hot .axPath {
+  stroke-width: 2.3px;
+}
+.axPulse {
+  opacity: 0;
+}
+.axBox {
+  fill: var(--axPaper);
+  stroke: var(--axLine);
+  stroke-width: 1.15px;
+}
+.axArea {
+  fill: color-mix(in srgb, var(--axPaper), var(--axLine) 9%);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+.axGroupTitle {
+  fill: transparent;
+}
+.axParent:hover .axName,
+.axParent:focus-visible .axName {
+  fill: var(--axInk);
+}
+.axWire:is(:hover, :focus-visible) {
+  color: var(--axRed);
+}
+.axWire:is(:hover, :focus-visible) text {
+  fill: var(--axInk);
+}
+.axDiagram .axNote {
+  fill: var(--axQuiet);
+  font-size: 15px;
+  text-anchor: middle;
+}
+.axGraph {
+  min-height: min(40cqw, 570px);
+}
+.axUnit,
+.axBridge {
+  cursor: pointer;
+  outline: none;
+}
+.axUnit .axName {
+  font-size: 18px;
+  font-weight: 640;
+}
+.axUnit .axPart {
+  font-size: 16px;
+  fill: var(--axQuiet);
+}
+.axUnit:is(.hot, :hover, :focus-visible) .axBox {
+  stroke: var(--axRed);
+  stroke-width: 1.8px;
+}
+.axUnit.sending .axBox,
+.axUnit:hover .axBox {
+  fill: color-mix(in srgb, var(--axPaper), var(--axRed) 9%);
+}
+.axBridge rect {
+  fill: color-mix(in srgb, var(--axPaper), var(--axRed) 8%);
+  stroke: color-mix(in srgb, var(--axRed), transparent 60%);
+}
+.axBridge text {
+  font-size: 14px;
+  font-weight: 580;
+  fill: var(--axInk);
+  text-anchor: middle;
+}
+.axBridge:is(:focus-visible, :hover) rect {
+  stroke: var(--axRed);
+}
+.axCaption,
+.axBar,
+.axHead,
+.axFoot,
+.axSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.axCaption {
+  margin: 12px auto 16px;
+  color: var(--axQuiet);
+  font-size: 13px;
+}
+.axBar {
+  padding: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin: auto;
+  background: var(--axPaper);
+  box-shadow: 0 2px 8px #12132209;
+}
+.axSwitch {
+  gap: 3px;
+}
+.axSwitch button {
+  padding: 9px 16px;
+  border-radius: 8px;
+  color: var(--axQuiet);
+  font-size: 13px;
+}
+.axSwitch .chosen,
+.axSwitch button:hover {
+  background: var(--pale);
+  color: inherit;
+}
+.axSwitch .chosen {
+  font-weight: 650;
+}
+.axBar .axQuiet {
+  border-left: 1px solid var(--edge);
+  border-radius: 0;
+  padding-inline: 12px;
+}
+.axBar .axQuiet:disabled {
+  opacity: 0.42;
+}
+.axDecision {
+  padding: clamp(20px, 3.1cqw, 46px) 3.7cqw;
+  max-width: 1450px;
+  margin: auto;
+}
+.axHead,
+.axFoot {
+  justify-content: space-between;
+}
+.axHead h1 {
+  font-size: clamp(23px, 2.55cqw, 32px);
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+  margin: 0;
+}
+.axLead,
+.axDialog p {
+  line-height: 1.7;
+  font-size: 14px;
+  color: var(--axQuiet, var(--muted));
+  margin: 8px 0 0;
+}
+.axSheet {
+  margin-top: clamp(18px, 2.7cqw, 36px);
+  overflow-x: auto;
+}
+.axSheet table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 730px;
+  table-layout: fixed;
+  line-height: 1.4;
+  font-size: clamp(13px, 1.38cqw, 16px);
+}
+.axSheet .axLabels {
+  width: 14%;
+}
+.axSheet th,
+.axSheet td {
+  padding: clamp(9px, 1.05cqw, 16px) 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--edge);
+  position: relative;
+  transition: background 0.15s;
+}
+.axSheet th:first-child {
+  color: var(--axQuiet);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  padding-left: 3px;
+}
+.axSheet td {
+  cursor: pointer;
+}
+.axSheet td:hover {
+  background: var(--pale);
+}
+.axSheet .selected {
+  background: color-mix(in srgb, var(--axRed) 5%, transparent);
+  box-shadow:
+    inset 1px 0 color-mix(in srgb, var(--axRed) 42%, transparent),
+    inset -1px 0 color-mix(in srgb, var(--axRed) 42%, transparent);
+}
+.axSheet thead th:not(:first-child) {
+  padding: 0;
+}
+.axSheet thead .selected {
+  border-radius: 12px 12px 0 0;
+  border-top: 2px solid var(--axRed);
+  background: color-mix(in srgb, var(--axRed) 10%, transparent);
+}
+.axSheet tbody tr:last-child td.selected {
+  border-bottom: 1px solid var(--axRed);
+  border-radius: 0 0 10px 10px;
+}
+.axSheet thead button {
+  height: clamp(44px, 5cqw, 64px);
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-size: clamp(14px, 1.56cqw, 18px);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.axSheet thead button:hover {
+  color: var(--axInk);
+}
+.axKey,
+.axQuestion em {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  font: 600 12px system-ui;
+  border-radius: 5px;
+  background: var(--pale, var(--fog));
+}
+.axSheet .selected .axKey {
+  background: var(--axRed);
+  color: #111;
+}
+.axSheet small {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--axInk);
+  white-space: nowrap;
+}
+.axSheet td small {
+  margin-inline-start: 8px;
+}
+.axSheet .axPrice {
+  font: 650 clamp(18px, 2cqw, 26px) / 1.2 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.axSheet b {
+  font-weight: 600;
+}
+.axSheet .axBoards td {
+  padding: 1.4cqw 1cqw;
+}
+.axBoardArt {
+  display: block;
+  width: 100%;
+  max-height: 174px;
+  margin: auto;
+  pointer-events: none;
+}
+.axScenes {
+  display: flex;
+  gap: 4px;
+  flex-direction: column;
+  align-items: start;
+}
+.axScenes button {
+  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  gap: 8px;
+}
+.axScenes button[aria-pressed='true'] {
+  color: var(--axInk);
+  background: var(--axPaper);
+  border-color: var(--edge);
+  font-weight: 640;
+}
+.axScenes button:hover {
+  background: var(--pale);
+}
+.axBasis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--axQuiet);
+  font-size: 12px;
+  padding: 10px 0;
+  gap: 12px;
+}
+.axBasis button {
+  font-size: 12px;
+}
+.axFoot {
+  padding-top: 1.25cqw;
+}
+.axFoot span {
+  flex: 1;
+}
+.axMain svg {
+  stroke: currentColor;
+}
+.axEstimate > p:has(strong) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+.axEstimate > p:has(strong) b {
+  width: 42px;
+}
+.axEstimate a {
+  color: inherit;
+  text-decoration: underline;
+}
+.axSetPrice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block: 16px;
+  flex-wrap: wrap;
+}
+.axSetPrice input {
+  width: 100px;
+  color: inherit;
+  font: inherit;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+}
+.axSetPrice button {
+  margin: 0;
+}
+.axSetPrice .main {
+  width: auto;
+  padding-inline: 16px;
+}
+.axSetPrice .wide {
+  width: auto;
+}
+.axDialog small {
+  color: var(--muted);
+}
+@media (max-height: 815px) {
+  .axDecision {
+    padding-block: 16px;
+  }
+  .axHead h1 {
+    font-size: 22px;
+  }
+  .axLead {
+    margin-top: 3px;
+    font-size: 13px;
+  }
+  .axSheet {
+    margin-top: 13px;
+  }
+  .axSheet table {
+    font-size: 13px;
+  }
+  .axSheet thead button {
+    height: 40px;
+    font-size: 14px;
+  }
+  .axSheet th,
+  .axSheet td {
+    padding-block: 6px;
+  }
+  .axSheet .axBoards td {
+    padding-block: 6px;
+  }
+  .axBoardArt {
+    max-height: 108px;
+  }
+  .axScenes button {
+    padding-block: 3px;
+  }
+  .axSheet .axPrice {
+    font-size: 18px;
+  }
+  .axBasis {
+    padding-block: 6px;
+  }
+  .axFoot {
+    padding: 0;
+  }
+}
+.axQuestion {
+  display: grid;
+  gap: 7px;
+  margin-top: 20px;
+  font-size: 13px;
+}
+.axQuestion b {
+  margin-bottom: 3px;
+}
+.axQuestion button,
+.vxArchitecture .axAgain {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  padding: 10px;
+  color: inherit;
+}
+.axQuestion button svg {
+  margin-left: auto;
+}
+.axQuestion button:hover,
+.vxArchitecture .axAgain:hover {
+  background: var(--fog);
+}
+
+.vxArchitecture .axAgain {
+  margin-top: 12px;
+}
+@media (max-height: 815px) {
+  .axQuestion {
+    margin-top: 10px;
+    gap: 4px;
+  }
+  .axQuestion button {
+    padding: 6px 9px;
+  }
+  .vxArchitecture #assistant .conversation .reply:has(.axQuestion) .speaker {
+    float: left;
+    margin: 0 10px 0 0;
+  }
+  .vxArchitecture #assistant .conversation .reply:has(.axQuestion) .response {
+    display: flow-root;
+    min-height: 52px;
+    line-height: 1.55;
+  }
+  .axQuestion b {
+    margin-bottom: 1px;
+  }
+
+  .axMap {
+    padding-bottom: 18px;
+  }
+}
+@container desk (max-width:820px) {
+  .axSwitch button {
+    padding-inline: 10px;
+  }
+}
+
+#modal:has(.axEstimate) {
+  width: min(520px, 90vw);
+}
+#modal .axEstimate strong {
+  color: var(--text, inherit);
+  font-variant-numeric: tabular-nums;
+}
+#modal .axSetPrice button {
+  width: auto;
+  margin: 0;
+  padding: 8px 14px;
+}
+#modal .axSetPrice .wide {
+  border: 0;
+  padding: 6px 0;
+  font-size: 12px;
+}
+
+.axMap .axModes {
+  align-self:center; margin:18px auto 5px; padding:4px; border-radius:12px;
+  background:var(--axPaper); border:1px solid var(--edge); box-shadow:0 2px 8px #12132209;
+}
+.axModes button, .axBar .axQuiet { display:inline-flex; align-items:center; justify-content:center; gap:7px }
+.axBar .axQuiet { min-width:101px; font-weight:600 }
+.axModes button.chosen { color:var(--axInk); background:color-mix(in srgb,var(--axRed) 13%,var(--axPaper)) }
+.axMap .axBar { margin:0 auto }
+.axRunning :is(.axUnit,.axWire,.axBridge,.axNote) { transition:opacity .2s }
+.axRunning :is(.axUnit:not(.hot,.axParent),.axWire:not(.hot),.axBridge,.axNote):not(:hover,:focus-visible) {opacity:.32}
+.axRunning .axUnit.sending .axBox { stroke-width:2.8; fill:color-mix(in srgb,var(--axPaper),var(--axRed) 17%) }
+.axRunning .axUnit.sending .axName { fill:var(--axInk) }
+.axRunning .axCaption { color:inherit; font-variant-numeric:tabular-nums }
+@media (prefers-reduced-motion:reduce) { .axRunning :is(.axUnit,.axWire,.axBridge,.axNote){transition:none} }
+
+.axTask .axUnit[data-id="4"]:not(.sending) circle { fill:var(--edge); opacity:1 }

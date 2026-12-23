@@ -1,0 +1,1742 @@
+/* Open studio */
+#phases [data-c='pd-system'] {
+  --tab-hue: #f04d5e;
+}
+@media (min-width: 1120px) {
+  header nav.vxFive {
+    width: min(696px, 56vw);
+  }
+}
+.vxArchitecture[data-phase='design'] {
+  --accent: #f04d5e;
+}
+.vxArchitecture #assistant #chatCard {
+  --sheet-color: #f04d5e;
+}
+.vxPassing #agentBack,
+.vxPassing #chatCard .assistantHead {
+  pointer-events: none;
+}
+.vxReceipt {
+  border-left: 2px solid var(--line);
+  padding: 0 0 0 12px;
+  margin: 3px 0 28px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.vxReceipt > *:first-child {
+  width: 31px;
+  flex: none;
+}
+.vxReceipt p {
+  line-height: 1.75;
+  margin: 8px 0;
+  color: var(--muted);
+}
+.vxReceipt button {
+  color: var(--accent-ink);
+  font-size: 12px;
+}
+.pvRoot {
+  --edge: color-mix(in srgb, currentColor 13%, transparent);
+  --surface: #26262a;
+  --paper-face: #222226;
+  --pale: #ffffff0b;
+  --ink: #ed9bf4;
+  --dot: #ffffff13;
+  --ground: #19191b;
+  --lit: #ffffff09;
+  --ghost: #777a85;
+  --panel-bg: #202023f0;
+  height: 100%;
+  position: relative;
+  font-size: 14px;
+  background: var(--ground);
+  line-height: 1.5;
+  isolation: isolate;
+  overflow: hidden;
+}
+body[data-theme='light'] .pvRoot {
+  --ink: #95299f;
+  --pale: #15141e0a;
+  --surface: white;
+  --paper-face: #fafafa;
+  --ground: #f7f7f9;
+  --dot: #17142718;
+  --lit: #fff;
+  --panel-bg: #fffefefd;
+  --ghost: #787680;
+}
+.pvRoot button {
+  font-size: 13px;
+  letter-spacing: 0;
+  gap: 7px;
+}
+.pvRoot button:disabled {
+  opacity: 0.33;
+}
+.pvRoot :is(.pvIcon, .vxChip, .pvFlat, .pvBtn, .pvTool, .vxDoc) {
+  border-radius: 10px;
+  padding: 8px 11px;
+  min-height: 0;
+  color: inherit;
+}
+.pvRoot .pvIcon {
+  padding: 7px;
+  width: 31px;
+  height: 31px;
+  flex: none;
+}
+.pvRoot .pvFlat {
+  font-size: 12px;
+  color: var(--ink);
+  padding: 6px 7px;
+}
+.pvRoot .pvBtn,
+.pvRoot .vxDoc,
+.pvRoot .vxChip {
+  border: 1px solid var(--edge);
+  background: var(--pale);
+}
+.pvRoot :is(.pvIcon, .vxChip, .pvFlat, .pvBtn, .vxDoc, .pvTool, .vxLine, .vxLink):hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.pvRoot .vxPrimary {
+  color: #18141a;
+  background: var(--design-color);
+  font-weight: 650;
+  padding: 13px 20px;
+  border-radius: 28px;
+  font-size: 14px;
+}
+.pvRoot .vxPrimary:hover {
+  filter: brightness(1.1);
+}
+.vxTop,
+.pvFiles,
+.vxUndo,
+.pvControls,
+.vxAdopt,
+.vxColors,
+.vxTools,
+.vxPart,
+.vxRowHead,
+.vxIsland,
+.vxRoute,
+.vxPageHead,
+.vxFigures {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vxTop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  gap: 14px;
+  padding: 19px 2.7cqw;
+}
+.vxTop > span,
+.vxRowHead > span {
+  flex: 1;
+}
+.pvRoot .vxTab {
+  font-size: 14px;
+  padding: 10px 4px;
+  position: relative;
+  color: var(--muted);
+}
+.vxTab.picked,
+.vxTab:hover {
+  color: inherit;
+  font-weight: 650;
+}
+.vxTab.picked:after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 5px;
+  right: 5px;
+  height: 2px;
+  background: var(--design-color);
+  border-radius: 3px;
+}
+.vxDoc small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.vxBody,
+.pvStage,
+.vxContent {
+  position: absolute;
+  inset: 0;
+}
+.vxBody {
+  background: radial-gradient(ellipse at 49% 45%, var(--lit), transparent 72%);
+}
+.vxContent {
+  top: 79px;
+  bottom: 52px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.vxUndo,
+.pvFiles {
+  position: absolute;
+  bottom: 19px;
+  color: var(--muted);
+  gap: 4px;
+}
+.vxUndo {
+  left: 2.5cqw;
+}
+.pvFiles {
+  right: 2.5cqw;
+}
+#pvLabel {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  max-width: 25cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pvRoot[data-mode='study'] .vxBody:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--dot) 0.85px, transparent 0.95px) 50% 50%/21px 21px;
+  mask-image: linear-gradient(transparent 2%, black 40%, black 63%, transparent);
+}
+.vxExplore,
+.vxScene,
+.vxArch,
+.vxZero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  padding: 18px 4cqw 35px;
+  margin: auto;
+  max-width: 1500px;
+}
+.vxTitle small,
+.vxPageHead small,
+.vxArchNote small {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.075em;
+}
+.vxTitle h1,
+.vxPageHead h1 {
+  font-size: clamp(30px, 4.25cqw, 60px);
+  letter-spacing: -0.048em;
+  margin: 8px 0 9px;
+  line-height: 1.2;
+  font-weight: 620;
+}
+.vxTitle p,
+.vxFigures p,
+.vxArchNote p {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.vxOptions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2cqw;
+  margin: clamp(24px, 4.2cqw, 72px) 0;
+}
+.pvRoot .vxOption {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: flex-start;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  min-width: 0;
+  color: var(--muted);
+  border-top: 1px solid var(--edge);
+  padding: 20px 0 0;
+}
+.vxStudy {
+  display: block;
+  width: 100%;
+  max-height: 37vh;
+  overflow: visible;
+}
+.vxOption .vxStudy {
+  transition:
+    color 0.3s,
+    transform 0.4s;
+}
+.vxOption:hover .vxStudy {
+  transform: translateY(-5px);
+}
+.vxOption > span {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(15px, 1.65cqw, 21px);
+  font-weight: 600;
+}
+.vxOption i,
+.vxPages h2 i {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 500;
+}
+.vxOption i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+.vxOption small,
+.vxModule span {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.vxOption.picked,
+.vxOption:hover {
+  color: inherit;
+}
+.vxOption.picked {
+  border-color: var(--design-color);
+}
+.vxOption.picked .vxStudy {
+  color: var(--ink);
+}
+.vxOption.picked i {
+  background: var(--design-color);
+  color: #1d1323;
+  border-color: transparent;
+}
+.vxAdopt {
+  justify-content: center;
+  gap: 16px;
+}
+.vxZero {
+  align-items: center;
+  text-align: center;
+  gap: 34px;
+}
+.pvStage {
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+}
+.pvStage:before {
+  position: absolute;
+  inset: 60% -55% -120%;
+  content: '';
+  background:
+    linear-gradient(90deg, var(--dot) 1px, transparent 1px) center/66px 100%,
+    linear-gradient(var(--dot) 1px, transparent 1px) center/100% 66px;
+  transform: perspective(460px) rotateX(66deg);
+  transform-origin: center 0;
+  mask-image: radial-gradient(ellipse 36% 42% at center 35%, #0008, transparent);
+}
+.pvShadow {
+  position: absolute;
+  left: 34%;
+  width: 32%;
+  height: 6%;
+  bottom: 13%;
+  border-radius: 100%;
+  background: #0a081569;
+  filter: blur(19px);
+  transform: rotate(-4deg);
+}
+#pvDevice,
+#pvSelect,
+#pvPins {
+  position: absolute;
+  inset: 7% 0 5%;
+  width: 100%;
+  height: 88%;
+  touch-action: none;
+}
+#pvDevice {
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  color: var(--muted);
+}
+#pvDevice:active {
+  cursor: grabbing;
+}
+#pvDevice canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#pvSelect,
+#pvPins {
+  pointer-events: none;
+}
+#pvSelect.drawing {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+#pvSelect path {
+  stroke: var(--design-color);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  fill: #dc64e530;
+}
+.pvWire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 .65px #171620aa);
+}
+.pvWire circle {
+  fill: #181721;
+  stroke: white;
+  stroke-width: 1.5;
+}
+.pvRoot .pvTag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: 13px;
+  padding: 6px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  pointer-events: auto;
+  border-bottom: 1px solid var(--edge);
+}
+.pvTag small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pvTag:hover,
+.pvTag.picked,
+.pvTag.picked small {
+  color: var(--ink);
+}
+.pvTag.picked {
+  border-color: var(--design-color);
+}
+.vxBrand {
+  position: absolute;
+  left: 3cqw;
+  bottom: 8%;
+  pointer-events: none;
+}
+.vxBrand h1 {
+  font-size: clamp(30px, 4.3cqw, 67px);
+  letter-spacing: -0.065em;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.16;
+  max-width: 31cqw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.vxBrand span {
+  display: block;
+  font-size: 13px;
+  margin: 5px 0 17px;
+  color: var(--muted);
+}
+.vxColors {
+  gap: 12px;
+  pointer-events: auto;
+}
+.vxColors button {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--paint);
+  outline: 1px solid var(--edge);
+  outline-offset: 1px;
+}
+.vxColors button:hover,
+.vxColors button[aria-pressed='true'] {
+  outline: 1.5px solid currentColor;
+  outline-offset: 3px;
+}
+.pvControls {
+  position: absolute;
+  bottom: 19px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  gap: 2px;
+  background: var(--panel-bg);
+  border-radius: 14px;
+  box-shadow: 0 4px 24px #0001;
+  border: 1px solid var(--edge);
+}
+.pvControls i {
+  width: 1px;
+  height: 17px;
+  margin: 0 4px;
+  background: var(--edge);
+}
+.pvTool.picked {
+  background: color-mix(in srgb, var(--design-color) 15%, transparent);
+  color: var(--ink);
+}
+#pvHelper,
+.vxPart {
+  position: absolute;
+  right: 3cqw;
+  top: 100px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.vxPart {
+  top: auto;
+  bottom: 9%;
+}
+.vxBuilding {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 230px;
+  font-size: 13px;
+}
+.vxBuilding b {
+  float: right;
+  font-weight: 400;
+}
+.vxBuilding i {
+  height: 3px;
+  display: block;
+  margin-top: 8px;
+  background: linear-gradient(to right, var(--design-color) var(--pct), var(--edge) var(--pct));
+}
+.vxMaking :is(#pvPins, .pvControls, .pvFiles, .vxColors, .vxPart) {
+  visibility: hidden;
+}
+.vxMaking,
+.vxMaking #pvDevice {
+  pointer-events: none;
+}
+.vxScene,
+.vxArch {
+  max-width: 1100px;
+  align-items: flex-start;
+}
+.vxEvent,
+.vxIsland,
+.vxRoute {
+  display: flex;
+  margin: 38px 0;
+  align-self: stretch;
+  justify-content: space-around;
+}
+.vxEvent div {
+  font-size: 13px;
+  text-align: center;
+  padding: 16px;
+  width: 29%;
+  border-radius: 22px;
+}
+.vxEvent svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 15px;
+  background: #131318;
+  color: #eee;
+  border-radius: 16px;
+}
+.vxEvent .picked svg {
+  color: var(--design-color);
+}
+.vxItems {
+  width: 100%;
+  margin-top: 20px;
+}
+.pvRoot .vxLine {
+  width: 100%;
+  padding: 17px 6px;
+  white-space: normal;
+  text-align: left;
+  gap: 20px;
+  border-top: 1px solid var(--edge);
+  line-height: 1.8;
+}
+.vxLine span {
+  flex: 1;
+  color: var(--muted);
+}
+.vxIsland {
+  border-radius: 28px;
+  background: #111;
+  color: white;
+  align-self: center;
+  padding: 7px 16px;
+  gap: 14px;
+}
+.vxLink {
+  padding: 13px;
+  border-radius: 20px;
+}
+.vxLink small {
+  color: #bdbac5;
+}
+.vxScene #vxExample {
+  align-self: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.vxArch {
+  --ink: #ec5c6c;
+}
+.vxRoute {
+  align-items: stretch;
+  gap: 1.5cqw;
+}
+.pvRoot .vxModule {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px 10px;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  border-top: 2px solid var(--edge);
+  justify-content: flex-start;
+}
+.vxModule.picked {
+  background: var(--pale);
+  border-color: var(--ink);
+}
+.vxModule b {
+  font-size: 17px;
+}
+.vxModule small {
+  color: var(--ink);
+}
+.vxArchNote {
+  border-left: 2px solid var(--ink);
+  padding: 0 18px;
+}
+.vxArchNote p {
+  margin: 10px 0 15px;
+}
+@container desk (max-width:790px) {
+  .vxTop {
+    gap: 6px;
+  }
+  .vxDoc small {
+    display: none;
+  }
+  .vxTab {
+    font-size: 13px !important;
+  }
+  .vxOptions {
+    gap: 12px;
+  }
+  .vxOption small {
+    font-size: 12px;
+  }
+  .vxRoute {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .vxBrand {
+    bottom: 14%;
+  }
+  .pvTag {
+    font-size: 11px !important;
+  }
+  .vxLeft {
+    padding-left: 6px;
+  }
+  .vxPages {
+    padding-inline: 24px;
+  }
+}
+@container desk (max-width:570px) {
+  .vxTop {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .vxTop .vxTab {
+    font-size: 12px !important;
+  }
+  .vxDoc b {
+    display: none;
+  }
+  .vxOptions {
+    grid-template-columns: 1fr;
+  }
+  .vxOption svg {
+    max-height: 21vh;
+  }
+  .vxBook {
+    display: block;
+  }
+  .vxLeft {
+    display: none;
+  }
+  .vxPages {
+    height: 100%;
+  }
+  .vxBrand {
+    bottom: 16%;
+  }
+  .vxUndo {
+    display: none;
+  }
+  .pvControls {
+    bottom: 12px;
+    left: 8px;
+    transform: none;
+  }
+  .pvRoot .pvTool {
+    font-size: 0;
+    gap: 0;
+  }
+  .vxContent {
+    top: 62px;
+  }
+  .pvRoot .pvTag small {
+    display: none;
+  }
+  .vxRoot .pvFiles {
+    right: 3px;
+  }
+  .vxEvent div {
+    padding: 3px;
+  }
+  .vxIsland {
+    padding: 3px;
+    gap: 0;
+  }
+  .vxLink {
+    padding: 8px;
+  }
+  .vxLink small {
+    display: none;
+  }
+  .vxScene .vxLine {
+    flex-wrap: wrap;
+  }
+  .vxScene .vxLine span {
+    min-width: 90%;
+  }
+}
+.pvRef {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pvRef {
+  font-size: 12px;
+  max-width: 100%;
+}
+.pvThumb {
+  width: 46px;
+  height: 29px;
+  border-radius: 4px;
+  background: #595661;
+}
+.pvReview {
+  padding: 13px;
+  background: var(--fog);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pvReview > div {
+  max-height: 125px;
+  overflow: auto;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 6px 0 10px;
+  white-space: pre-wrap;
+}
+.pvReview p {
+  color: var(--accent-ink);
+  margin: 4px 0;
+}
+.pvReview button {
+  display: inline-flex;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  margin-right: 8px;
+}
+.pvReview .main {
+  color: #151318;
+}
+.pvForm label {
+  display: grid;
+  gap: 7px;
+  margin: 13px 0;
+  font-size: 13px;
+}
+.pvForm :is(select, input, textarea) {
+  width: 100%;
+  background: var(--base);
+  border: 1px solid var(--line);
+  color: inherit;
+  padding: 11px;
+  border-radius: 10px;
+  font: inherit;
+}
+.pvSource {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.pvRoot .vxOption {
+  border-radius: 0;
+}
+.vxPageHead ~ .vxUndo,
+.pvRoot[data-mode='book'] .vxUndo {
+  display: none;
+}
+.vxRoot .pvTag small {
+  font-variant-numeric: tabular-nums;
+}
+.vxMaking .pvShadow {
+  animation: vxShadow 4s both;
+}
+@keyframes vxShadow {
+  0%,
+  32% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.pvRoot .pvTag {
+  border-radius: 0;
+}
+#pvLabel {
+  display: flex;
+  align-items: center;
+  max-width: 19cqw;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+/* Design review: a single scrolling sheet beside a fixed outline. */
+.pvRoot[data-mode='book'] .vxContent {
+  top: 64px;
+  bottom: 0;
+  overflow: hidden;
+}
+.pvRoot:not([data-mode='system']) .vxTop {
+  padding: 0 2.5cqw;
+  gap: clamp(4px, 1.2cqw, 18px);
+  height: 64px;
+  flex-wrap: nowrap;
+}
+.pvRoot .vxTab {
+  font-size: 15px;
+  min-height: 44px;
+}
+.pvRoot .vxTab.picked {
+  color: var(--ink);
+}
+.pvRoot .vxTab.picked:after {
+  bottom: -10px;
+  height: 3px;
+}
+.vxBook {
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(156px, 16.8cqw, 202px) minmax(0, 1fr);
+  border-top: 1px solid var(--edge);
+  background: var(--ground);
+}
+.vxBook.folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vxBook.folded .vxLeft {
+  display: none;
+}
+.vxLeft {
+  padding: 35px 1.05cqw 20px;
+  overflow: auto;
+  border-right: 1px solid var(--edge);
+}
+.vxLeft strong {
+  display: block;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 12px;
+  margin: 0 12px 18px;
+  letter-spacing: 0.1em;
+}
+.pvRoot .vxToc {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 0 12px;
+  gap: 13px;
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  position: relative;
+}
+.vxToc small,
+.rvSec i,
+.rvEdition span {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.vxToc small {
+  font-size: 12px;
+}
+.vxToc:hover,
+.vxToc.picked,
+.vxEvent .picked {
+  color: var(--ink);
+  background: var(--pale);
+}
+.vxToc.picked {
+  font-weight: 630;
+}
+.vxToc.picked:before {
+  content: '';
+  width: 3px;
+  position: absolute;
+  inset: 12px auto 12px 0;
+  background: var(--design-color);
+  border-radius: 3px;
+}
+.pvRoot .vxLeft .pvFlat {
+  margin: 21px 0 0 3px;
+  font-size: 13px;
+  min-height: 38px;
+}
+.vxPages {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-width: 0;
+  scrollbar-color: var(--edge) transparent;
+  container: paper / inline-size;
+}
+.rvPaper {
+  max-width: 1140px;
+  margin: auto;
+  padding: 0 5.6cqw 40vh;
+}
+.rvPaper section {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.rvPaper section:last-child {
+  border: 0;
+}
+.rvPaper section:first-child {
+  padding: 0;
+}
+.rvSec {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.rvSec h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  font-size: clamp(23px, 3.3cqw, 33px);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.rvSec i {
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: 0;
+  font-style: normal;
+}
+.rvHero {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: center;
+  padding: 20px 0 24px;
+  min-height: clamp(334px, 48cqw, 535px);
+}
+.rvLead {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  align-self: center;
+}
+.rvEdition {
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 540;
+}
+.rvEdition span {
+  font-size: 13px;
+  border-left: 1px solid var(--edge);
+  padding-left: 12px;
+  color: var(--muted);
+}
+.rvLead h1 {
+  font-size: clamp(42px, 7.9cqw, 90px);
+  letter-spacing: -0.065em;
+  line-height: 1.12;
+  margin: 16px 0 10px;
+  overflow-wrap: anywhere;
+  font-weight: 640;
+}
+.rvModel {
+  position: relative;
+  margin: 0;
+  isolation: isolate;
+  min-width: 0;
+}
+.rvTurn {
+  height: clamp(300px, 39cqw, 450px);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  color: var(--muted);
+}
+.rvTurn:active {
+  cursor: grabbing;
+}
+.rvTurn canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.rvModel:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1% -8% 0;
+  background: radial-gradient(ellipse at 50% 38%, var(--lit), transparent 68%);
+}
+.rvModel.rvReady:after {
+  content: '';
+  position: absolute;
+  bottom: 17%;
+  left: 26%;
+  width: 48%;
+  height: 4.8%;
+  background: #0d0d1a52;
+  filter: blur(12px);
+  z-index: -1;
+  border-radius: 50%;
+}
+.rvModel figcaption,
+.rvGrab {
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.rvGrab {
+  gap: 6px;
+}
+.rvModel:not(.rvReady) .rvGrab,
+.rvModel.rvMaking .rvGrab,
+.rvError .rvLoad,
+.rvModel.rvReady:not(.rvMaking) .rvLoad {
+  display: none;
+}
+.rvModel:not(.rvReady, .rvError) .rvTurn:before {
+  content: '';
+  width: 30%;
+  aspect-ratio: 1.62;
+  border: 1px solid var(--edge);
+  border-radius: 13%;
+  background:
+    radial-gradient(ellipse 3% 12% at 31% 54%, var(--ink) 93%, transparent),
+    radial-gradient(ellipse 3% 12% at 69% 54%, var(--ink) 93%, transparent);
+  opacity: 0.75;
+}
+.rvLoad {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pvRoot .rvExpand {
+  font-size: 13px;
+  min-height: 36px;
+  color: var(--ink);
+  padding: 0 8px;
+}
+.pvRoot .rvExpand:hover,
+.pvRoot .rvAngle:hover {
+  background: var(--pale);
+}
+.rvHidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: 0;
+}
+.vxRow {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 -16px;
+  outline-offset: 2px;
+}
+.vxRow:hover,
+.vxRow:focus-within {
+  background: var(--pale);
+}
+.rvPaper section:not(:first-child) .vxRow.picked {
+  border-color: color-mix(in srgb, var(--design-color) 45%, transparent);
+  background: color-mix(in srgb, var(--design-color) 5%, transparent);
+}
+.vxRow p {
+  font-size: clamp(16px, 1.95cqw, 19px);
+  line-height: 1.85;
+  cursor: text;
+  user-select: text;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin: 4px 0 8px;
+  color: color-mix(in srgb, currentColor 88%, var(--ground));
+}
+.vxRowHead b {
+  font-weight: 580;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.vxRowHead small {
+  color: var(--muted);
+}
+.vxTools {
+  margin-left: -6px;
+  gap: 14px;
+}
+.pvRoot .vxTools button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.rvLead .vxRow {
+  padding-block: 3px;
+}
+
+.rvLead .vxRowHead b,
+.rvLead .vxRowHead small {
+  display: none;
+}
+.rvLead .vxRow .vxRowHead {
+  position: static;
+  height: auto;
+  order: 2;
+}
+.rvLead .vxRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rvLead .vxRow p {
+  width: 100%;
+  font-size: clamp(17px, 2.1cqw, 22px);
+  line-height: 1.72;
+  margin-bottom: 20px;
+}
+.rvLead .vxTools {
+  margin-right: auto;
+  gap: 5px;
+}
+.vxRow:not(.picked, :hover, :focus-within) :is(.vxTools, .pvIcon) {
+  opacity: 0.68;
+}
+.pvRoot .vxRow:not(:hover, :focus-within) :is(.pvIcon, .pvFlat) {
+  color: var(--muted);
+}
+.rvOrtho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 20px;
+  background: radial-gradient(var(--dot) 0.8px, transparent 1px) center/16px 16px;
+}
+.pvRoot .rvAngle {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  justify-items: center;
+  gap: 12px;
+  padding: 6px;
+}
+.rvAngle canvas {
+  width: 100%;
+  max-width: 250px;
+}
+.rvFrames {
+  margin: 0 0 12px;
+  align-items: center;
+}
+.rvFrames div svg {
+  background: none;
+  border-radius: 0;
+  max-width: 180px;
+  margin: 0 auto 12px;
+}
+.rvFrames div {
+  border-radius: 12px;
+}
+.rvFrames + .vxChip {
+  display: flex;
+  margin: 0 auto 22px;
+}
+.rvDesktop {
+  border-radius: 18px;
+  background: var(--pale);
+  display: grid;
+  justify-items: center;
+  padding: 28px 8px 26px;
+  margin-bottom: 18px;
+}
+.rvDesktop .vxIsland {
+  margin: 0 auto 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.rvDesktop #vxExample {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rvRatios {
+  pointer-events: auto;
+  margin-top: 12px;
+}
+.pvRoot .rvRatios button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+@container paper (max-width:640px) {
+  .rvHero {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding-top: 32px;
+  }
+  .rvTurn {
+    height: 270px;
+  }
+  .rvPaper section {
+    padding-block: 24px;
+  }
+  .rvLead .vxRow p {
+    margin-bottom: 8px;
+  }
+  .rvLead h1 {
+    font-size: 46px;
+  }
+  .rvOrtho {
+    gap: 4px;
+  }
+  .rvFrames div {
+    padding: 4px;
+  }
+  .rvSec {
+    flex-wrap: wrap;
+  }
+}
+@container desk (max-width:700px) {
+  .vxBook {
+    display: block;
+    position: relative;
+  }
+  .vxPages {
+    height: 100%;
+  }
+  .vxBook .vxLeft {
+    display: none;
+  }
+  .vxBook.tocOpen .vxLeft {
+    display: block;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 4;
+    background: var(--ground);
+    width: 180px;
+  }
+  .pvRoot .vxTop .vxTab {
+    font-size: 13px !important;
+    padding: 8px 2px;
+  }
+  .pvRoot .vxTop .vxChip {
+    font-size: 11px;
+    padding: 5px;
+  }
+}
+@container desk (max-width:545px) {
+  .pvRoot:not([data-mode='system']) .vxTop {
+    height: 86px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px 8px;
+    gap: 2px 8px;
+  }
+  .pvRoot .vxTop > span {
+    width: 100%;
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .pvRoot .vxTab.picked:after {
+    bottom: 1px;
+  }
+  .pvRoot:not([data-mode='system']) .vxContent {
+    top: 88px;
+  }
+  .pvRoot .vxTop .vxTab {
+    min-height: 32px;
+  }
+  .pvRoot[data-mode='overview'] .vxBrand {
+    bottom: 11%;
+  }
+}
+
+body[data-theme='light']:has(.vxPassing) .letterRoute[data-to='design'] .letter rect {
+  stroke: #393640;
+}
+body[data-theme='light']:has(.vxPassing) .letterRoute[data-to='design'] .arrival {
+  border-color: var(--design-color);
+}
+body:has(.vxPassing) .pvRoot .rvReplay {
+  visibility: hidden;
+}
+body:has(.vxPassing) .pvRoot .vxTop .pvIcon {
+  opacity: 0.2;
+}
+.rvRatios .vxChip {
+  pointer-events: auto;
+}
+.rvModel.rvError .rvGrab {
+  display: none;
+}
+
+.pvRoot .rvReplay {
+  color: var(--muted);
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.pvRoot .rvReplay:hover {
+  background: var(--pale);
+  color: var(--ink);
+}
+@container desk (max-width:810px) {
+  .rvReplay span {
+    display: none;
+  }
+}
+.rvMoment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 43%;
+  gap: 5%;
+  align-items: center;
+}
+.rvWork {
+  margin: 0;
+  position: relative;
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+.rvWork canvas {
+  width: 53%;
+  margin: auto;
+  display: block;
+}
+.rvMonitor {
+  border-radius: 16px 16px 0 0;
+  border: 8px solid #0d0e11;
+  outline: 1px solid var(--edge);
+  height: 172px;
+  position: relative;
+  margin: -18% 1px 0;
+  overflow: hidden;
+  background: linear-gradient(129deg, #6c607e, #938691 44%, #504a61);
+  mask-image: linear-gradient(black 58%, transparent);
+}
+.rvNotice {
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  border-radius: 0 0 12px 12px;
+  font-size: 12px;
+  color: white;
+  background: #0d0e11;
+  padding: 4px 16px 9px;
+}
+.rvNotice svg {
+  color: #83e4b3;
+}
+.rvEditor {
+  background: #f6f5f2;
+  color: #262329;
+  border-radius: 8px 8px 0 0;
+  width: 80%;
+  margin: 19px auto 0;
+  padding: 12px 19px;
+  text-align: left;
+}
+.rvEditor small {
+  display: block;
+  margin-bottom: 9px;
+  color: #797781;
+  font-size: 10px;
+}
+.rvEditor b {
+  font-size: 13px;
+}
+.rvEditor i {
+  display: block;
+  margin: 8px 0;
+  height: 4px;
+  background: #74717c40;
+  border-radius: 4px;
+}
+.rvEditor i:last-child {
+  width: 70%;
+}
+@container paper (max-width:625px) {
+  .rvMoment {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rvWork {
+    width: min(320px, 100%);
+    margin: 0 auto;
+  }
+}
+.rvLead .vxRow {
+  gap: 2px;
+}
+.vxRow:not(.picked, :hover, :focus-within) :is(.vxTools, .pvIcon) {
+  opacity: 0.84;
+}
+body[data-theme='light'] .vxRow:not(.picked, :hover, :focus-within) :is(.vxTools, .pvIcon) {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .vxRow:not(.picked, :hover, :focus-within) .pvIcon {
+    opacity: 0 !important;
+  }
+}
+
+/* Industrial design: component selection and in-place review. */
+.pvStage.areaMode :is(.vxBrand, .vxPart) {
+  visibility: hidden;
+}
+.pvStage.areaMode #pvPins {
+  display: none;
+}
+
+.pvStage #pvSelect:not(.marked, .drawing) path {
+  display: none;
+}
+.pvStage #pvSelect path {
+  vector-effect: non-scaling-stroke;
+  fill: color-mix(in srgb, var(--design-color) 16%, transparent);
+  stroke: #e494f1;
+  stroke-width: 2.25px;
+  filter: drop-shadow(0 1px 2px #32123863);
+}
+body[data-theme='light'] .pvStage #pvSelect path {
+  stroke: #b239c6;
+}
+.pvStage #pvHelper:not(:empty) {
+  top: 76px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px 4px 13px;
+  border-radius: 15px;
+  min-height: 38px;
+  border: 1px solid var(--edge);
+  background: var(--panel-bg);
+  color: inherit;
+  box-shadow: 0 5px 18px #0002;
+  white-space: nowrap;
+}
+.pvStage #pvHelper.areaTag:not(:empty) {
+  padding: 4px 6px;
+  gap: 1px;
+  border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.pvStage #pvHelper .areaName {
+  gap: 6px;
+  padding: 6px 8px;
+  color: var(--ink);
+  border-radius: 10px;
+}
+.pvStage #pvHelper .pvIcon {
+  width: 28px;
+  height: 28px;
+}
+.pvStage #pvHelper .pvExit {
+  padding: 5px 8px;
+  color: var(--ink);
+}
+.pvStage #pvHelper > span {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.pvStage #pvHelper .pvToggle {
+  border-radius: 10px;
+  padding: 7px 11px;
+  color: var(--muted);
+}
+.pvStage #pvHelper .pvToggle[aria-pressed='true'],
+.pvStage .pvControls [data-c='pd-circle'].picked {
+  background: var(--design-color);
+  color: #211126;
+  font-weight: 600;
+}
+.pvStage .pvControls [data-c='pd-circle']:not(:disabled, :hover, .picked) {
+  color: var(--ink);
+}
+.pvStage .pvControls {
+  white-space: nowrap;
+}
+#assistant .localReview {
+  padding: 12px 13px;
+}
+#assistant .localReview b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+#assistant .localReview p {
+  max-height: 64px;
+  overflow: auto;
+  margin: 6px 0 11px;
+  line-height: 1.5;
+}
+#assistant .localReview button {
+  min-height: 32px;
+  padding: 7px 14px;
+}
+#assistant .localReview .pvBtn {
+  color: inherit;
+  border: 1px solid var(--line);
+}
+#assistant #prompts:has(.localReview) {
+  display: flex;
+}
+body:has(.pvStage.areaMode) #assistant #bar .refs button.pvRef {
+  padding: 4px 8px 4px 4px;
+  gap: 7px;
+  border-radius: 9px;
+}
+body:has(.pvStage.areaMode) #bar .pvThumb {
+  height: 34px;
+  width: 51px;
+  border-radius: 6px;
+}
+@container desk (max-width:545px) {
+  .pvStage #pvHelper:not(:empty) {
+    top: 94px;
+  }
+  .pvStage .pvControls {
+    gap: 0;
+  }
+  .pvRoot .pvControls .pvTool {
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pvStage #pvHelper:not(:empty),
+  #assistant .localReview {
+    animation: pvAppear 0.18s ease-out;
+  }
+  @keyframes pvAppear {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+}
+#assistant #prompts:has(.localReview) + #bar,
+#assistant .conversationBottom:has(.localReview) #bar {
+  display: none;
+}
+.pvStage #pvHelper.areaTag:not(:has(button)) {
+  padding: 7px 12px;
+  gap: 6px;
+}
+.pvStage #pvHelper.areaTag .areaName:hover {
+  background: var(--pale);
+}
+@container desk (max-width:400px) {
+  .pvRoot[data-mode='overview'] .pvControls {
+    padding: 3px;
+    left: 4px;
+  }
+  .pvRoot[data-mode='overview'] .pvControls .pvIcon {
+    width: 27px;
+  }
+  .pvRoot[data-mode='overview'] .pvFiles {
+    gap: 1px;
+    right: 4px;
+    bottom: 12px;
+  }
+}
+
+/* Transparent artwork on the workspace surface. */
+.pvRoot:is([data-mode="overview"], [data-mode="interaction"]) .vxBody {
+  background: none;
+}
+.pvRoot.rvInk {
+  --plate-ink: white;
+}
+body[data-theme='light'] .pvRoot.rvInk {
+  --plate-ink: #191821;
+}
+.rvInk .pvStage :is(#pvDevice, #pvSelect, #pvPins) {
+  inset: 78px 2.6cqw;
+  width: calc(100% - 5.2cqw);
+  height: calc(100% - 156px);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rvInk .pvStage::before,
+.rvInk .rvModel::before,
+.rvInk .pvShadow,
+.rvInk .rvModel.rvReady::after {
+  display: none;
+}
+.rvInk .vxBrand {
+  left: 5.5cqw;
+  bottom: clamp(96px, 11vh, 115px);
+}
+.rvInk .vxPart {
+  right: 5.5cqw;
+  bottom: clamp(96px, 11vh, 115px);
+}
+.rvInk .vxBrand,
+.rvInk .vxBrand span,
+.rvInk .vxPart,
+.rvInk #pvPins {
+  color: var(--plate-ink);
+}
+.rvInk .pvTag {
+  font-size: 14px;
+  font-weight: 550;
+  border-bottom: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  padding: 5px 4px;
+}
+.rvInk .pvTag small {
+  color: inherit;
+  opacity: .8;
+  font-variant-numeric: tabular-nums;
+}
+.rvInk .pvTag:is(.picked,:hover) {
+  background: var(--plate-ink);
+  color: var(--ground);
+}
+
+.rvInk .rvOrtho {
+  background: none;
+}
+.rvInk .rvWork {
+  border-radius: 8px;
+  padding: 10px 6% 0;
+}
+.rvInk .rvMonitor {
+  background: #dfdfe8;
+  border-color: #181721;
+  mask-image: none;
+  border-bottom: none;
+}
+.rvInk .rvEditor {
+  background: #fff;
+  border: 1px solid #181721;
+}
+.rvInk .rvNotice {
+  background: #5140e9;
+}
+.rvInk .rvNotice svg {
+  color: white;
+}
+.rvInk .rvFrames svg rect {
+  fill: #191822;
+  stroke: #94919f;
+}
+.rvInk .rvFrames svg circle:first-of-type {
+  stroke: #e8e7fa;
+}
+.rvInk .rvFrames .picked svg rect {
+  fill: #5140e9;
+}
+body[data-theme='light'] .rvInk .pvWire {
+  filter: drop-shadow(0 0 1px #fff);
+}
+@media (max-height:800px) {
+  .rvInk .vxBrand span {margin: 4px 0 10px}
+  .rvInk .vxBrand h1 {font-size: 30px}
+}
+
+.rvInk .pvStage #pvHelper:not(:empty):not(.areaTag) {
+  top: 90px;
+}
+.rvInk .vxBuilding {
+  color: var(--plate-ink);
+  bottom: 104px;
+}
+
+/* Lift the dark edges of the faceplate and figure off the dark workspace. */
+body[data-theme='dark'] :is(.rvInk #pvDevice, .rvInk .rvModel, .rvInk .rvAngle, .rvInk .rvWork, .sbStage, .sbStrip) canvas {
+  filter: drop-shadow(0 0 0.8px #ddddeb);
+}

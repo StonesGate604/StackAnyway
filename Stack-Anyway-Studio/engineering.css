@@ -1,0 +1,1114 @@
+/* Desktop engineering workbench */
+.elRoot {
+  --paper: #202126;
+  --rail: #1b1c20;
+  --rule: #393a41;
+  --low: #a7a8b2;
+  --high: #f3f4f9;
+  --em: #ff9061;
+  --dot: #3a3b42;
+  --warm: color-mix(in srgb, var(--em) 13%, var(--paper));
+  --soft: color-mix(in srgb, var(--low) 12%, transparent);
+  color: var(--high);
+  display: grid;
+  grid-template-columns: clamp(162px, 14vw, 224px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 29px;
+  font-size: 13px;
+  height: 100%;
+  min-height: 480px;
+  background: var(--paper);
+  line-height: 1.5;
+}
+body[data-theme='light'] .elRoot {
+  --paper: white;
+  --rail: #f7f8fa;
+  --rule: #dfe3e8;
+  --low: #636b79;
+  --high: #1d2431;
+  --em: #b64114;
+  --dot: #dbe0e8;
+  --warm: #ffede3;
+}
+.elRoot.narrow {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+.elRoot.narrow aside {
+  visibility: hidden;
+}
+.elRoot :is(button, select, input) {
+  font: inherit;
+}
+.elRoot button {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 9px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 6px;
+  white-space: nowrap;
+  background: transparent;
+  box-shadow: none;
+  transition: background 0.14s;
+}
+.elRoot button:hover {
+  background: var(--soft);
+}
+.elRoot button.chosen {
+  color: var(--em);
+  background: var(--warm);
+}
+.elRoot button svg,
+.elRoot button img {
+  flex-shrink: 0;
+}
+.elRoot :is(button, input, select):focus-visible {
+  outline: 2px solid #4287f5;
+  outline-offset: -2px;
+}
+.elRoot aside {
+  background: var(--rail);
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.elHeading,
+.elTools {
+  border-bottom: 1px solid var(--rule);
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.elTools {
+  gap: 8px;
+  padding: 0 14px 0 9px;
+  font-weight: 400;
+  font-size: 13px;
+}
+.elTools > i {
+  width: 1px;
+  height: 16px;
+  background: var(--rule);
+  margin-right: 7px;
+}
+.elTools select {
+  color: var(--high);
+  background: var(--rail);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 4px 8px;
+  width: 116px;
+}
+.elTools button {
+  padding: 6px 8px;
+}
+.elTools .elRun {
+  background: #ff8553;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f1916;
+  padding: 6px 13px;
+}
+.elTools .elRun:hover {
+  background: #ff986c;
+}
+.elGrow,
+.elStatus span {
+  flex: 1;
+}
+.elList {
+  overflow: auto;
+  flex: 1;
+  padding: 0 9px;
+}
+.elRoot .elGroup {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.elGroup:last-child {
+  border: 0;
+}
+.elGroup h5 {
+  margin: 0 8px 8px;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--low);
+  letter-spacing: 0.03em;
+}
+.elRoot .elItem {
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  gap: 10px;
+  height: 34px;
+  text-align: left;
+}
+.elItem span {
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.elItem :is(img, svg) {
+  opacity: 0.78;
+}
+.elItem.chosen {
+  font-weight: 600;
+}
+.elGroup label {
+  display: flex;
+  align-items: center;
+  background: var(--paper);
+  padding: 5px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--low);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.elGroup input {
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  color: var(--high);
+}
+.elMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.elStatus {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px;
+  color: var(--low);
+  font-size: 11.5px;
+  background: var(--rail);
+  border-top: 1px solid var(--rule);
+}
+.elStatus b {
+  opacity: 0.5;
+}
+.elInfo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--rule);
+  min-height: 70px;
+}
+.elInfo > div {
+  flex: 1;
+  min-width: 0;
+}
+.elInfo strong {
+  font-size: 14px;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.elInfo p {
+  font-size: 12.5px;
+  color: var(--low);
+  margin: 4px 0 0;
+  line-height: 1.5;
+  max-height: 3em;
+  overflow: auto;
+}
+.elInfo button {
+  border: 1px solid var(--rule);
+  padding: 6px 11px;
+  font-size: 12px;
+}
+.elInfo .elAsk {
+  background: var(--warm);
+  border-color: transparent;
+  color: var(--em);
+}
+.elDots,
+.elBoard {
+  background:
+    radial-gradient(circle, var(--dot) 0.85px, transparent 1px) center/19px 19px,
+    var(--rail);
+}
+.elFlow,
+.elCad,
+.elBoard,
+.elCode {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.elFlow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4%;
+}
+.elFlow button.elNode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  box-shadow: 0 3px 7px #10163209;
+  padding: 12px 5px 15px;
+  gap: 3px;
+  width: 24%;
+  max-width: 212px;
+  border-radius: 14px;
+  border: 1px solid var(--rule);
+  color: var(--high);
+}
+.elNode small {
+  color: var(--low);
+  font-size: 11px;
+  align-self: flex-start;
+  margin-left: 10px;
+}
+.elNode strong {
+  font-size: clamp(13px, 1.8cqw, 17px);
+}
+.elNode span {
+  font-size: clamp(10px, 1.45cqw, 12px);
+  color: var(--low);
+}
+.elFlow .elNode:hover {
+  border-color: var(--low);
+}
+.elFlow button.elNode.chosen {
+  border-color: #f77a42;
+  box-shadow:
+    0 0 0 3px #ff783225,
+    0 4px 10px #72401d0a;
+}
+.elFlow .chosen small {
+  color: var(--em);
+}
+.elWire {
+  position: relative;
+  width: 14%;
+  height: 1.5px;
+  background: var(--low);
+}
+.elWire small {
+  position: absolute;
+  top: -23px;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    11px Consolas,
+    monospace;
+  white-space: nowrap;
+  color: var(--low);
+}
+.elWire:after,
+.elWire:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  border: 1.5px solid var(--low);
+  background: var(--paper);
+  z-index: 1;
+}
+.elWire:after {
+  left: 100%;
+  background: var(--low);
+}
+.elWire i {
+  display: none;
+}
+.energized .elWire i {
+  display: block;
+  position: absolute;
+  background: #ff7d3c;
+  top: -3px;
+  border-radius: 9px;
+  width: 8px;
+  height: 8px;
+  animation: elMove 0.7s linear infinite;
+  box-shadow: 0 0 0 4px #ff803a29;
+  z-index: 2;
+}
+.energized .elWire:nth-child(4) i {
+  animation-delay: 0.33s;
+}
+@keyframes elMove {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+.elDrawing {
+  font-size: clamp(8px, 1.42cqw, 14px);
+  height: 7.3em;
+  display: grid;
+  place-items: center;
+}
+.elPC {
+  width: 7.3em;
+  height: 4.7em;
+  background: #222c3d;
+  border-radius: 0.48em;
+  position: relative;
+  border: 0.29em solid #404d63;
+  margin-top: -0.85em;
+}
+.elPC:before,
+.elPC:after {
+  position: absolute;
+  content: '';
+  top: 100%;
+  left: 40%;
+  width: 20%;
+  height: 1em;
+  background: #9aa6b8;
+}
+.elPC:after {
+  top: calc(100% + 0.88em);
+  width: 54%;
+  left: 23%;
+  height: 0.28em;
+  border-radius: 2em;
+}
+.elPC > div {
+  display: flex;
+  background: white;
+  align-items: center;
+  margin: 1em 0.6em;
+  padding: 0.4em;
+  border-radius: 0.35em;
+  gap: 0.4em;
+}
+.elPC b {
+  color: #19564c;
+  background: #78e3b3;
+  border-radius: 50%;
+  width: 1.35em;
+  line-height: 1.35em;
+}
+.elPC span {
+  width: 2.6em;
+  height: 0.27em;
+  background: #48566c;
+  box-shadow: 0 0.47em #d5dce6;
+  margin-top: -0.44em;
+}
+.elSoc {
+  width: 4.9em;
+  height: 5.5em;
+  border-radius: 0.32em;
+  background: linear-gradient(#202634 30%, #0e5961 30%);
+  position: relative;
+  display: grid;
+  place-content: center;
+  box-shadow: 0 0.23em #293542;
+}
+.elSoc:before,
+.elSoc:after {
+  content: '';
+  position: absolute;
+  inset: 0.23em auto 0.15em 0;
+  width: 0.48em;
+  background: repeating-linear-gradient(#ffce82 0 0.45em, transparent 0.45em 0.74em);
+}
+.elSoc:after {
+  left: auto;
+  right: 0;
+}
+.elSoc b {
+  background: linear-gradient(120deg, #b5c1c9, #eef2fa);
+  color: #374252;
+  line-height: 2.7em;
+  width: 3.1em;
+  border-radius: 0.22em;
+  margin-top: 1.45em;
+}
+.elSoc em {
+  position: absolute;
+  top: 0.4em;
+  left: calc(50% - 0.8em);
+  color: #fea157;
+  font: bold 1em Consolas;
+}
+.elScope {
+  border-top: 1px solid var(--rule);
+  padding: 10px 20px 13px;
+}
+.elScope > div:first-child,
+.elScope strong,
+.elConsoleBar,
+.elConsole strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.elScope output {
+  font: 13px Consolas;
+  color: var(--em);
+}
+.elScope button {
+  font-size: 12px;
+}
+.elChart {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+}
+.elChart > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.elChart button {
+  height: 32px;
+  text-align: left;
+  color: var(--low);
+  padding-left: 0;
+}
+.elChart button.marked {
+  color: var(--em);
+  font-weight: 600;
+}
+.elLanes {
+  position: relative;
+  flex: 1;
+}
+.elLanes svg {
+  height: 32px;
+  display: block;
+  width: 100%;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 22.75%) 4.95% 0 /100% 100%;
+  border-bottom: 1px solid var(--soft);
+}
+.elLanes path {
+  stroke: #4282f1;
+  fill: #4282f116;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.6;
+}
+.elLanes svg:nth-child(2) path {
+  stroke: #ee7738;
+  fill: #ef763118;
+}
+.elLanes svg:nth-child(3) path {
+  stroke: #12ab91;
+  fill: #10c79b15;
+}
+.elLanes em {
+  position: absolute;
+  width: 1.5px;
+  top: 0;
+  bottom: 22px;
+  background: var(--high);
+}
+.elLanes em:before {
+  content: '';
+  position: absolute;
+  border: 4px solid transparent;
+  border-top-color: var(--high);
+  left: -3.25px;
+}
+.elLanes footer {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 4.5% 0;
+  color: var(--low);
+  font:
+    11px Consolas,
+    monospace;
+}
+.elLanes footer span {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.elBoard {
+  --rail: #101926;
+  --dot: #2a384b;
+}
+.elBoard canvas,
+.elViewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.elBoard canvas:active,
+.elViewport:active {
+  cursor: grabbing;
+}
+.elViewport {
+  bottom: 35px;
+  height: auto;
+  display: grid;
+  place-items: center;
+}
+.elCad > small,
+.elBoard small {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  color: #a7bdd3;
+  pointer-events: none;
+  font:
+    12px Consolas,
+    monospace;
+}
+.elCad > small {
+  top: 14px;
+  bottom: auto;
+  color: var(--low);
+}
+.elSlider {
+  position: absolute;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  font-size: 12px;
+  background: var(--paper);
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  box-shadow: 0 3px 10px #1418210b;
+  white-space: nowrap;
+}
+.elSlider input {
+  width: clamp(140px, 24cqw, 260px);
+  cursor: pointer;
+  accent-color: #f47d43;
+}
+.elSlider output {
+  font: 12px Consolas;
+  min-width: 3em;
+  text-align: right;
+}
+.elRoot button.elZoom {
+  font: 12px Consolas;
+  width: 44px;
+}
+.elSw {
+  height: 10px;
+  width: 10px;
+  border-radius: 3px;
+  background: #fc6966;
+}
+.sw1 {
+  background: #418cff;
+}
+.sw2 {
+  background: #edbd74;
+}
+.sw3 {
+  background: #a6b6cb;
+}
+.elItem.muted {
+  opacity: 0.6;
+}
+.elCode {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 0;
+  --key: #c090fa;
+  --lit: #e7b47b;
+  --com: #70b798;
+  --num: #76cfff;
+  user-select: text;
+}
+[data-theme='light'] .elCode {
+  --key: #833fb2;
+  --lit: #a73e1f;
+  --com: #43806e;
+  --num: #125cc0;
+}
+.elCode button {
+  height: 23px;
+  min-height: 23px;
+  min-width: 100%;
+  justify-content: flex-start;
+  gap: 0;
+  line-height: 23px;
+  white-space: pre;
+  text-align: left;
+  border-radius: 0;
+  padding: 0;
+  user-select: text;
+}
+.elCode button.chosen {
+  border-left: 3px solid #f38449;
+  color: var(--high);
+}
+.elCode button > span {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  color: var(--low);
+  padding-right: 14px;
+  text-align: right;
+  width: 58px;
+  margin-right: 18px;
+  font:
+    12px Consolas,
+    monospace;
+  line-height: 23px;
+  border-right: 1px solid var(--rule);
+}
+.elCode button.chosen > span {
+  width: 55px;
+  background: var(--warm);
+  color: var(--em);
+}
+.elCode code {
+  font:
+    13px/23px Consolas,
+    monospace;
+  padding-right: 28px;
+}
+.elCode .keyword {
+  color: var(--key);
+}
+.elCode .string {
+  color: var(--lit);
+}
+.elCode .num {
+  color: var(--num);
+}
+.elCode .comment {
+  color: var(--com);
+}
+.elConsole {
+  height: clamp(115px, 17vh, 210px);
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+}
+.elConsoleBar {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.elConsole small {
+  color: var(--low);
+}
+.elLines {
+  flex: 1;
+  overflow: auto;
+  color: var(--low);
+  font:
+    12px/1.8 Consolas,
+    monospace;
+  padding: 7px 19px;
+  white-space: pre;
+}
+@media (max-height: 790px) {
+  .elRoot .elGroup {
+    padding: 9px 0;
+  }
+  .elHeading,
+  .elTools {
+    min-height: 42px;
+  }
+  .elInfo {
+    padding: 8px 14px;
+    min-height: 61px;
+  }
+  .elScope {
+    padding: 4px 18px 9px;
+  }
+  .elScope .elChart {
+    margin-top: 0;
+  }
+  .elNode .elDrawing {
+    height: 6em;
+  }
+  .elRoot .elItem {
+    height: 31px;
+  }
+  .elScope button,
+  .elLanes svg {
+    height: 27px;
+    min-height: 26px;
+  }
+  .elMain .elConsole {
+    height: 107px;
+  }
+  .elConsoleBar {
+    padding: 2px 16px;
+  }
+}
+@container (max-width:640px) {
+  .elTools {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .elTools > i {
+    margin: 0;
+  }
+  .elTools select {
+    width: 86px;
+  }
+  .elInfo {
+    padding: 8px;
+  }
+  .elInfo button {
+    padding: 4px;
+  }
+  .elWire small {
+    font-size: 10px;
+  }
+  .elFlow {
+    padding: 0 2%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .energized .elWire i {
+    animation: none;
+  }
+}
+
+.elRoot button[hidden] {
+  display: none;
+}
+
+/* Fusion assembly browser, scoped to the structure workspace. */
+.elAssembly {
+  padding: 9px 0 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12.5px;
+}
+.elAssembly .elBranch {
+  position: relative;
+}
+.elBranch > [role='group']:before {
+  position: absolute;
+  content: '';
+  top: 31px;
+  bottom: 15px;
+  left: calc(10px + var(--level) * 14px);
+  width: 1px;
+  background: var(--rule);
+  pointer-events: none;
+}
+.elAssembly .elRow {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-left: calc(var(--level) * 14px);
+  padding-right: 2px;
+  border-radius: 7px;
+  position: relative;
+}
+.elAssembly .elRow:hover {
+  background: var(--soft);
+}
+.elAssembly .elRow.chosen {
+  color: var(--em);
+  background: var(--warm);
+  font-weight: 600;
+}
+.elAssembly > .elBranch > .elRow {
+  font-weight: 650;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.elAssembly .elRow.off:not(.chosen) {
+  color: var(--low);
+}
+.elAssembly .elRow button {
+  border-radius: 5px;
+  min-height: 24px;
+  padding: 0;
+  gap: 6px;
+  height: 26px;
+}
+.elAssembly .elRow .elName {
+  flex: 1;
+  min-width: 0;
+  justify-content: start;
+  background: none;
+}
+.elAssembly .elName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elAssembly .elName small {
+  color: var(--low);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  font-weight: 450;
+}
+.elAssembly svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.elAssembly .elTwist,
+.elAssembly .elRow > i {
+  flex: 0 0 21px;
+}
+.elAssembly .elTwist svg {
+  width: 14px;
+  stroke-width: 2.2;
+}
+.elAssembly .elTwist[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.elAssembly .elName > svg:first-child {
+  color: var(--low);
+}
+.elAssembly .elName.component > svg:first-child {
+  color: #6894c4;
+  fill: #719fda21;
+  stroke-width: 1.5;
+}
+.elAssembly .elName.folder > svg:first-child {
+  color: #ca8b32;
+  fill: #ffbc4f4d;
+}
+.elAssembly .elName > svg:last-child {
+  width: 12px;
+  opacity: 0.7;
+}
+.elAssembly .elRow.chosen .elName > svg:first-child {
+  color: var(--em);
+}
+.elAssembly .elEye {
+  flex: 0 0 25px;
+  color: var(--low);
+}
+.elAssembly .elEye svg {
+  width: 16px;
+  height: 16px;
+}
+.elAssembly .off .elEye {
+  opacity: 0.67;
+}
+.elAssembly .off .elEye:hover {
+  opacity: 1;
+}
+.elAssembly .elEye:hover,
+.elAssembly .elTwist:hover {
+  color: var(--high);
+}
+@media (max-height: 790px) {
+  .elAssembly .elRow {
+    height: 29px;
+  }
+}
+
+/* Fusion viewport. The chat, stage navigation and scope keep their normal layout. */
+.elRoot.cadWorkspace {
+  display: flex;
+  min-height: 0;
+}
+.cadWorkspace > .elMain { flex: 1 }
+.cadWorkspace .elCad {
+  --em:#9ac9ff;
+  --warm:#304661;
+  --ground:#1e2024;
+  --shade:0 2px 5px #0002,0 6px 20px #0001;
+  --panel:clamp(264px,32cqw,312px);
+  background:var(--ground);
+  container-type:size;
+}
+body[data-theme='light'] .cadWorkspace .elCad {
+  --em:#2365b2;
+  --warm:#e6f1ff;
+  --ground:#fafaf9;
+  --rail:#fafaf9;
+  --rule:#dededb;
+  --high:#292a28;
+  --low:#686966;
+  --shade:0 2px 5px #3836310c,0 4px 14px #38363109;
+}
+.elCad [hidden], .elCad .elMark:empty {display:none!important}
+.elCad .elViewport,.elCad .elInk,.elCad .cadMeasure {
+  position:absolute;
+  inset:42px 0 0;
+  width:100%;
+  height:calc(100% - 42px);
+}
+.elCad:has(.cadPanel:not([hidden])) .elViewport {
+  width:calc(100% - var(--panel));
+}
+.elCad canvas,.elCad .cadFloor {display:block;position:absolute;inset:0;width:100%;height:100%}
+.elCad .cadFloor {
+  pointer-events:none;
+  color:color-mix(in srgb, var(--high) 16%,transparent);
+  mask-image:linear-gradient(transparent 40%,#000a 77%,#0006);
+}
+.elCad .elInk,.elCad .cadMeasure {pointer-events:none;overflow:hidden;touch-action:none}
+.elCad .elInk.draw,.elCad .elInk.marked {pointer-events:auto}
+.elCad .elInk.draw,.elCad:has([data-c="lab-measure"].chosen) canvas {cursor:crosshair}
+.elCad .elInk path {fill:#509eff26;stroke:#6eafff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #17396044)}
+.elCad .cadFloat,.elCad .cadTip {
+  background:var(--paper);
+  border:1px solid var(--rule);
+  border-radius:12px;
+  box-shadow:var(--shade);
+}
+.cadTabs,.cadBar,.cadRange,.cadBottom,.cadViews,.cadPanel :is(.cadHead,footer,label),.elMark :is(.cadHead,footer) {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.elCad .cadTabs {
+  position:absolute;inset:0 0 auto;height:42px;
+  background:var(--ground);border-bottom:1px solid var(--rule);
+  padding:0 7px;gap:4px;
+}
+.elCad .cadTabs button {padding:5px 12px;font-weight:500}
+.elCad .cadTabs button.chosen {background:var(--paper);color:var(--high);box-shadow:0 0 0 1px var(--rule),var(--shade)}
+.elCad .cadTabs button:last-child {color:var(--low)}
+.cadTop {position:absolute;right:12px;top:53px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:3}
+.cadBar,.cadViews,.cadRange,.cadBottom {padding:5px;gap:3px}
+.cadBar button,.cadBottom button,.cadViews button {height:32px;font-weight:500}
+.cadBar i,.cadBottom i {width:1px;height:18px;background:var(--rule);margin:0 5px}
+.cadRange {gap:10px;padding:10px 15px;font-variant-numeric:tabular-nums}
+.cadRange input {width:140px;margin:0;accent-color:var(--em)}
+.cadRange output {min-width:36px}
+.cadRange small,.cadBuild p {color:var(--low)}
+.elCad .cadBottom {
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 18px);width:max-content;z-index:2;
+}
+.elCad .cadBottom button {height:36px;padding:7px 11px;border-radius:8px}
+.cadBottom [data-c="lab-orbit"] svg {fill:currentColor}
+.elCad .cadTip {
+  position:absolute;top:58px;left:50%;transform:translateX(-50%);
+  padding:7px 13px;font-size:12px;white-space:nowrap;pointer-events:none;
+}
+.elCad .cadReview strong {padding-inline:9px;font-size:13px}
+.cadReview {flex-wrap:wrap;justify-content:center}
+.elCad .cadBuild {padding:10px 12px 10px 17px;gap:12px}
+.cadBuild p {margin:3px 0 0;font-size:12px}
+.elCad .cadPrimary {background:var(--high);color:var(--paper);font-weight:600;border:none}
+.elCad .cadPrimary:hover {background:color-mix(in srgb,var(--high) 84%,var(--paper))}
+.elCad .cadPanel {
+  position:absolute;right:12px;top:105px;
+  display:flex;flex-direction:column;
+  width:var(--panel);max-height:calc(100% - 120px);overflow:hidden;
+  border-radius:14px;z-index:2;
+}
+.cadPanel > .cadHead {padding:7px 10px 7px 17px;border-bottom:1px solid var(--rule)}
+.cadPanel strong {font-size:14px}
+.elCad .cadPanel .cadSource {font-size:11px;color:var(--low)}
+.cadPanel .elList {flex:1 1 auto;min-height:66px;overscroll-behavior:contain}
+.cadPanel .elAssembly {padding:7px 0;border:0}
+.cadPanel .elAssembly .elRow {height:30px}
+.cadPanel .elAssembly .elRow .elName > svg:first-child {color:inherit;fill:none}
+.cadProps {border-top:1px solid var(--rule);padding:8px 15px;overflow:auto;flex-shrink:0;max-height:calc(100% - 115px)}
+.cadProps label {justify-content:space-between;margin:9px 0;color:var(--low);font-size:12px;white-space:nowrap}
+.cadProps p {font-size:12px;color:var(--low);margin:7px 0 10px}
+.cadProps output {color:var(--high);font-variant-numeric:tabular-nums}
+.cadProps label span,.cadProps select {
+  display:flex;align-items:center;
+  border:1px solid var(--rule);border-radius:7px;padding:5px 9px;
+  background:var(--paper);color:var(--high);font-size:13px;
+}
+.cadProps input {border:none;color:inherit;background:none;width:76px}
+.cadProps .cadHead .folded :is(svg,img) {transform:rotate(180deg)}
+.cadProps footer {border-top:1px solid var(--rule);padding:12px 0 5px;gap:10px}
+.cadProps footer button {flex:1;min-height:34px;border:1px solid var(--rule);border-radius:8px}
+.elCad .elMark {
+  position:absolute;margin-top:42px;transform:translateX(-50%);
+  width:min(396px,calc(100% - 20px));padding:8px 12px 11px;
+  border-radius:15px;box-shadow:0 5px 20px #12191f26;z-index:3;
+}
+.elMark .cadHead {color:var(--em);font-weight:600;padding-left:4px}
+.elMark .cadHead select {color:inherit;background:var(--paper);border:0}
+.elMark textarea {width:100%;padding:7px 4px;border:0;display:block;font:inherit;font-size:14px;resize:none;color:var(--high);background:transparent;outline:none}
+.elMark:focus-within {border-color:var(--em)}
+.elMark footer button:first-child {font-size:12px;color:var(--low);padding-left:4px}
+.elMark footer .cadPrimary {padding:0;width:32px;height:32px;border-radius:50%}
+.cadBusy {padding:6px;text-align:center}
+@container (max-height: 500px) {
+  .elCad .cadPanel {top:100px;max-height:calc(100% - 106px)}
+  .cadPanel .cadProps {padding:3px 10px;max-height:calc(100cqh - 222px)}
+  .cadPanel .cadProps footer {padding:6px 0}
+  .cadPanel .cadProps label {margin:4px 0}
+  .elCad .cadBottom {bottom:7px}
+  .elMark textarea {height:37px}
+}
+@container (max-width: 840px) {
+  .elCad:has(.cadPanel:not([hidden])) .cadBottom {left:calc((100% - var(--panel))/2)}
+  .cadReview strong {max-width:195px}
+}
+@container (max-width: 570px) {
+  .elCad:has(.cadPanel:not([hidden])) .cadBottom {display:none}
+  .elCad:has(.cadPanel:not([hidden])) .elViewport {width:100%}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .elCad .cadPanel,.elCad .cadViews,.elCad .cadRange {animation:cadAppear .16s ease-out}
+  @keyframes cadAppear {from{opacity:0;translate:0 -4px}}
+}
+#assistant #bar .refs button.elCadRef {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 4px 9px 4px 4px;
+}
+#bar .elCadRef .pvThumb {
+  width: 54px;
+  height: 36px;
+  border-radius: 6px;
+}
+/* Shared across workspaces. When open the plot takes the console's place. */
+.elMain:has(.elScopeToggle[aria-expanded=true]) > .elConsole { display:none }
+.elScope { flex:none; background:var(--rail); padding:0 14px }
+.elScopeHead { min-height:38px }
+.elScopeHead small { font-size:11px; color:var(--low) }
+.elScope .elScopeToggle { gap:7px; padding:5px; font-weight:600; color:var(--high) }
+.elScopeToggle svg:first-child { color:var(--em) }
+.elScopeToggle[aria-expanded=false] :is(svg,img):last-child { transform:rotate(180deg) }
+.elScopeActions { display:flex; align-items:center; gap:6px }
+.elScopeHead:has([aria-expanded=false]) .elScopeActions,.elChart[hidden] { display:none }
+.elScopeActions .elRun { color:var(--em); background:var(--warm); font-weight:600 }
+.elScope .elChart { margin:2px 6px 10px }
+.elChart button[aria-pressed=true] { color:var(--em); font-weight:600 }
+.elChart button { justify-content:flex-start }
+.elChart:has(button:nth-child(1)[aria-pressed=true]) .elLanes svg:nth-child(1),
+.elChart:has(button:nth-child(2)[aria-pressed=true]) .elLanes svg:nth-child(2),
+.elChart:has(button:nth-child(3)[aria-pressed=true]) .elLanes svg:nth-child(3) {background-color:var(--soft)}
+.bench .editor:has(.elScope) {padding-bottom:0}
+.bench .elScope {margin-top:auto;--rule:var(--line);--high:var(--ink);--low:var(--secondary);--em:var(--accent-ink);--rail:var(--surface)}
+.bench .elScope button {padding:4px 6px}
+@container (max-width:540px) {
+  .elScopeHead small,.elScopeActions .elRun span {display:none}
+  .elScope {padding-inline:6px}
+  .elScopeActions {gap:2px}
+}
+
+/* Keep only one set of playback controls when the monitor is visible. */
+.elMain:has(.elScopeToggle[aria-expanded=true]) .elTools :is(.elRun,[data-c="lab-duration"]) {display:none}

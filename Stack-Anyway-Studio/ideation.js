@@ -33,26 +33,6 @@ const defaultTags = [
   '设计约束',
   '技术资料',
 ]
-const themes = [
-  ['gold', '品牌黄', 'ffca3d', 'ffca3d'],
-  ['white', '纯白', 'ffffff', 'ffffff'],
-]
-const ideaThemeKey = 'stack-anyway-board-theme'
-const themeIds = themes.map((t) => t[0])
-function setIdeaTheme(v, write = false) {
-  document.body.dataset.ideaTheme = v === 'light' ? 'white' : themeIds.includes(v) ? v : 'gold'
-  if (write)
-    try {
-      localStorage.setItem(ideaThemeKey, v)
-    } catch {}
-  $('#ideaTheme').innerHTML = I('HalfMoon', 17)
-  $('#ideaTheme').title = '构思强调色 · ' + themes.find((t) => t[0] === document.body.dataset.ideaTheme)[1]
-}
-try {
-  setIdeaTheme(localStorage.getItem(ideaThemeKey))
-} catch {
-  setIdeaTheme('gold')
-}
 let pane = '',
   regionDraft = null,
   editLoop = null,
@@ -65,7 +45,7 @@ const weight = (n) => n.weight ?? 1
 const included = (n) => !n.omit && (weight(n) > 0 || n.omit === false)
 const activeIdeas = (all = false) =>
   (all || !sel.length ? S.nodes : sel.map(by))
-    .filter((n) => n && included(n))
+    .filter((n) => n && ideaGroups.material(n) && included(n))
     .sort((a, b) => weight(b) - weight(a))
 const rangeIcons = (n) => `<span class="power p${n}" aria-hidden="true"><i></i><i></i><i></i></span>`
 const pickedIdeas = () => sel.map(by).filter(Boolean)
@@ -78,7 +58,7 @@ function ideaScope() {
   const active = activeIdeas()
   if (sel.length)
     return active.length ? (selectedArea()?.name || '已选') + ' · ' + active.length + ' 项' : '未纳入上下文'
-  return active.length === S.nodes.length ? '整个画布' : '已纳入 ' + active.length + ' 项'
+  return S.nodes.length ? '已纳入 ' + ideaGroups.count(active) : '整个画布'
 }
 function currentWeight(nodes) {
   const first = weight(nodes[0])
@@ -111,6 +91,7 @@ function tagSummary(n) {
   return [...(n.tags || []).map((t) => '#' + t), ...dimSummary(n)].join(' · ')
 }
 function ideaFlag(n) {
+  if (!ideaGroups.material(n)) return ''
   let w = weight(n),
     t = n.tags || [],
     d = dimSummary(n)
@@ -136,12 +117,12 @@ function syncIdeas() {
     if (pane) closeIdeas()
     return
   }
-  const count = activeIdeas(true).length
-  const summary = count + ' / ' + S.nodes.length
+  const count = ideaGroups.list(activeIdeas(true)).length
+  const summary = count + ' / ' + ideaGroups.count(S.nodes)
   if (lensButton.dataset.count !== summary) {
     lensButton.innerHTML = I('IdeaLens', 17) + '<b>AI 上下文</b><span>' + summary + '</span>'
     lensButton.dataset.count = summary
-    lensButton.title = '查看 AI 上下文 · 已纳入 ' + count + ' 项'
+    lensButton.title = '查看 AI 上下文 · 已纳入 ' + count + ' 组'
   }
   const key = JSON.stringify(
     S.nodes.map((n) => [
@@ -187,7 +168,11 @@ function layoutIdeas() {
       !n.intentNote &&
       !n.focus?.length
     f.classList.toggle('unmarkedStroke', bareStroke && !(sel.length === 1 && sel[0] === n.id))
-    f.hidden = inlineEdit?.id === n.id || z * factor(n) < 0.15
+    f.hidden =
+      (n.sheetGroup && !n.showPriority && !sel.includes(n.id)) ||
+      (n.guide && (z < 0.52 || ((n.journey || n.type === 'picture') && !sel.includes(n.id)))) ||
+      inlineEdit?.id === n.id ||
+      z * factor(n) < 0.15
   }
   drawRegions()
 }
@@ -226,7 +211,7 @@ function placeIdeaPopup() {
     h = B.clientHeight,
     dock = $('.canvasDock').offsetTop
   let x = 14,
-    y = 60
+    y = innerWidth > 900 ? 74 : 60
   const room = Math.max(125, dock - 18)
   IP.style.maxHeight = room + 'px'
   const s = IP.offsetWidth
@@ -235,10 +220,9 @@ function placeIdeaPopup() {
     x = a.offsetLeft + (a.offsetWidth - s) / 2
     y = a.offsetTop + a.offsetHeight + 9
     if (y + IP.offsetHeight > dock && a.offsetTop > IP.offsetHeight + 8) y = a.offsetTop - IP.offsetHeight - 9
-  } else if (pane === 'context' || pane === 'theme') {
+  } else if (pane === 'context') {
     IP.style.maxHeight = room - 52 + 'px'
     if (pane === 'context' && w < 680) IP.style.maxHeight = Math.min(room - 52, h * 0.49) + 'px'
-    if (pane === 'theme') x = $('#ideaTheme').getBoundingClientRect().right - s
   } else {
     const anchor = $('#objectMenu')
     const nodes = pane === 'area' ? regionDraft.ids.map(by).filter(Boolean) : pickedIdeas()
@@ -329,19 +313,6 @@ function assignTag(t, remove = false) {
   tagQuery = ''
   tagMenu(true)
 }
-function themeMenu() {
-  showIdeaPopup(
-    'theme',
-    lineTitle('构思强调色') +
-      themes
-        .map(
-          ([v, name, front, base]) =>
-            `<button class="themeChoice" data-do="theme:${v}" aria-pressed="${v === document.body.dataset.ideaTheme}"><i style="--ink:#${front};--paper:#${base}"></i>${name}${v === document.body.dataset.ideaTheme ? I('Check', 16) : ''}</button>`,
-        )
-        .join(''),
-  )
-}
-
 // Lasso geometry is in world coordinates so zooming does not change membership.
 function withinLoop(points, x, y) {
   let hit = false
@@ -637,25 +608,24 @@ regionBar.onclick = (e) => {
 // The context lens and the local chat read from one set of included objects.
 function showLens() {
   const all = S.nodes
-    .slice()
+    .filter(ideaGroups.material)
     .sort((a, b) => Number(included(b)) - Number(included(a)) || weight(b) - weight(a))
-  const list = all
-    .map(
-      (n) => `<div class="ctxRow" data-id="${n.id}">
+  const list = ideaGroups.render(
+    all,
+    (n) => `<div class="ctxRow" data-id="${n.id}">
     <button class="ctxCheck" aria-pressed="${included(n)}" aria-label="${esc((included(n) ? '移出 ' : '纳入 ') + n.title)}" title="${included(n) ? '移出 AI 上下文' : '纳入 AI 上下文'}" data-do="include:${n.id}">${included(n) ? I('Check', 12) : ''}</button>
     <button class="ctxTitle" data-do="locate:${n.id}" title="定位到素材"><span>${esc(n.title || titleType(n))}</span><small>${esc([useOf(n), n.focus?.join('、'), tagSummary(n) || titleType(n)].filter(Boolean).join(' · '))}</small></button>
     <button class="ctxRank" data-do="weight:${n.id}" title="调整权重">${rangeIcons(weight(n))} ${weightShort[weight(n)]}</button>
   </div>`,
-    )
-    .join('')
+  )
   showIdeaPopup(
     'context',
     lineTitle('AI 上下文') +
       (all.length
-        ? `<div class="contextTotal"><span>已纳入 ${activeIdeas(true).length} 项</span><button data-do="toggleAll">${all.every(included) ? '全部移出' : '全部纳入'}</button></div>
+        ? `<div class="contextTotal"><span>已纳入 ${ideaGroups.count(activeIdeas(true))}</span><button data-do="toggleAll">${all.every(included) ? '全部移出' : '全部纳入'}</button></div>
     <button class="ctxPreview" data-do="previewAll">${I('RefAim', 16)}预览给 AI 的参考内容 ${I('ChevronRight', 15)}</button>
     ${list}
-    ${relationList(activeIdeas(true))}
+    ${edgesOf(activeIdeas(true)).length ? '<details class="topicLinks"><summary>查看素材关系</summary>' + relationList(activeIdeas(true)) + '</details>' : ''}
     ${regions().length ? `<div class="contextTotal"><span>参考区域 · ${regions().length}</span></div>` : ''}
     ${regions()
       .map(
@@ -665,13 +635,13 @@ function showLens() {
     <button class="ctxRank" data-do="only:${r.id}">只问这组</button></div>`,
       )
       .join('')}
-    <div class="contextNote">点击名称定位素材。选中内容后，对话只引用选区内已纳入的素材。</div>
+    <div class="contextNote">展开分组可调整单项权重。选中画布内容后，对话只引用选区内已纳入的素材。</div>
     <button class="askArea" data-do="outline" ${activeIdeas(true).length ? '' : 'disabled'}>${I('IdeaLens', 16)} 按权重整理全部想法</button>`
         : '<div class="contextNote">添加便签、图片或模型后，在这里管理项目 AI 能引用的内容。</div>'),
   )
   B.classList.add('inspectingIdeas')
   lensButton.setAttribute('aria-expanded', 'true')
-  if (!lensView && all.length) {
+  if (!lensView && all.length && !guide.active()) {
     const h = $('.canvasDock').offsetTop
     const isWide = B.clientWidth >= 680
     const left = isWide ? IP.offsetLeft + IP.offsetWidth + 16 : 0
@@ -697,6 +667,7 @@ function showLens() {
   }
 }
 function setInclude(n, on) {
+  delete n.pausedByGroup
   n.omit = !on
 }
 function pickIdeas() {
@@ -707,7 +678,7 @@ function pickIdeas() {
       'allObjects',
       'Layers',
       '所有已纳入素材',
-      list.length + ' 项 · 共 ' + S.nodes.length + ' 个对象',
+      ideaGroups.count(list) + ' · 共 ' + ideaGroups.count(S.nodes),
       !sel.length,
     ) +
       regions()
@@ -721,8 +692,9 @@ function pickIdeas() {
           ),
         )
         .join('') +
-      list
-        .map((n) =>
+      ideaGroups.render(
+        list,
+        (n) =>
           item(
             'contextNode:' + n.id,
             n.type === 'model' ? 'Box' : n.type === 'picture' ? 'Image' : 'StickyNote',
@@ -731,8 +703,8 @@ function pickIdeas() {
             sel.includes(n.id),
             sel.includes(n.id) ? 'Check' : 'Plus',
           ),
-        )
-        .join('') +
+        true,
+      ) +
       btn('chat', '完成') +
       btn('manageContext', '管理 AI 上下文', 'wide') +
       item('agent', 'Sparkles', '切换 AI 助手', getRole() ? roles[getRole()] : '跟随项目阶段'),
@@ -743,7 +715,9 @@ function answerFromBoard(q) {
   const nodes = activeIdeas()
   const area = selectedArea()
   const summary =
-    /整理|汇总|总结|优先|上下文|权重|哪些|方向|标签|梳理|参考|分析|提炼|这组|关系|模型|零件|冲突|意图/.test(q)
+    /整理|汇总|总结|优先|上下文|权重|哪些|方向|标签|梳理|参考|分析|提炼|排版|重新排列|这组|关系|模型|零件|冲突|意图/.test(
+      q,
+    )
   if (!summary && !sel.length && !nodes.some((n) => n.type === 'model') && nodes.length === S.nodes.length)
     return false
   const scope = area?.name || (sel.length ? '选区' : '画布')
@@ -751,7 +725,7 @@ function answerFromBoard(q) {
   const answer = {
     q,
     a,
-    ctx: scope + ' · ' + nodes.length + ' 项',
+    ctx: scope + ' · ' + (sel.length ? nodes.length + ' 项' : ideaGroups.count(nodes)),
     name: '项目 AI',
     rev: S.rev,
     ids: nodes.map((n) => n.id),
@@ -785,14 +759,12 @@ function ideaAction(c, id) {
       }
       break
     case 'inspectAI':
-    case 'ideaTheme':
     case 'setWeight':
     case 'setIntent':
     case 'setTags': {
       const type = {
         setIntent: 'intent',
         inspectAI: 'context',
-        ideaTheme: 'theme',
         setTags: 'tags',
         setWeight: 'weight',
       }[c]
@@ -805,7 +777,6 @@ function ideaAction(c, id) {
         refresh()
         showLens()
       }
-      if (type === 'theme') themeMenu()
       if (type === 'intent') intentMenu()
       if (type === 'weight') weightMenu()
       if (type === 'tags') {
@@ -835,10 +806,6 @@ IP.onclick = (e) => {
   const r = regions().find((a) => a.id === id)
   switch (cmd) {
     case 'close':
-      closeIdeas()
-      break
-    case 'theme':
-      setIdeaTheme(id, true)
       closeIdeas()
       break
     case 'rank': {
@@ -881,6 +848,17 @@ IP.onclick = (e) => {
     case 'area':
       editArea(r)
       break
+    case 'onlyGroup': {
+      const group = ideaGroups.list(activeIdeas(true)).find((g) => g.id === id)
+      if (!group) break
+      closeIdeas()
+      chosenArea = null
+      sel = group.items.map((n) => n.id)
+      refresh()
+      openAI()
+      promptBox.focus()
+      break
+    }
     case 'only':
       if (r) {
         closeIdeas()
@@ -900,13 +878,17 @@ IP.onclick = (e) => {
       focusObject(id)
       weightMenu()
       break
+    case 'toggleGroup':
     case 'include':
     case 'toggleAll': {
       const prev = IP.scrollTop
-      const on = !S.nodes.every(included)
+      const material = S.nodes.filter(ideaGroups.material)
+      const on = !material.every(included)
       markChanges(() => {
         if (cmd === 'include') setInclude(by(id), !included(by(id)))
-        else S.nodes.forEach((n) => setInclude(n, on))
+        else if (cmd === 'toggleGroup')
+          ideaGroups.toggle(ideaGroups.list(material).find((g) => g.id === id).items)
+        else material.forEach((n) => setInclude(n, on))
       })
       showLens()
       IP.scrollTop = prev

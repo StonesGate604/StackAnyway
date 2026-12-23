@@ -13,8 +13,6 @@ body[data-phase="engine"] #phases [data-c="canvas"] .phaseMark rect { fill:#fff 
 #engineeringNav #desktopLaunch:disabled { opacity:.35 }
 #engineeringNav [data-c="tab:4"] { --tab-hue:#095eff; width:126px }
 #engineeringNav [data-c="tab:4"][hidden],#engineeringNav #desktopLaunch[hidden] {display:none}
-#assistant .headerMark[data-agent="6"] > svg {width:34px;height:34px;flex:none;transform:translate(-4px,-3px)}
-#assistant .headerMark[data-agent="6"] {margin-right:3px}
 @media(max-width:640px) {
  #engineeringNav:has([data-c="tab:4"]:not([hidden])) {gap:5px; padding-inline:6px}
  #engineeringNav [data-c="tab:4"] {flex:1.43;max-width:126px}

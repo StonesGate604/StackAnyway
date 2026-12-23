@@ -1,9 +1,11 @@
 // The transcript owns the messages. This file only presents the transfer between
 // each conversation header and the real stage navigation, including read-only replay.
-const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : roles[r])
-const targetStages = (f) => [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
+const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : r===1&&isRobo()?(inArch()?'系统架构师':'设计师'):roles[r])
+const roomTitle = key => key === 'arch' ? '系统架构师' : roles[roleOf(key)]
+// Workbench tasks fly to the screen tabs, everything else to the project tabs.
+const targetStages = (f) => f.bench ? f.tasks.map((t) => 'lab:' + t.key) : [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
 function targetNames(f) {
-  const labels = targetStages(f).map((key) => phases[stages.indexOf(key)])
+  const labels = f.bench ? f.tasks.map((t) => roomTitle(t.key)) : targetStages(f).map((key) => phases[stages.indexOf(key)])
   return labels.length === 1 ? labels[0] : labels.slice(0, -1).join('、') + '和' + labels.at(-1)
 }
 function outgoingMessage(body, from = null, label = '') {
@@ -24,22 +26,23 @@ function syncAvatars() {
 function relayLabel(f) {
   return {
     reply: '正在接收',
-    report: roles[roleOf(f.source)] + '正在汇报',
+    report: roomTitle(f.source) + '正在汇报',
     review: '正在判断影响范围',
     dispatch: '发送至' + targetNames(f),
-    work: '复核中 · ' + f.count + ' / ' + f.tasks.length,
+    work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + ' / ' + f.tasks.length,
     collect: '小栈正在汇总',
     done: '已汇总 ' + f.tasks.length + ' 项反馈',
   }[f.phase]
 }
 const relayTitles = {
-  desktop: '桌面软件',
+  desktop: '软件',
   design: '设计',
-  signal: '信号图',
-  hardware: '硬件',
+  signal: '信号监视器',
+  hardware: '电路',
   firmware: '固件',
   structure: '结构',
   delivery: '交付',
+  arch: '成本',
 }
 function relayIcon(kind) {
   const mark = {
@@ -85,6 +88,7 @@ function stopHandoff() {
   const run = handoff
   if (!run) return
   handoff = null
+  const ending = run.onStop
   run.timers.forEach(clearTimeout)
   run.animations.forEach((a) => a.cancel())
   run.layer?.remove()
@@ -92,9 +96,11 @@ function stopHandoff() {
   for (const el of document.querySelectorAll('.replayWorking')) el.classList.remove('replayWorking')
   $('#assistant').classList.remove('sortingSheets')
   if (run.replay && run.card?.isConnected) run.card.innerHTML = run.saved
+  ending?.()
 }
-function startHandoff(f, card = null) {
-  stopHandoff()
+function startHandoff(f, card = null, swapping = false) {
+  // A letter may be queued while the panels are still changing places.
+  if (!swapping) stopHandoff()
   if (!chatVisible() || document.hidden) return
   handoff = {
     f,
@@ -123,7 +129,7 @@ function centerOf(el) {
   const b = el.getBoundingClientRect()
   return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
 }
-const stageMark = key => document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
+const stageMark = key => key.startsWith('lab:') ? document.querySelector('.wbTab[data-room="' + key.slice(4) + '"] > :first-child') || document.querySelector('.wbPlace .wbMark') : document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
 let sheetMotion
 function finishExchange() {
   if (!sheetMotion) return
@@ -161,21 +167,23 @@ function takeSheet(front) {
   return copy
 }
 
-function exchangeSheets(target,automatic) {
+const exchangeSheets = (target,automatic) => stackSwap(() => { roleOverride=target; syncChrome() }, automatic)
+// Any change that puts another conversation in front.
+function stackSwap(change,automatic) {
   finishExchange()
   const shell=$('#assistant'), front=$('#chatCard'), back=$('#agentBack')
-  const animate=!reducedMotion.matches && chatVisible() && !back.hidden
+  const animate=!reducedMotion.matches && chatVisible()
   const old=animate ? takeSheet(front) : null
   if (animate) shell.classList.add('sortingSheets')
   switchingSheets=true
   try {
-    roleOverride=target
-    syncChrome()
+    change()
     if (automatic) scrollLatest()
   } finally { switchingSheets=false }
   if(!old) return
   const run=sheetMotion={outgoing:old,animations:[]}
-  const step=front.offsetTop-back.offsetTop
+  if (back.hidden) return finishExchange()
+  const step=front.offsetTop-back.offsetTop, rise=old.offsetTop-back.offsetTop
   const room=shell.getBoundingClientRect().left
   const slide=Math.min(76,Math.max(12,room*.58))
   const angle=room>100? -2.8:-.7
@@ -193,9 +201,9 @@ function exchangeSheets(target,automatic) {
     {transform:'none',opacity:1,filter:'none'},
     {transform:`translate(${-.38*slide}px,13px) scale(.996) rotate(${angle*.32}deg)`,opacity:1,offset:.22},
     {transform:`translate(${-slide}px,6px) scale(.965) rotate(${angle}deg)`,opacity:1,filter:'brightness(.86)',offset:.43},
-    {transform:`translate(${-slide*.76}px,${-step*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
-    {transform:`translate(${-slide*.22}px,${-step}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
-    {transform:`translateY(${-step}px) scale(.92)`,filter:under,opacity:0}
+    {transform:`translate(${-slide*.76}px,${-rise*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
+    {transform:`translate(${-slide*.22}px,${-rise}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
+    {transform:`translateY(${-rise}px) scale(.92)`,filter:under,opacity:0}
   ],duration,0,soft)
   movePart(run,back,[
     {transform:`translate(${-slide}px,20px) scale(.92)`,opacity:0},
@@ -234,93 +242,32 @@ function cornerPose(t, role=1) {
     d:d.replace(/\s+/g,' '),fx,fy,
     hat:place(blend(x,phones?-14:-13.8),blend(y,3.4),blend(a,-39),blend(1,phones?1:.92)),
     frames:place(fx,fy,-30*t,blend(1,.84)),
-    lens:blend(0,.93), stroke:blend(2.55,1.96)
   }
 }
-function designerMark() {
-  const rest=cornerPose(0)
-  return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
-    <path class="paperEdge" d="${rest.d}"/>
-    <g class="hatPose" style="transform:${rest.hat}">
-      <path d="M-15-.1 C-16-4.7 -8-9.8 1-9.8 C8-9.8 15-7.6 15-2.5 Q15 1 9.5 1.4 C.5 2.7 -14.1 2.3 -15-.1Z" fill="#18141e"/>
-      <path d="M-14.5-1.9 C-16-5.4 -8.2-10 1-10 C8-10 14.6-8.5 14.6-4.8 Q14.6-1 7.9-.55 C-2.3.3 -13.8.9 -14.5-1.9Z" fill="#594269"/>
-    </g>
-    <g class="framePose" style="transform:${rest.frames}">
-      <g class="gaze">
-        <path d="M-3 0H3 M-13 0h-3 M13 0h3" stroke="#0c0910" stroke-width="2" fill="none"/>
-        <g class="spectacles" fill="#f4b3fa" fill-opacity="0" stroke="#0c0910" stroke-width="2.55">
-          <circle cx="-7.9" r="5.13"/><circle cx="7.9" r="5.13"/>
-        </g>
-      </g>
-    </g>
-  </svg>`
-}
-// Local coordinates are shared by the resting header and its moving edge.
-// The face is centered at (0,0); hats and headphones sit on the outer seam.
+// Reuse the full-size silhouettes for the trim; the chat sheet itself is the body.
+const plainEyes = '<g class="gaze"><g class="edgeEyes"><rect x="-9.3" y="-4.9" width="4.5" height="9.8" rx="2.25"/><rect x="4.8" y="-4.9" width="4.5" height="9.8" rx="2.25"/></g></g>'
 const edgeArt = {
-  2: {
-    // Mirror the monocle so its two contacts exit the left edge of the sheet.
-    trim: '',
-    face: `<g transform="translate(-7 0)">
-        <path d="M-5.7-1.7 H-12 L-16.7-6 M-5.7 1.7 H-12 L-16.7 6" fill="none" stroke="#211b20" stroke-width="2.55"/>
-        <g fill="#ffb190" stroke="#211b20" stroke-width="1.45">
-          <circle cx="-17.4" cy="-6.4" r="2.53"/><circle cx="-17.4" cy="6.4" r="2.53"/>
-        </g>
-        <circle r="8.4" fill="#ffdfcb" stroke="#1c1921" stroke-width="2.25"/>
-        <path class="lensShine" d="M-5.8-1 Q-5.1-4.2-2.6-5.1 M5.6 1.8 L4.9 3.1" stroke="white" stroke-width="1.7" fill="none"/>
-      </g>
-      <g class="gaze"><g class="edgeEyes">
-        <ellipse cx="-7" rx="2.15" ry="4.3"/><ellipse cx="8" rx="2.1" ry="4.4"/>
-      </g></g>
-      <circle cx="2.45" cy="7.7" r="1.8"/>`
-  },
-  3: {
-    trim: `<path d="M-17.5 4 C-16-11 16-11 17.5 4" fill="none" stroke="#211b23" stroke-width="5.9"/>
-      <path d="M-17.5 4 C-16-11 16-11 17.5 4" fill="none" stroke="#ffbd9d" stroke-width="3.25"/>
-      ${[-1,1].map(side=>`<g transform="translate(${side*17.5} 4) rotate(${-side*40})">
-        <rect x="-4.75" y="-7.7" width="9.5" height="15.4" fill="#1d1921" rx="4.1"/>
-        <rect x="-2.75" y="-5.9" width="5.5" height="11.8" rx="2.6" fill="#ff7238"/>
-        <path d="M-.45 -2V2" fill="none" stroke="#fff0db" stroke-width="1.8"/>
-      </g>`).join('')}`,
-    face: `<g class="gaze"><g class="edgeEyes">
-        <rect x="-9.1" y="-3" width="4.5" height="6.4" rx="1.3"/>
-        <rect x="4.6" y="-3" width="4.5" height="6.4" rx="1.3"/>
-        <path d="M-10.4-3.2h7 M3.4-3.2h7" stroke="#1d1921" stroke-width="1.85"/>
-      </g></g>
-      <path d="M-2.7 7.3 Q1 8.3 3.2 5.9" stroke="#1d1921" stroke-width="1.75" fill="none"/>`
-  },
-  4: {
-    trim: `<path d="M-14.5-2.3 C-14-15 14-15 14.5-2.3 Z" fill="#ff963e" stroke="#251c20" stroke-width="1.55"/>
-      <path d="M-4-2.2 L-2.7-11.9 Q-2.6-12.9-1.3-12.9 H1.3 Q2.6-12.9 2.7-11.9 L4-2.2" fill="#ff713b" stroke="#251c20" stroke-width="1.5"/>
-      <path d="M-10-5.1l1.45-2.1 M-7.2-5.1l1.2-1.8" fill="none" stroke="#fff5da" stroke-width="1.3"/>
-      <path d="M-16.3.85v-1.3 Q-16.3-3-13.9-3 H13.9 Q16.3-3 16.3-.45 V.85 Z" stroke="#251c20" stroke-width="1.6" fill="#ffbb65"/>`,
-    face: `<path d="M-10.6-6.1l5.7 1.55 M10.6-6.1L4.9-4.55" fill="none" stroke="#1d1921" stroke-width="1.85"/>
-      <g class="gaze"><g class="edgeEyes">
-        <ellipse cx="-7" cy="1" rx="2.05" ry="3.72"/><ellipse cx="7" cy="1" rx="2.05" ry="3.72"/>
-      </g></g>
-      <path d="M-2.55 7.1 Q0 9.65 2.55 7.1" fill="none" stroke="#1d1921" stroke-width="1.7"/>`
-  },
-  5: {
-    trim: `<path d="M-14 1 Q-14-11.7-2-11.7 Q9-11.7 13-1.5 L12 .8 Z" fill="#36d38b" stroke="#152827" stroke-width="1.6"/>
-      <path d="M-14 .9 Q3-3 13.8-1.2 Q23.8.65 22 4 Q21.2 6 15.9 5 Q4 .3-5 .15 Z" fill="#175c49" stroke="#152827" stroke-width="1.5"/>
-      <path d="M1-.05 Q11-1.3 18.1 1.85" stroke="#82f2ae" stroke-width="1.45" fill="none"/>
-      <path d="M-5.3-8.1l2.4 2.15-2.4 2.2 M-.9-8.1l2.4 2.15-2.4 2.2" fill="none" stroke="#182325" stroke-width="1.8"/>`,
-    face: `<g class="gaze"><g class="edgeEyes">
-        <ellipse cx="-7.15" rx="2.16" ry="4.2"/><ellipse cx="7.15" rx="2.16" ry="4.2"/>
-      </g>
-      <path class="edgeSmile" opacity="0" d="M-10.1 1 Q-7.15-4.2-4.2 1 M4.2 1 Q7.15-4.2 10.1 1" stroke="#182225" stroke-width="2.15" fill="none"/>
-      </g>
-      <path d="M-3.7 5.4 Q0 6.25 3.7 5.4 C3 11.4-3 11.4-3.7 5.4Z" stroke="#182225" stroke-width="1.2"/>
-      <path d="M-2.05 7.75 Q-.5 6.73 2 7.6 Q.1 10.15-2.05 7.75Z" fill="#89f4bd"/>`
-  }
+  1: '<g transform="scale(.37) translate(-55 -32)"><path d="M53 9l-2-5" stroke="#653D80" stroke-width="5"/><path d="M12 27C12 15 32 7 55 7S98 15 98 27C98 33 83 34 55 34S12 33 12 27Z" fill="#653D80"/></g>',
+  2: '',
+  3: '<g transform="scale(.34) translate(-64 -27)" fill="#B94728"><path d="M11 67V51C11 21 38 9 64 9S117 21 117 51V67" fill="none" stroke="#B94728" stroke-width="6"/><rect x="4" y="47" width="19" height="40" rx="9"/><rect x="105" y="47" width="19" height="40" rx="9"/></g>',
+  4: '<g transform="scale(.33) translate(-64 -41)"><path d="M16 39Q18 11 53 11H75Q110 11 112 39Z" fill="#FFA45A"/><rect x="8" y="36" width="112" height="11" rx="5.5" fill="#FFBF73"/><rect x="56" y="7" width="16" height="29" rx="4" fill="#FFBF73"/></g>',
+  5: '<g transform="scale(.33) translate(-64 -40)"><path d="M16 41Q13 10 55 10H74Q107 10 112 35L16 41Z" fill="#18955E"/><path d="M15 41C44 28 95 19 120 29Q129 35 112 40Q99 43 79 41Q47 38 15 44Z" fill="#116C4C"/></g>',
+  6: '<g transform="scale(.35) translate(-64 -33)">'+cast.hair+'</g>'
 }
 function specialistMark(role) {
-  const art=edgeArt[role], rest=cornerPose(0,role)
-  return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" fill="#1d1921" stroke-linecap="round" stroke-linejoin="round">
+  const architecture = cast.index(role) === 2
+  const rest = cornerPose(0,role)
+  const glasses = architecture
+    ? '<g fill="none" stroke="#1C1C24" stroke-width="1.6"><rect x="-13.4" y="-7" width="12.4" height="14" rx="3.4"/><rect x="1" y="-7" width="12.4" height="14" rx="3.4"/><path d="M-18-1h4M-1-1h2M14-1h4"/></g>'
+    : role===2 ? '<g fill="none" stroke="#1C1C24" stroke-width="1.7"><circle cx="7" r="8.3"/><path d="M15.5 0h2.2"/></g>' : ''
+  return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" fill="#1C1C24" stroke-linecap="round" stroke-linejoin="round">
     <path class="paperEdge" d="${rest.d}"/>
-    <g class="hatPose" style="transform:${rest.hat}"><g class="edgeTrim">${art.trim}</g></g>
-    <g class="framePose" style="transform:${rest.frames}">${art.face}</g>
+    <g class="hatPose" style="transform:${rest.hat}"><g class="edgeTrim">${architecture?'':edgeArt[role]}</g></g>
+    <g class="framePose" style="transform:${rest.frames}">${glasses}${plainEyes}</g>
   </svg>`
+}
+function assistantMark() {
+  return '<svg viewBox="0 0 128 128" aria-hidden="true" fill="#1C1C24"><g class="gaze"><g class="eyelids"><rect x="40" y="51" width="11" height="26" rx="5.5"/><rect x="77" y="51" width="11" height="26" rx="5.5"/></g><g class="joy" opacity="0"><path d="M36 66q9-16 18 0M74 66q9-16 18 0" fill="none" stroke="#1C1C24" stroke-linecap="round"/></g></g></svg>'
 }
 // Short, one-shot acknowledgements. Never loop while the user is reading.
 function greetSpecialist(mark,role,working) {
@@ -332,19 +279,14 @@ function greetSpecialist(mark,role,working) {
     part.animate(frames,{duration,delay:lag+(working?0:240),easing:'ease-in-out'})
   }
   if (role===5) {
-    play('.edgeEyes',[{transform:'scaleY(1)'},{transform:'scaleY(.05)',opacity:0,offset:.21},
-      {transform:'scaleY(.05)',opacity:0,offset:.78},{transform:'scaleY(1)'}],590)
-    play('.edgeSmile',[{opacity:0},{opacity:1,offset:.18},{opacity:1,offset:.76},{opacity:0}],500,40)
+    play('.edgeEyes',[{transform:'scaleY(1)'},{transform:'scaleY(.12)',offset:.46},{transform:'scaleY(1)'}],172,130)
     play('.edgeTrim',[{transform:'none'},{transform:'translateY(-1.7px) rotate(-7deg)',offset:.38},
       {transform:'translateY(.4px) rotate(1deg)',offset:.78},{transform:'none'}],530)
     return
   }
   play('.edgeEyes',[{transform:'scaleY(1)'},{transform:'scaleY(.12)',offset:.46},
     {transform:'scaleY(1)'}],172,role===3?200:130)
-  if (role===2) {
-    play('.lensShine',[{opacity:1,transform:'none'},{opacity:.28,transform:'rotate(-14deg)'},
-      {opacity:1,transform:'rotate(39deg)'},{opacity:1,transform:'none'}],515)
-  } else if (role===3) {
+  if (role===3) {
     play('.edgeTrim',[{transform:'none'},{transform:'scale(.93,1.06)',offset:.3},
       {transform:'scale(1.03,.98)',offset:.63},{transform:'none'}],430)
   } else if (role===4) {
@@ -381,8 +323,7 @@ function specialistHandoff(run, rear, head, mark, delay, foldAt) {
   const frames=stops.map(([ms,t])=>({offset:ms/duration,...cornerPose(t*amount,role)}))
   for (const [selector,key,value] of [
     ['.paperEdge','d',f=>'path("'+f.d+'")'],['.hatPose','transform',f=>f.hat],
-    ['.framePose','transform',f=>f.frames],['.spectacles','fillOpacity',f=>f.lens],
-    ['.spectacles','strokeWidth',f=>f.stroke+'px']
+    ['.framePose','transform',f=>f.frames]
   ]) {
     movePart(run,slot.querySelector(selector),frames.map(f=>({
       [key]:value(f),offset:f.offset,easing:'cubic-bezier(.33,0,.24,1)'
@@ -419,7 +360,7 @@ function unfurl(run, rear, delay, foldAt) {
   const surface = rear ? head : shell.classList.contains('hasStack') ? $('#chatCard') : shell
   const h = rear ? $('#chatCard').getBoundingClientRect().top - bounds.top : bounds.height
   const scale = Math.min(1, h/46)
-  const greeting = mark.dataset.agent === '0' && run.f.source !== 'main' && bounds.left >= 54
+  const greeting = mark.dataset.agent === '0' && (run.f.source !== 'main' || run.f.recipient) && bounds.left >= 54
   const tilt = greeting ? -26 : -13, x = greeting ? -7 : 24
   const y = (greeting ? 18 : rear ? 27 : 31)*scale, size = 34*scale
   slot.style.left = bounds.left - base.left - shell.clientLeft + 'px'
@@ -443,7 +384,7 @@ function unfurl(run, rear, delay, foldAt) {
   }
   let clip
   if (greeting) {
-    // The receiving end leans towards the sender; gaze and mail still
+    // The rounded white edge leans towards the other title; gaze and mail still
     // follow the same timeline and return to the original title marks.
     slot.insertAdjacentHTML('afterbegin','<svg class="relayCheek" viewBox="0 0 60 40"><path/></svg>')
     const edge=slot.querySelector('.relayCheek path')
@@ -491,6 +432,24 @@ function glance(run, actor, points) {
   movePart(run, gaze, frames, duration, start, 'linear', 'forwards')
 }
 
+// One motion for both directions of a conversation. Only the sender,
+// receiver and colour of the letter change between report and handover.
+function exchangeLetter(run, origin, recipient, hue, goal='main') {
+  const {peek,letter}=relayTiming
+  const received=peek+letter
+  const toReceiver=sight(origin,centerOf(recipient))
+  glance(run,origin,[
+    [95,straightAhead],[315,toReceiver],[received,toReceiver],[received+270,straightAhead]
+  ])
+  const toSender=sight(recipient,centerOf(origin))
+  glance(run,recipient,[
+    [165,straightAhead],[peek-45,toSender],[peek+60,toSender],[received-150,straightAhead]
+  ])
+  afterBeat(run,peek-110,()=>{
+    bounce(run,origin,0,-1)
+    sendLetter(run,origin,recipient,hue,{report:true,goal,delay:110,duration:letter})
+  })
+}
 function peekHandoff(run) {
   if (reducedMotion.matches) return
   const {peek, letter, pause} = relayTiming
@@ -506,19 +465,7 @@ function peekHandoff(run) {
   const hub = run.hub = unfurl(run, activeRoom !== 'main', outgoing?65:0, dispatch+1150)
   if (!hub) return
   if (outgoing && run.origin) {
-    const origin = run.origin
-    const toHub = sight(origin,centerOf(hub))
-    glance(run, origin, [
-      [95,straightAhead],[315,toHub],[received,toHub],[received+270,straightAhead]
-    ])
-    const toSender = sight(hub,centerOf(origin))
-    glance(run, hub, [
-      [165,straightAhead],[peek-45,toSender],[peek+60,toSender],[received-150,straightAhead]
-    ])
-    afterBeat(run,peek-110,()=>{
-      bounce(run,origin,0,-1)
-      sendLetter(run,origin,hub,agentColors[roleOf(run.f.source)],{report:true,delay:110,duration:letter})
-    })
+    exchangeLetter(run,run.origin,hub,agentColors[roleOf(run.f.source)])
   }
   const eyes = hub.querySelector('.eyelids')
   if (outgoing) {
@@ -589,7 +536,7 @@ function sendLetter(run, from, to, hue, config = {}) {
   // only supplies coordinates, so no guideline ever appears on the page.
   const source = centerOf(from), destination = centerOf(to)
   const compact = Math.min(source.x,destination.x) < 105
-  const clear = compact ? 9 : run.f.source!=='main' ? 43 : 23
+  const clear = compact ? 9 : report || run.f.source!=='main' ? 43 : 23
   const a = {x:source.x-(from.classList.contains('budAnchor')?clear:0), y:source.y}
   const b = {x:destination.x-(report?clear:0), y:destination.y}
   const close = Math.abs(b.x-a.x)<100
@@ -657,7 +604,7 @@ function sendLetter(run, from, to, hue, config = {}) {
     delay + duration - 125,
   )
   if (report) bounce(run, to, delay + duration - 100)
-  else {
+  else if (to.querySelector('rect')) {
     // Crossfade a copy of the stage artwork. The real tab keeps its locked
     // colour, hit target and focus, even mid-flight.
     const bounds = to.getBoundingClientRect()
@@ -738,23 +685,23 @@ function advanceHandoff(f) {
 // Replay projects an existing result onto the navigation. It never writes a chat,
 // switches workspaces, consumes quota, or marks another conversation as read.
 function mountRelays(root) {
-  // Group an agent's replies across user follow-ups. A report or assignment
-  // from a different agent starts a new group, even in the same chat.
-  let lastAgent = null
-  for (const item of root.children) {
+  // Keep the portrait on the newest reply in each run, including a pending
+  // turn. User follow-ups continue the run, agent handoffs start a new one.
+  let nextAgent = null
+  for (const item of Array.from(root.children).reverse()) {
     if (item.matches('.outgoing')) {
-      if (item.dataset.from !== 'me') lastAgent = item.dataset.from
+      if (item.dataset.from !== 'me') nextAgent = null
       continue
     }
     const avatar = item.querySelector(':scope > .speaker > .portraitBox[data-person]')
     if (!avatar) continue
     const current = avatar.dataset.person
-    if (current === lastAgent) {
+    if (current === nextAgent) {
       item.setAttribute('role', 'group')
       item.setAttribute('aria-label', avatar.getAttribute('aria-label'))
       avatar.closest('.speaker').remove()
     }
-    lastAgent = current
+    nextAgent = current
   }
   syncAvatars()
   if (handoff?.replay && !root.contains(handoff.card)) stopHandoff()
@@ -781,7 +728,7 @@ function installRelayControls(root) {
     }
     const timing=relayTiming
     const delay = f.source === 'main' ? 0 : timing.peek+timing.letter
-    if (delay) describe('回放 · ' + roles[roleOf(f.source)] + '汇报')
+    if (delay) describe('回放 · ' + roomTitle(f.source) + '汇报')
     peekHandoff(run)
     afterBeat(run,delay,()=>describe('回放 · 小栈确认影响范围'))
     afterBeat(run,delay+timing.pause,()=>{
@@ -793,7 +740,7 @@ function installRelayControls(root) {
       describe('回放 · '+targetNames(f)+'正在复核')
       targetStages(f).forEach(key=>{
         const el=stageMark(key).closest('button')
-        const last=f.tasks.findLastIndex(t=>roleStage[roleOf(t.key)]===key)
+        const last=f.tasks.findLastIndex(t=>key==='lab:'+t.key||roleStage[roleOf(t.key)]===key)
         el.classList.add('replayWorking')
         afterBeat(run,timing.returned(last)-timing.work,()=>el.classList.remove('replayWorking'))
       })

@@ -1,0 +1,35 @@
+/* V2 keeps a single navigation row above every project space. */
+:root body[data-phase='engine'] { --engineering-bar: 0px }
+header #phases { width: min(390px, 43vw) }
+#phases .phaseMark { color: #14171b }
+.wbEmpty { display: grid; place-content: center; justify-items: center; gap: 14px; height: 100% }
+.wbEmpty :is(h2,p) { margin: 0 }
+.wbEmpty p { color: var(--secondary) }
+
+/* All editing surfaces share the camera's coordinate system. */
+.cadWorkspace .elCad :is(.elViewport,.elInk,.cadMeasure) {
+  inset: 0;
+  height: 100%;
+}
+.elCad .wbModel {
+  position: absolute;
+  top: 15px;
+  left: 18px;
+}
+.elCad .wbModel button { height: 40px; gap: 10px; font-size: 14px; font-weight: 550 }
+.elCad .wbModel span { color: var(--low); opacity: .6; font-weight: 400 }
+.elCad .cadTop { top: 14px; right: 16px }
+.elCad .cadPanel { top: 68px; right: 16px; max-height: calc(100% - 84px) }
+.elCad .cadTip { top: 70px }
+.elCad .cadBottom { bottom: 22px; padding: 6px; border-radius: 15px }
+.elCad .cadBar button { border-radius: 7px }
+.elCad .cadBottom button { height: 38px; border-radius: 9px }
+.elCad .cadBar button:focus-visible,.elCad .cadBottom button:focus-visible { outline: 2px solid var(--em) }
+.elCad .cadFloor { opacity: .76 }
+@container (min-width:571px) {
+  .elCad:has(.cadPanel:not([hidden])) .cadBottom { left: calc((100% - var(--panel))/2) }
+}
+@container (max-width: 560px) {
+  .elCad .wbModel { display: none }
+  .elCad .cadTop { right: 8px }
+}

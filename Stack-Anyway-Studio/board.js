@@ -11,6 +11,7 @@ const factor = (n) => n?.size || 1
 const paint = (n) => n.color || { memo: hues[1], sticky: hues[0], shape: hues[4] }[n.type] || hues[6]
 const titleType = (n) =>
   ({
+    shot: '分镜',
     memo: '需求笔记',
     sticky: '便签',
     textnode: '文字',
@@ -42,6 +43,9 @@ const handles = (n) =>
     )
     .join('')
 function drawNode(n) {
+  const design = designBoard.draw(n)
+  if (design) return design
+  if (n.guide) {const guided=guide.draw(n); if (guided) return guided}
   const edit = bt('edit:' + n.id, 'MoreHorizontal', '编辑素材', 'icon', 18)
   const txt = `<p data-field="text">${esc(n.text || '')}</p>`
   switch (n.type) {
@@ -70,7 +74,7 @@ function wire() {
       dy = b.y - a.y
     const x = a.dir % 2,
       y = b.dir % 2
-    let h = cap(Math.max(Math.abs(dx), Math.abs(dy)) * 0.45, 36, 185)
+    let h = cap(Math.max(Math.abs(dx), Math.abs(dy)) * 0.45, 16, 155)
     const control = (p) =>
       [p.x + (p.dir === 1 ? h : p.dir === 3 ? -h : 0), p.y + (p.dir === 0 ? -h : p.dir === 2 ? h : 0)].join(
         ' ',
@@ -97,7 +101,7 @@ function wire() {
         last = e ?? (first + 2) % 4,
         col = relationColor(k)
       const anchor = (item, other, side) =>
-        port(
+        item.type==='shot' && side%2 ? {...port(item,side),y:item.y+68*factor(item)} : port(
           item,
           side,
           item.type !== 'light'
@@ -149,7 +153,7 @@ function updateMenu() {
     centerX = ox + (b.x + b.w / 2) * z
     top = oy + b.y * z
     bottom = top + b.h * z
-    if (picked.length === 1 && !['light', 'picture', 'model'].includes(n.type)) {
+    if (picked.length === 1 && !['shot', 'light', 'picture', 'model'].includes(n.type)) {
       items += btn('colorMenu', `<i style="background:${paint(n)}"></i>` + I('ChevronDown', 12), 'swatch')
     }
     if (picked.length === 1 && n.type === 'model') items += bt('viewModel:' + n.id, 'Box', '查看 3D 模型')
@@ -159,7 +163,14 @@ function updateMenu() {
         n.type === 'light' ? 'SlidersHorizontal' : 'PenLine',
         n.type === 'light' ? '编辑时长' : '编辑内容',
       )
+    if (picked.length===1 && !n.guide && ((n.simple && n.type==='sticky') || n.type==='textnode')) {
+      if (n.form==='titledNote' || n.form?.includes('copyBlock'))
+        items += btn('titleEdit', '改标题', 'noteTitleAction')
+      else items += btn('titleAdd','加标题','noteTitleAction')
+    }
     if (picked.length > 1) items += bt('group', 'Group', n.group ? '取消编组' : '编组')
+    if (isRobo() && picked.length === 1 && (n.text || n.ask) && n.type !== 'stroke' && !n.heading)
+      items += btn('bringNote', I('Box', 15) + '带到工作台', 'noteTitleAction bringNote')
     items += ideaButtons(picked)
     items +=
       bt('talk', 'Sparkles', '引用到对话') +
@@ -198,6 +209,30 @@ function showColors() {
   menu.style.left = cap(box.offsetLeft, 5, B.clientWidth - menu.offsetWidth - 5) + 'px'
   menu.style.top =
     (box.offsetTop + 98 < $('.canvasDock').offsetTop ? box.offsetTop + 48 : box.offsetTop - 50) + 'px'
+}
+// A note becomes a request in the workbench. Whatever is applied for it keeps the
+// note as its source, so the delivery page can lead back here.
+function bringNote(n) {
+  const q = n.ask || [n.title, n.text].filter((s, i, all) => s && all.indexOf(s) === i).join('：').replace(/\s*\n\s*/g, '').slice(0, 160)
+  const from = { id: n.id, text: (n.text || n.title).replace(/\s*\n\s*/g, '') }
+  sel = []
+  go('engine')
+  rcLab.show('home')
+  rcLab.bring(q, from)
+}
+function showNote(id) {
+  const n = by(id)
+  if (!n) return notify('这张便签已经从白板删掉了')
+  go('canvas')
+  requestAnimationFrame(() => {
+    sel = [id]
+    refresh()
+    guide.frame([id])
+  })
+}
+// Every applied change remembers the sentence that asked for it.
+function credit(from) {
+  S.trail = [...(S.trail || []), { what: S.reason, from: from || rcLab.from(), at: Date.now() }].slice(-12)
 }
 function boardAction(c, id) {
   if (ideaAction(c, id)) return true
@@ -261,8 +296,25 @@ function boardAction(c, id) {
     case 'deleteEdge':
       deleteEdge()
       break
+    case 'titleEdit':
+      editHere(sel[0],'title')
+      break
+    case 'titleAdd': {
+      const n=by(sel[0])
+      if (!n) break
+      remember()
+      n.form=n.type==='sticky'?'titledNote':'copyBlock'
+      n.title='标题'
+      render()
+      save()
+      editHere(n.id,'title')
+      break
+    }
     case 'editHere':
       editHere(sel[0])
+      break
+    case 'bringNote':
+      bringNote(by(sel[0]))
       break
     case 'talk':
       openAI()
@@ -339,7 +391,8 @@ function editHere(id, field = 'text', isNew = false) {
       revised = !isNew && (affectsDesign(id) || n.type === 'memo')
       if (revised || (isNew && affectsDesign(id))) invalidate()
       n[field] = v
-      if (n.simple || ['shape', 'textnode'].includes(n.type))
+      designBoard.changed(n)
+      if ((n.simple && !n.journey && n.form!=='titledNote' && !n.guide) || n.type === 'shape' || (n.type === 'textnode' && !n.form?.includes('copyBlock')))
         n.title = v.split('\n')[0].slice(0, 28) || titleType(n)
     }
     t.textContent = n[field] || ''
@@ -409,6 +462,7 @@ function duplicate(ids, source = clipped(ids)) {
     const id = 'm' + uid++
     map[n.id] = id
     n.id = id
+    delete n.prdId
     n.x += 33 / z
     n.y += 33 / z
     if (n.group) n.group = groups[n.group] ||= (uid++).toString()
@@ -461,6 +515,17 @@ function boardKey(e) {
     return true
   }
   if (e.target.closest('.rail')) return false
+  if (S.boardEdition && ['pageup','pagedown','home'].includes(k)) {
+    e.preventDefault()
+    if(k==='home')designBoard.restore(true)
+    else if(S.wide)designBoard.step(k==='pageup'?-1:1)
+    else {
+      autoFit=false
+      oy+=(k==='pageup'?1:-1)*(B.clientHeight-176)*.9
+      layout()
+    }
+    return true
+  }
   if (k === 'a') {
     e.preventDefault()
     tool('lasso')
@@ -782,7 +847,7 @@ function release(e) {
 B.addEventListener('pointerup', release)
 B.addEventListener('pointercancel', release)
 B.addEventListener('dblclick', (e) => {
-  if (e.target.closest('.island,button,.track,[data-edge]') || mode !== 'select' || inlineEdit) return
+  if (e.target.closest('.island,button,input,.track,[data-edge]') || mode !== 'select' || inlineEdit) return
   const target = document.elementFromPoint(e.clientX, e.clientY)
   if (target?.closest('button,.island,.track')) return
   const n = target?.closest('.node')
@@ -796,7 +861,8 @@ B.addEventListener(
     if (ideaPopupKind() && ideaPopupKind() !== 'context') closeIdeas()
     e.preventDefault()
     autoFit = false
-    if (e.ctrlKey || e.metaKey || (!e.deltaX && Math.abs(e.deltaY) > 48 && !e.shiftKey))
+    if (e.target.closest('.frameBar input'))e.target.blur()
+    if (e.ctrlKey || e.metaKey || (!S.boardEdition && !e.deltaX && Math.abs(e.deltaY) > 48 && !e.shiftKey))
       zoom(Math.exp(-e.deltaY * 0.00235), e.clientX, e.clientY - B.offsetTop)
     else {
       ox -= e.shiftKey ? e.deltaY : e.deltaX

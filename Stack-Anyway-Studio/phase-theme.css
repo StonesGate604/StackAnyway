@@ -239,7 +239,7 @@ header {
   }
 }
 
-/* Ideation. The paper, canvas guides and tools share yellow.
+/* Ideation. The paper, canvas guides and tools share white.
    Existing sticky notes and user-assigned colors are left alone. */
 #board .island {
   background: var(--phase-surface);

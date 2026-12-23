@@ -1,0 +1,31 @@
+/* Effects carried over from V1. See effects.js for what each one stands for. */
+.benchFlight { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden }
+.lightSquare { position: absolute; width: 0; height: 0 }
+.lightSquare b { position: absolute; width: var(--size); height: var(--size); left: calc(var(--size) / -2); top: calc(var(--size) / -2); border-radius: 30%; background: var(--tone); display: flex; align-items: center; justify-content: center; gap: 22% }
+.lightSquare i { position: absolute; right: 0; top: calc(var(--size) * -.36); height: calc(var(--size) * .72); border-radius: 99px; background: linear-gradient(90deg, transparent, var(--tone)) }
+.wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
+
+/* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
+   status bar sit in it and the switcher changes them together. */
+.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 } body[data-theme='dark'] .wbBody { background: #d6d6d5; border-color: #00000024 }
+
+/* 小栈 splits off a colleague. */
+#assistant .splitArt { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6 }
+#assistant .departingSheet .assistantHead > * { white-space: nowrap !important; flex-shrink: 0 !important; width: auto !important }
+#assistant .splitArt path { filter: drop-shadow(0 0 1px #1b223359) drop-shadow(0 4px 7px #1b223333) }
+#assistant .splitBody { position: absolute; z-index: 7; overflow: visible; pointer-events: none; box-shadow: 0 0 0 1px #1b223326, 0 4px 14px #1b223333 } #assistant .splitBody[data-agent='0'] { z-index: 6 }
+body[data-theme][data-phase] #assistant .splitBody .assistantHead { position: absolute; inset: 0 auto auto 0; display: block; width: 0; min-width: 0; height: 0; min-height: 0; padding: 0; border: 0; box-shadow: none; background: none !important }
+#assistant .splitBody b { position: absolute; top: 0; line-height: 52px; font-size: 14px; font-weight: 650; white-space: nowrap }
+body[data-theme][data-phase] #assistant .splitBody :is(.assistantHead, b) { color: inherit !important } #assistant:has(.splitBody) { isolation: isolate }
+#assistant .splitBody[data-agent='0'] { & .headerMark .eyelids { filter: none !important } }
+#assistant .splitBody i { position: absolute; display: flex; justify-content: space-between; &::before, &::after { content: ''; width: 24%; border-radius: 99px; background: #1c1c24 } }
+#assistant .splitStill { position: absolute; z-index: 7; display: flex; gap: 14px; pointer-events: none; & b { flex: 1; display: flex; align-items: center; gap: 8px; padding-left: 8px; border-radius: 14px; color: #1c1c24; font-size: 14px; font-weight: 650; box-shadow: 0 0 0 1px #1b223326, 0 4px 14px #1b223333 } & svg { width: 42px; height: 42px; overflow: visible } }
+
+/* The task sheet 小栈 hands over. */
+#assistant .outgoing:not([data-from='me']) .question:has(.taskSheet) { width: 100%; max-width: 100%; box-sizing: border-box; padding: 13px 15px 12px; white-space: normal }
+.taskSheet summary { cursor: pointer; list-style: none; border-radius: 6px } .taskSheet summary::-webkit-details-marker { display: none } .taskSheet summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
+.taskSheet summary > span { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px } .taskSheet summary b { font-weight: 650 } .taskSheet summary i { display: grid; color: var(--review-soft); transition: transform .2s } .taskSheet[open] summary i { transform: rotate(180deg) }
+.taskSheet summary + dl { margin-top: 7px }
+.taskSheet dl { display: grid; grid-template-columns: 4.2em 1fr; gap: 7px 12px; margin: 0 }
+.taskSheet dt { color: var(--review-soft); white-space: nowrap } .taskSheet dd { margin: 0 }
+.taskSheet p { margin: 11px 0 0; padding-top: 9px; border-top: 1px solid var(--review-rule); color: var(--review-soft) }
