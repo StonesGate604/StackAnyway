@@ -1,3 +1,4 @@
+import { engine } from './src/bridge.js'
 import { printPass } from './illustration.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -349,7 +350,7 @@ window.storyScene = (host, style) => {
     )
     led.visible = done && !seen
     signals.visible = done && !seen
-    signals.scale.x = signals.scale.y = reducedMotion.matches ? 1 : 1 + Math.sin(phase * Math.PI * 4) * 0.042
+    signals.scale.x = signals.scale.y = engine.reducedMotion.matches ? 1 : 1 + Math.sin(phase * Math.PI * 4) * 0.042
     const count = opts.blinks ?? 0
     const blink = blinkPhase < 0.18 * count ? 0.98 * Math.sin((blinkPhase / 0.18) * Math.PI) ** 4 : 0
     const smile = opts.smile ?? (index === 2 || (index === 3 && !seen))
@@ -364,7 +365,7 @@ window.storyScene = (host, style) => {
     })
     const shot = view === 0 ? index : view === 1 ? 0 : view + 3
     let cam = rig(shots[shot])
-    if (view === 0 && !reducedMotion.matches) {
+    if (view === 0 && !engine.reducedMotion.matches) {
       cam.p.lerp(cam.at, 0.053 * phase)
       cam.h *= 1 - 0.053 * phase
       if (index > 0 && phase < 0.17 && !cut) {
@@ -375,7 +376,7 @@ window.storyScene = (host, style) => {
       }
     }
     const now = performance.now()
-    if (!thumb && last && view !== last.view && !reducedMotion.matches) blend = { start: now, cam: last.cam }
+    if (!thumb && last && view !== last.view && !engine.reducedMotion.matches) blend = { start: now, cam: last.cam }
     if (blend && !thumb) {
       const f = ease((now - blend.start) / 480)
       cam = mix({ p: blend.cam.p.clone(), at: blend.cam.at.clone(), h: blend.cam.h }, cam, f)

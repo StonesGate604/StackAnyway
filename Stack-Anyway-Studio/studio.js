@@ -11,6 +11,8 @@ const fields = {
   pin: ['指示灯引脚', '', 1, 21, 1],
   wall: ['外壳壁厚', 'mm', 1, 4, 0.1],
 }
+// What is on screen, for the components: the dialog, the page and the saving state.
+let dialogView = null, pageView = null, cloud = null, views = 0
 let library = {},
   pid = 'p' + uid++,
   messages = [],
@@ -86,9 +88,8 @@ function save() {
     !S.nodes.length &&
     JSON.stringify(S) === emptyDraft
   ) {
-    $('#cloud').innerHTML = I('CloudCheck', 17)
-    $('#cloud').title = '开始编辑后自动保存到本机'
-    return
+    cloud = { icon: 'CloudCheck', title: '开始编辑后自动保存到本机' }
+    return emit()
   }
   library[pid] = {
     data: clone(S),
@@ -116,13 +117,12 @@ function writeLibrary() {
         return i < 0 ? media.push(v) - 1 : i
       }),
     )
-    $('#cloud').innerHTML = I('CloudCheck', 17)
-    $('#cloud').title = '已保存到本机'
+    cloud = { icon: 'CloudCheck', title: '已保存到本机' }
   } catch {
-    $('#cloud').innerHTML = I('CircleHelp', 17)
-    $('#cloud').title = '浏览器存储空间不足'
+    cloud = { icon: 'CircleHelp', title: '浏览器存储空间不足' }
     notify('本机存储不可用，当前修改仅在本次打开期间保留')
   }
+  emit()
 }
 function affectsDesign(id) {
   return (
@@ -245,7 +245,6 @@ function syncChrome() {
   document.body.dataset.phase = stage
   syncNavigation(prd.active() ? 0 : ix)
   document.body.classList.toggle('vxArchitecture', prd.inSystem())
-  demoDeck.sync()
   renderNextAction()
   $('#quickChat').innerHTML = portrait(r, 'tiny') + roles[r]
   $('#prompt').placeholder = [
@@ -260,7 +259,7 @@ function syncChrome() {
 }
 function closePanel() {
   if (D.open) D.close()
-  panel.innerHTML = ''
+  clearPanel()
   action = null
   if (newNodeId) {
     const id = newNodeId
@@ -268,11 +267,34 @@ function closePanel() {
     if (by(id)) undo()
   }
 }
+function clearPanel() {
+  // React removes its own nodes before the panel is reused.
+  if (dialogView) { dialogView = null; emit() }
+  panel.innerHTML = ''
+}
+// Opens a component from src/dialogs. Parts that have not moved yet use pop() with HTML.
+function popView(name, props = {}, kind = '', title = '') {
+  clearPanel()
+  D.className = kind
+  dialogView = { id: ++views, name, props, title }
+  emit()
+  if (!D.open) D.showModal()
+  panel.scrollTop = 0
+  panel.querySelector('[data-select]')?.select()
+}
 function pop(title, html, kind = '') {
+  clearPanel()
   D.className = kind
   panel.innerHTML = `<div class="row modalTop"><h2 id="panelTitle">${title}</h2>${bt('close', 'X', '关闭')}</div>${html}`
   if (!D.open) D.showModal()
   panel.scrollTop = 0
+}
+// Pages drawn by components, see workbench/Workspace.jsx. Without a name the area is cleared.
+function showPage(name) {
+  if (!pageView) W.innerHTML = ''
+  if (!name && !pageView) return
+  pageView = name ? { name, paint: ++views } : null
+  emit()
 }
 function redraw(reset = false) {
   dispose()
@@ -289,19 +311,20 @@ function redraw(reset = false) {
     fit()
     firstFit = false
   }
-  W.innerHTML =
-    stage === 'canvas'
-      ? ''
-      : stage === 'design'
-        ? designPage()
-        : stage === 'engine'
-          ? engineering()
-          : delivery()
-  if(rcLab.active()) dispose=rcLab.mount()
-  else if (stage === 'ship' && isRobo()) dispose = handover.mount()
-  else if (stage === 'engine') rcLab.progress()
-  else if(prd.active()) dispose=prd.mount()
-  else if (stage === 'design') scaleReview()
+  // A page that stays open is updated in place.
+  if (stage === 'canvas' || stage === 'design') showPage('')
+  if (stage === 'design') W.innerHTML = designPage()
+  else if (rcLab.active()) { rcLab.paint(); dispose = rcLab.mount() }
+  else if (stage === 'engine') showPage('noModel')
+  else if (stage === 'ship') {
+    // The first visit records the design the instructions were written for.
+    if (isRobo()) handover.book()
+    showPage(isRobo() ? 'handover' : 'delivery')
+  }
+  if (stage === 'design') {
+    if (prd.active()) dispose = prd.mount()
+    else scaleReview()
+  }
   if ($('#model')) {
     dispose = window.mountRobot($('#model'), S.wall, eng === 3,isRobo())
   }
@@ -388,20 +411,17 @@ function designPage() {
  <div class="scope">${I('Link2', 15)} ${S.confirmed ? '已同步到' : '确认后同步到'} ${engineeringLink('graph', '信号时序')} ${engineeringLink('firmware', '固件')}</div>
  </div><div class="stageScreen">${screen()}</div></div>`
 }
-function openRefs(pending = []) {
-  pop(
-    '引用素材',
-    '<p>只把勾选的内容写入方案，其他探索留在画布上。</p>' +
-      S.nodes
-        .filter((n) => n.type !== 'light')
-        .map(
-          (n) =>
-            `<label class="tick"><input type="checkbox" name="ref" value="${n.id}" ${refs().includes(n) || pending.includes(n.id) ? 'checked' : ''}><span>${esc(n.title)}${sub(esc((n.text || '图片').slice(0, 52)))}</span></label>`,
-        )
-        .join('') +
-      btn('saverefs', '更新引用') +
-      btn('canvas', '返回画布', 'wide'),
-  )
+function saveReferences(next) {
+  const changed = next.join(',') !== refIds.join(',')
+  if (changed) {
+    remember()
+    invalidate()
+    S.refs = refIds = next
+  }
+  sel = []
+  closePanel()
+  redraw()
+  if (changed) reportEdit('更新了设计引用，当前使用 '+next.length+' 项素材。')
 }
 function firmware() {
   if(isRobo())return roboCode()
@@ -449,31 +469,6 @@ function parts() {
       ),
     )
     .join('')}</div>`
-}
-function engineering() {
-  if(rcLab.active())return rcLab.render()
-  return `<div class="wbEmpty">${I('Box',36)}<h2>工作台</h2><p>这个项目还没有装配模型。</p>${btn('deck:eng3','打开 RoboCam 示例')}</div>`
-}
-function delivery() {
-  if (isRobo()) return handover.page()
-  const docs = [
-    S.sec + ' 秒 · ' + esc(label()),
-    isRobo()?'桌面事件 / 表情 / 双眼灯板':'输入 / 计时 / 输出',
-    ms() + ' ms · GPIO ' + S.pin,
-    'v' + S.rev + ' · ' + state(),
-  ]
-  const good = S.test === 'ok',
-    needsFix = S.test === 'fail',
-    count = S.files.filter(Boolean).length
-  return `<div class="page shipment"><div class="shipHead"><div><div class="eyebrow">${I('Package', 15)} 交付工作区</div><h1>${esc(S.title)}</h1></div>${btn('history', I('History', 16) + ' 版本记录', 'pill')}</div>
- <div class="shipping"><section class="packing"><div class="row"><h2>交付清单</h2>${sub(count + ' / 4 项已选')}</div>
- ${contents.map((t, i) => `<div class="deliverLine ${shipDoc === i ? 'chosen' : ''}"><input type="checkbox" aria-label="包含${t}" data-file="${i}" ${S.files[i] ? 'checked' : ''}>${item('doc:' + i, fileIcons[i], t, docs[i])}</div>`).join('')}
- <div class="lock">${I('LockKeyhole', 16)} 仅导出到本机，排除聊天和未引用的素材</div></section>
- <section class="shipRight"><div class="bigstamp ${good ? 'passed' : needsFix ? 'failed' : ''}"><div class="row"><span>${I(good ? 'CircleCheck' : needsFix ? 'X' : 'Timer', 19)} ${state()}</span>${btn('check', arrow(good ? '查看验证' : '前往验证', 'ArrowUpRight'), 'flat')}</div>
- <div class="row"><b>v${S.rev}</b><div class="bundle">${I('Package', 66)}</div></div></div>
- <div class="inspect"><div class="row"><h3>${contents[shipDoc]}</h3>${shipDoc === 3 ? btn('history', I('ArrowUpRight', 16), 'icon') : ''}</div>
- ${shipDoc === 0 ? `<p>${esc(source())}</p>${pairLine('触发', isRobo()?'任务完成':'单击')}${pairLine('持续时间', S.sec + ' 秒')}` : shipDoc === 1 ? `<p>${isRobo()?'任务完成 → 微笑 → 双眼恢复待机':'按钮单击 → 计时器 → 指示灯'}</p>${pairLine('计时器', ms() + ' ms')}${pairLine('输出', 'GPIO ' + S.pin)}` : shipDoc === 2 ? codeView() : `<p>${esc(S.reason || '首次整理交互方案')}</p>${powerRecord() ? powerChecks().map(([k,v]) => pairLine('待实测 · '+k, v)).join('') : ''}${pairLine('当前版本', version())}${pairLine('验证记录', esc(S.note || '暂无'))}`}
- </div></section></div></div>`
 }
 function validate() {
   if (stage !== 'engine' && stage !== 'ship') return notify('请先进入工作台，再验证方案')
@@ -534,22 +529,8 @@ function record(ok) {
     )
   }
 }
-function parameter(k = 'sec') {
-  const [t, unit, min, max, step] = fields[k]
-  pop(
-    t,
-    `<div class="snapshot"><small>${state()} · v${S.rev}</small><b id="val"></b></div><input type="range" id="seconds" min="${min}" max="${max}" step="${step}" value="${S[k]}" aria-label="${t}">
- <div class="row"><small>${min} ${unit}</small><small>${max} ${unit}</small></div>
- <div class="suggest">${(k === 'sec' ? [0.5, 1, 1.5, 2, 3, 5] : k === 'pin' ? [2, 4, 8, 10, 12] : [1, 1.5, 2, 2.5, 3, 4]).map((n) => btn('preset:' + n, n + (k === 'pin' ? '' : ' ' + unit), 'pill')).join('')}</div>
- <p>${['保存后将同步更新交互方案、信号时序和固件。', '在示例项目中切换逻辑引脚，仅供界面演示。', '调整结构示意模型的边框厚度。'][['sec', 'pin', 'wall'].indexOf(k)]}</p>
- ${btn('time:' + k, '查看变更') + btn('close', '取消', 'wide')}`,
-  )
-  const s = $('#seconds')
-  s.oninput = () => {
-    $('#val').textContent = k === 'pin' ? 'GPIO ' + s.value : (+s.value).toFixed(1) + ' ' + unit
-    $$('.suggest button').forEach((b) => b.classList.toggle('on', +b.dataset.c.split(':')[1] === +s.value))
-  }
-  s.oninput()
+function parameter(name = 'sec') {
+  popView('parameter', { name }, '', fields[name][0])
 }
 function change(k, v) {
   if (S[k] === v) {
@@ -587,92 +568,10 @@ function change(k, v) {
     notify('已同步 ' + affected.length + ' 项修改，可撤销')
     if (coordinate) reportEdit(reason)
   }
-  pop(
-    '确认变更',
-    `<p>${t}</p><div class="diff"><del>${before} ${u}</del>${I('ArrowRight', 19)}<b>${v} ${u}</b></div>${affected.map((a) => pairLine(...a)).join('')}
- <p>${S.confirmed ? '将创建 v' + (S.rev + 1) + ' 草稿，需要重新确认与验证。' : '修改会同步到当前草稿。'}${k === 'sec' ? '硬件引脚和结构保持不变。' : ''}</p>` +
-      btn('keep', '保存当前版本并应用') +
-      btn('continue', '直接应用', 'wide') +
-      btn('close', '取消', 'quiet'),
-  )
-}
-function versionGraph() {
-  if (!snaps.length) return '<p>保存第一个版本后，就可以从它创建不同的方案分支。</p>'
-  const lanes = [...new Set(snaps.map(s => s.branch ?? 0))].sort((a,b) => a-b)
-  const gap = Math.min(19, 126 / Math.max(1, lanes.length - 1))
-  const width = 28 + gap * (lanes.length - 1)
-  const hue = s => s.branch == null ? 'var(--muted)' : 'var(--version-ink)'
-  const x = s => 14 + lanes.indexOf(s.branch ?? 0) * gap
-  const y = i => i * 68 + 34
-  const edges = snaps.map((s,i) => {
-    const j = snaps.findIndex(t => t.seq === (s.via ?? s.parent))
-    if (j <= i) return ''
-    const a = x(s), b = x(snaps[j]), end = y(j)
-    return `<path d="M${a} ${y(i)} V${end-32} C${a} ${end-10} ${b} ${end-22} ${b} ${end}" stroke="${hue(s)}"${s.via ? ' stroke-dasharray="4 4"' : ''}/>`
-  }).join('')
-  const merges = snaps.map((s,i) => {
-    if (!s.merge) return ''
-    const j = snaps.findIndex(t => t.seq === s.merge.from)
-    if (j <= i) return ''
-    const a = x(s), b = x(snaps[j]), start = y(i)
-    return `<path d="M${a} ${start} C${a} ${start+20} ${b} ${start+14} ${b} ${start+34} V${y(j)}" stroke="${hue(s)}"/>`
-  }).join('')
-  const nodes = snaps.map((s,i) => {
-    const here = s.seq === versionHead
-    return `<g transform="translate(${x(s)} ${y(i)})" fill="${s.branch == null ? 'var(--muted)' : hue(s)}">
-      ${here ? '<circle r="9" opacity=".22"/>' : ''}
-      ${s.merge ? '<rect x="-5" y="-5" width="10" height="10" rx="2" transform="rotate(45)"/>' : `<circle r="${here ? 5.5 : 4.5}"/>`}</g>`
-  }).join('')
-  const rows = snaps.map((s,i) => {
-    const here = s.seq === versionHead
-    const parent = snaps.find(t => t.seq === s.parent)
-    const source = s.merge ? ' · #' + s.parent + ' + #' + s.merge.from : s.via ? ' · 追溯至 #' + s.via : !parent ? '' : parent.branch !== s.branch ? ' · 源自 #' + s.parent : ''
-    const name = s.name || '旧记录'
-    const switchable = !here && branchTip(s)
-    return `<div class="vhRow ${here ? 'vhHere' : ''}" style="--lane:${hue(s)}">
-      <button class="vhView" data-c="compare:${s.seq}" ${here ? 'aria-current="true"' : ''} title="对比 #${s.seq} · ${esc(name)} · ${esc(s.label)}">
-        <span class="vhTitle"><b>${esc(name)}</b><span>${esc(s.label)}</span>${here ? '<em>当前</em>' : ''}</span>
-        <small>#${s.seq}${source}　${s.time}　${s.data.sec} 秒 · ${state(s.data)}</small>
-      </button>
-      ${switchable ? btn('compare:' + s.seq, '切换分支' + I('ChevronRight',14), 'vhSwitch') : ''}
-      <button class="vhFork" data-c="fork:${s.seq}" aria-label="从 #${s.seq} 新建分支" title="从 #${s.seq} 新建分支">${I('GitBranch',15)}${switchable ? '' : '新建分支'}</button>
-    </div>`
-  }).join('')
-  return `<div class="vhTree" style="--rail:${width}px"><svg aria-hidden="true" width="${width}" height="${snaps.length*68}"><g fill="none" stroke-width="2">${edges}${merges}</g>${nodes}</svg>${rows}</div>`
+  popView('change', { name: k, value: v, affected })
 }
 function history() {
-  const base = currentSnapshot()
-  const count = new Set(snaps.map(s => s.branch).filter(b => b != null)).size
-  pop(
-    '项目版本',
-    `<div class="vhHeading">
-      <div><b>${esc(S.title)}</b><small>${I('GitBranch',14)}${esc(base?.name || '主线')} · ${version()} · ${S.sec} 秒</small></div>
-      ${versionMerge.choices().length ? btn('merge', I('GitBranch',15) + '合并分支', 'vhMerge') : ''}
-      ${btn('snapshot', I('Plus', 16) + '保存版本')}
-    </div>
-    <div class="vhCaption"><h3>历史记录</h3><small>${count} 条分支 · ${snaps.length} 个版本</small></div>
-    <div class="vhList">${versionGraph()}</div>
-    <small class="vhFoot">${snaps.some(s => !s.name) ? '旧记录未保存分支关系。' : ''}${snaps.some(s => s.via) ? '虚线表示中间版本已过期。' : ''}本机最多保留 18 条记录。切换前自动保存改动。</small>`,
-    'versionPanel versionTree',
-  )
-  const list = panel.querySelector('.vhList')
-  const index = snaps.indexOf(base)
-  if ((index + 1) * 68 > list.clientHeight) list.scrollTop = index * 68 - list.clientHeight / 2 + 34
-}
-function forkDialog(s) {
-  pop('新建分支', `<div class="snapshot"><small>起点 #${s.seq} · ${esc(s.name || '旧记录')} · ${s.time}</small><b>${esc(s.label)}</b></div>
-    <label>分支名称<input id="branchName" maxlength="24" value="${nextBranchName()}" autocomplete="off"></label>
-    <p>将从这个版本继续编辑，原方案会保留。</p>` +
-    btn('newBranch:' + s.seq, '创建并切换') + btn('history','取消','wide'), 'versionPanel')
-  const input = $('#branchName')
-  input.select()
-  input.oninput = () => input.setCustomValidity('')
-  input.onkeydown = e => {
-    if (e.isComposing || e.key !== 'Enter') return
-    e.preventDefault()
-    e.stopPropagation()
-    run('newBranch:' + s.seq)
-  }
+  popView('history', {}, 'versionPanel versionTree')
 }
 function checkoutVersion(s, name = '') {
   closeIdeas()
@@ -690,59 +589,7 @@ function checkoutVersion(s, name = '') {
   redraw(true)
   history()
 }
-function compare(a) {
-  const old = a.data
-  const switchable = branchTip(a) && a.seq !== versionHead
-  const provenance = a.merge ? `<div class="vhOrigin">
-    <b>合并来源</b>
-    <span>#${a.merge.from} · ${esc(a.merge.name)}　${esc(a.merge.taken.join('、'))}</span>
-    <span>#${a.parent} · ${esc(a.name)}　${esc(a.merge.kept.join('、') || '其余内容')}</span>
-  </div>` : ''
-  const changed = JSON.stringify(old) !== JSON.stringify(S)
-  let rows = [
-    ['项目', old.title, S.title],
-    ['时长', old.sec + ' 秒', S.sec + ' 秒'],
-    ['输出', 'GPIO ' + old.pin, 'GPIO ' + S.pin],
-    ['壁厚', old.wall + ' mm', S.wall + ' mm'],
-    ['状态', state(old), state()],
-    ...(isRobo() ? [['供电', ...[old, S].map(s => powerRecord(s) ? powerRecord(s).name+'电池 '+powerRecord(s).mAh+' mAh' : '外接 5 V')]] : []),
-    ['引用素材', old.refs.length, S.refs.length],
-    ['素材数量', old.nodes.length, S.nodes.length],
-    ['需求', old.nodes.find((n) => n.id === 'a')?.text || '—', by('a')?.text || '—'],
-  ]
-  pop(
-    '版本对比',
-    `<p>#${a.seq} · ${esc(a.name || '旧记录')} · ${esc(a.label)} · ${a.time}</p>${provenance}<div class="comparison"><b></b><b>#${a.seq} · v${old.rev}</b><b>当前 · v${S.rev}</b>
- ${rows.map(([k, l, r]) => `<small>${k}</small><div>${esc(l)}</div><div class="${l !== r ? 'changed' : ''}">${esc(r)}</div>`).join('')}</div>
- <p>切换时恢复素材、参数和验证记录，项目对话保持不变。</p>` +
-      (switchable ? btn('restore:' + a.seq, '切换到「' + esc(a.name) + '」') : '') +
-      (switchable && a.branch !== currentSnapshot()?.branch ? btn('merge:' + a.seq,'合并到当前分支','wide') : '') +
-      (changed && !switchable ? btn('fork:' + a.seq, '恢复到新分支') :
-        btn('fork:' + a.seq, '从此版本新建分支', switchable ? 'wide' : 'main')) +
-      btn('history', '返回历史记录', 'quiet'),
-    'versionPanel',
-  )
-}
-function projects() {
-  pop(
-    '我的项目',
-    Object.entries(library)
-      .sort(([, a], [, b]) => (b.savedAt || 0) - (a.savedAt || 0))
-      .map(([id, p]) =>
-        item(
-          'open:' + id,
-          'FolderOpen',
-          esc(p.data.title),
-          p.updated + ' · ' + state(p.data),
-          id === pid,
-          id === pid ? 'Check' : 'ChevronRight',
-        ),
-      )
-      .join('') +
-      btn('new', '新建项目' + I('Plus', 16)) +
-      btn('demo', '新建 RoboCam 示例', 'wide'),
-  )
-}
+const startBranch = (seq, name) => checkoutVersion(snaps.find(s => s.seq === seq), name)
 function chooseProject(id) {
   save()
   loadProject(id)
@@ -1076,6 +923,11 @@ function archive(files) {
     { type: 'application/zip' },
   )
 }
+function toggleFile(i, on) {
+  remember()
+  S.files[i] = on
+  redraw()
+}
 function deliver() {
   if (stage !== 'ship') return
   if (isRobo()) return handover.pack()
@@ -1190,13 +1042,6 @@ function run(cmd,shift=false) {
     case 'wall':
       parameter(c)
       break
-    case 'preset':
-      $('#seconds').value = i
-      $('#seconds').oninput()
-      break
-    case 'time':
-      change(id, +$('#seconds').value)
-      break
     case 'proposal':
       change('sec', i)
       break
@@ -1222,26 +1067,8 @@ function run(cmd,shift=false) {
       deliver()
       break
     case 'refs':
-      openRefs()
+      popView('references')
       break
-    case 'saverefs': {
-      const next = $$('input[name=ref]:checked').map((x) => x.value)
-      if (!next.length) {
-        if (!$('#needref')) panel.insertAdjacentHTML('beforeend', '<p id="needref">请至少选一个素材</p>')
-        break
-      }
-      const changed = next.join(',') !== refIds.join(',')
-      if (changed) {
-        remember()
-        invalidate()
-        S.refs = refIds = next
-      }
-      sel = []
-      closePanel()
-      redraw()
-      if (changed) reportEdit('更新了设计引用，当前使用 '+next.length+' 项素材。')
-      break
-    }
     case 'signal':
       return nav('engine')
     case 'rcPart': {
@@ -1271,29 +1098,16 @@ function run(cmd,shift=false) {
       ask(qs()[i])
       break
     case 'project':
-      pop(
-        '当前项目',
-        `<label>项目名称<input id="rename" maxlength="36" value="${esc(S.title)}"></label>` +
-          btn('name', '保存名称') +
-          item('projects', 'FolderOpen', '我的项目') +
-          item('new', 'Plus', '新建项目') +
-          (threads.length ? item('threadList', 'Sparkles', '切换项目对话') : '') +
-          item('history', 'History', '项目版本') +
-          item('help', 'CircleHelp', '使用帮助'),
-      )
+      popView('project')
       break
     case 'open':
       chooseProject(id)
       break
     case 'projects':
-      projects()
+      popView('projects')
       break
     case 'new':
-      pop(
-        '新建项目',
-        `<label>项目名称<input id="newname" placeholder="${defaultProjectTitle}" maxlength="36"></label>` +
-          btn('create', '创建并打开'),
-      )
+      popView('newProject')
       break
     case 'example':
       loadExample()
@@ -1313,23 +1127,12 @@ function run(cmd,shift=false) {
       return versionMerge.open(i)
     case 'compare':
     case 'fork':
-    case 'newBranch':
     case 'restore': {
       const record = snaps.find(s => s.seq === i)
       if (!record) return history()
-      if (c === 'compare') return compare(record)
-      if (c === 'fork') return forkDialog(record)
-      if (c === 'restore') {
-        if (!branchTip(record)) return forkDialog(record)
-        return checkoutVersion(record)
-      }
-      const field = $('#branchName')
-      const name = field.value.trim()
-      if (!name || snaps.some(s => s.name === name)) {
-        field.setCustomValidity(name ? '已有同名分支，请换个名称' : '请输入分支名称')
-        return field.reportValidity()
-      }
-      checkoutVersion(record, name)
+      if (c === 'compare') return popView('compare', { version: record }, 'versionPanel')
+      if (c === 'restore' && branchTip(record)) return checkoutVersion(record)
+      popView('branch', { from: record }, 'versionPanel')
       break
     }
     case 'remove':
@@ -1407,10 +1210,7 @@ function run(cmd,shift=false) {
       focusObject(id)
       break
     case 'help':
-      pop(
-        '操作帮助',
-        '<p>双击空白处写便签。拖动框选，按住 Shift 多选。选中后用浮动工具栏添加标签、调整权重，拖动圆点连线或拖动四角缩放。</p><p>按 A 圈住素材的中心，松开后可为参考区域命名。点击区域名编辑，拖动它可一起移动素材。</p><p>左上角「AI 上下文」可检查或排除素材。旁边的半圆按钮可切换构思强调色。右上角的太阳和月亮按钮可切换整个软件的浅色与深色外观。</p><p>'+(S.boardEdition?'滚轮上下浏览，Shift + 滚轮横移，Ctrl + 滚轮缩放。Home 回到最初的想法。':'滚轮或双指捏合缩放。')+'按住空格、中键或右键拖动平移。</p><p>V　选择　 H　平移　 F　适应画布<br>N　便签　 T　文字　 L　连线<br>R　矩形　 O　圆形　 P　画笔<br>Ctrl + D 复制　 Ctrl + G 编组<br>Ctrl + Z 撤销　 Delete 删除<br>Ctrl + Shift + Z 重做</p><p>这是本地交互原型。方案由示例规则生成，数据保存在本机浏览器。</p>',
-      )
+      popView('help')
       break
   }
 }
@@ -1424,13 +1224,6 @@ D.addEventListener('click', (e) => {
 D.addEventListener('cancel', (e) => {
   e.preventDefault()
   closePanel()
-})
-W.addEventListener('change', (e) => {
-  if (e.target.matches('[data-file]')) {
-    remember()
-    S.files[+e.target.dataset.file] = e.target.checked
-    redraw()
-  }
 })
 installAssistant()
 document.addEventListener('keydown', (e) => {

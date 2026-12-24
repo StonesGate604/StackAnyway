@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
+import { engine } from './src/bridge.js'
 
 // Archive coordinates are in cm with Z up. Keep occurrence transforms intact.
 // The browser only changes the viewing transform and temporary exploded offsets.
@@ -126,7 +127,7 @@ function cadLasso(host, u, canvas, hit, draw, done) {
       dy = Math.max(...ys) - y
     const fail = (msg) => {
       clear()
-      notify(msg)
+      engine.notify(msg)
     }
     if (stroke.length < 4 || dx < 10 || dy < 10) return fail('请拖动鼠标，圈出稍大一点的区域')
     path.setAttribute('d', 'M' + stroke.join('L') + 'Z')
@@ -335,12 +336,12 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     off.refresh = () => {}
     return off
   }
-  const { root, groups, selected, destroy, outline } = loadAssembly(rcFusionArchive)
+  const { root, groups, selected, destroy, outline } = loadAssembly(engine.rcFusionArchive)
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-9, 9, 9, -9, 0.01, 600)
   scene.add(root)
   // Battery proposal. It follows its host group, so exploding or tilting stays correct.
-  const packs = Object.fromEntries(Object.entries(powerPlans).map(([key, plan]) => {
+  const packs = Object.fromEntries(Object.entries(engine.powerPlans).map(([key, plan]) => {
     const pack = new T.Group(), cell = new T.Group()
     const geo = new T.BoxGeometry(...plan.box)
     faceTones(geo, new T.Matrix4())
@@ -395,7 +396,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       pack.userData.wire.visible = !!u.power
       if (key === 'head') pack.userData.wire.material.color.set(u.power?.flaw ? 0xdf5336 : 0x2f7fd6)
     }
-    const shift = plan ? powerPlans[plan].cover : 0
+    const shift = plan ? engine.powerPlans[plan].cover : 0
     cover.matrix.copy(coverHome).premultiply(new T.Matrix4().makeTranslation(0, 0.966 * shift, -0.259 * shift))
   }
   const canvas = renderer.domElement
@@ -771,7 +772,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     if (flight || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4) return
     const picked = hit(e.offsetX, e.offsetY)
     if (u.measure) {
-      if (!picked) return notify('请点击可见零件的表面')
+      if (!picked) return engine.notify('请点击可见零件的表面')
       if (u.points.length === 2) u.points = []
       u.points.push(picked.point.clone())
       draw()
