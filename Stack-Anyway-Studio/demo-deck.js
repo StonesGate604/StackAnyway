@@ -16,37 +16,14 @@ const demoDeck = (() => {
     const title = key === 'canvas' && step != null ? (p.data.liveBoard?boardDialogue.script(p.data).chapters:guide.chapters)[chapter - 1] : label(key)
     return { id, key, title }
   }
-  function sync() {
-    const button = $('#continueDemo')
-    const prev = last()
-    button.hidden = !prev || isRobo() || stage !== 'canvas' || !!S.nodes.length
-    if (!button.hidden) button.innerHTML = I('Play', 13) + '继续 · ' + esc(prev.title)
+  // The way back into an unfinished demo, offered beside the menus on an empty board.
+  function resumeTitle() {
+    if (isRobo() || stage !== 'canvas' || S.nodes.length) return ''
+    return last()?.title || ''
   }
-  const link = (key, text) => btn('deck:' + key, text, 'deckLink')
-  function menu() {
+  function earlierTitle() {
     const prev = last()
-    const resume =
-      prev && prev.id !== pid
-        ? link('resume', I('Play', 15) + '继续上次 · ' + esc(prev.title) + I('ArrowRight', 15))
-        : ''
-    const group = (title, color, items) =>
-      '<section style="--spot:' + color + '"><h3>' + title + '</h3><div>' + items + '</div></section>'
-    const chapters = boardDialogue.study.chapters
-      .map((s, i) => link('scene' + (i + 1), '<small>' + String(i + 1).padStart(2, '0') + '</small>' + s))
-      .join('')
-    pop(
-      'RoboCam · 演示目录',
-      resume +
-        group('主线', 'var(--ink)', link('story', '加电池，从便签讲到交付')) +
-        group('白板', 'var(--ink)', chapters) +
-        group('工作台', 'var(--ink)', link('eng3', 'RoboCam 整机') + link('circuit', '设计电路板，从头生成') + link('battery', '加电池，四处一起改') + link('generate', '一句话生成界面') + link('check', '整机跑一遍')) +
-        group('交付', 'var(--ink)', link('ppt', '演示 PPT') + link('video', '演示视频') + link('build', '装配说明') + link('use', '使用说明') + link('make', '生产资料')) +
-        '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
-        link('scene13', '完整构思画布') +
-        link('compact', '完整资料') + link('legacy','旧版构思演示') +
-        '</div>',
-      'demoDeck',
-    )
+    return prev && prev.id !== pid ? prev.title : ''
   }
   function openView(key) {
     if (key === 'eng3') { go('engine'); if (isRobo()) rcLab.show('home') }
@@ -56,7 +33,7 @@ const demoDeck = (() => {
     if (!cmd.startsWith('deck:')) return false
     const key = cmd.slice(5)
     if (key === 'menu') {
-      menu()
+      popView('demo', {}, 'demoDeck')
       return true
     }
     if (key === 'resume') {
@@ -141,5 +118,5 @@ const demoDeck = (() => {
     openView(key)
     return true
   }
-  return { command, sync, location }
+  return { command, resumeTitle, earlierTitle, location }
 })()

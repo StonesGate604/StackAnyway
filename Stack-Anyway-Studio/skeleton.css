@@ -1,7 +1,7 @@
 /* One skeleton for 工作台 and 交付: a frame, a row of page controls, one container
    for the page, and the conversation floating beside it. Changing pages only changes what
    the container holds. Measures: 66px of controls, an 8px gutter, 17px corners. */
-body[data-phase] { --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > header { box-shadow: none !important } }
+body[data-phase] { --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > :where(#root) > header { box-shadow: none !important } }
 
 body[data-phase='canvas'] { --frame: var(--phase-bg); & header #phases { --sheet: var(--phase-bg) !important } }
 

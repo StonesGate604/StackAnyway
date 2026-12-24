@@ -627,14 +627,20 @@ const rcLab = (() => {
   const toolPanel = u => u.power ? '' : generator.overlay(u) + verifier.overlay(u) + structureJob.overlay(u) + software.overlay(u)
   // The band and the function panel belong to every place, so they redraw on their own.
   function repaintFrame() {
-    const u = ui(), side = $('.wbSide'), nav = $('.wbScreen > .wbNav')
-    if (!side || !nav) return
+    const u = ui(), side = $('.wbSide')
+    if (!side) return
     screens.tint()
     const html = toolPanel(u), body = side.querySelector('.gnBody'), y = body?.scrollTop || 0, label = side.querySelector('.gnPanel')?.getAttribute('aria-label')
-    nav.outerHTML = screens.strip()
+    syncNav()
     side.classList.toggle('on', !!html)
     side.firstElementChild.innerHTML = html
     if (side.querySelector('.gnPanel')?.getAttribute('aria-label') === label && side.querySelector('.gnBody')) side.querySelector('.gnBody').scrollTop = y
+  }
+  // The switcher and its row are a component. It shows what was true at the last sync.
+  let nav = null, freshness = ''
+  function syncNav() {
+    nav = screens.nav()
+    emit()
   }
   function bindTools(u) {
     generator.bind(u)
@@ -967,25 +973,25 @@ const rcLab = (() => {
     const parted = (line, where) => { const [, code, , say] = line.trim().match(/^(.*?)(\s*\/\/\s*(.*))?$/); return code ? [code, where + (say ? ' · ' + say : '')] : [say || line.trim(), where] }
     // The page may be another one, and a pending change can keep a function closed.
     const visit = (key, then) => () => { go('engine'); command('lab-screen:' + key); if (screens.current() === key || benchPlace(screens.current()) === key) then?.() }
-    for (const p of powerJob.pieces()) add('home', '选型', p.name, p.note, 'Package', visit('cost', () => finder.flash(() => $(`[data-quote="${p.id}"]`)?.closest('.pwRow'))))
+    for (const p of powerJob.pieces()) add('home', '选型', p.name, p.note, 'Package', visit('cost', () => flash(() => $(`[data-quote="${p.id}"]`)?.closest('.pwRow'))))
     cadNames.forEach((name, id) => { if (id && ![11, 13].includes(id)) add('home', '零件', name, cadInfo[id], 'Box', visit('home', () => command('lab-part:' + id))) })
     for (const k of made) if (k !== 'home') add(k, '界面', benchScreens[k].name, benchScreens[k].about, benchScreens[k].icon, visit(k))
     const about = { cost: '型号、报价和用料', feed: powerJob.pieces().length ? '电池、充放电芯片和主板怎么接' : '从输入到舵机，电怎么走', check: '把完成提醒跑一遍，看哪步出问题', stress: '推一下头部，看哪里最吃力', clash: '点头时外壳会不会碰到', walls: '哪里太薄，打印不出来' }
-    for (const k of d.open) add(benchPlace(k), '功能', benchScreens[k].name, about[k] || '', benchScreens[k].icon, visit(k, () => finder.flash(() => $(`.wbTabs [data-c="lab-screen:${k}"]`))))
+    for (const k of d.open) add(benchPlace(k), '功能', benchScreens[k].name, about[k] || '', benchScreens[k].icon, visit(k, () => flash(() => $(`.wbTabs [data-c="lab-screen:${k}"]`))))
     for (const g of [...(u.gens || [])]) if (g.spec && made.includes(benchPlace(g.host))) add(benchPlace(g.host), '功能', g.spec.title, g.source ? `因为你说「${g.source}」` : '', 'SlidersHorizontal', () => { go('engine'); command('lab-gnkit:' + g.id) })
     const rule = S.power && powerJob.ruleNow()
-    if (rule) out.push({ kind: '约束', title: powerRules[rule].text, note: '你定的，之后的修改都要遵守', icon: 'Check', open: visit(made.includes('circuit') ? 'feed' : 'cost', () => finder.flash(() => $('.pwFlow, .pwCost'))) })
+    if (rule) out.push({ kind: '约束', title: powerRules[rule].text, note: '你定的，之后的修改都要遵守', icon: 'Check', open: visit(made.includes('circuit') ? 'feed' : 'cost', () => flash(() => $('.pwFlow, .pwCost'))) })
     if (made.includes('firmware')) for (const [i, file] of files.entries()) {
       const draft = drafted(file)
       firmware[file].split('\n').forEach((line, n) => {
-        for (const text of draft.add[n + 1] || []) if (text.trim()) add('firmware', '代码', ...parted(text, `${file} · 新加的一行`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); finder.flash(() => $$('.elCode .elAdd').find(e => e.querySelector('code').textContent === text)) }), { code: true })
+        for (const text of draft.add[n + 1] || []) if (text.trim()) add('firmware', '代码', ...parted(text, `${file} · 新加的一行`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); flash(() => $$('.elCode .elAdd').find(e => e.querySelector('code').textContent === text)) }), { code: true })
         if (!/[\w\u4e00-\u9fff]/.test(line) || draft.cut.includes(n + 1)) return
         const label = Object.values(genCode).find(c => c[0] === file && c[1] === n + 1)?.[2]
-        add('firmware', '代码', ...parted(line, `${file} · 第 ${n + 1} 行${label ? ' · ' + label : ''}`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); finder.flash(() => $(`[data-c="lab-line:${n + 1}"]`)) }), { code: true })
+        add('firmware', '代码', ...parted(line, `${file} · 第 ${n + 1} 行${label ? ' · ' + label : ''}`), 'CodeXml', visit('firmware', () => { openFile(i, n + 1); flash(() => $(`[data-c="lab-line:${n + 1}"]`)) }), { code: true })
       })
     }
     if (made.includes('circuit')) pcb.forEach((b, i) => b.chips.forEach(c => add('circuit', '元件', c[0], `${c[1]} · ${i ? '灯板' : '主控板'}`, 'Cpu',
-      visit('circuit', () => { command('lab-board:' + i); command('lab-chip:' + c[0]); finder.flash(() => $(`[data-c="lab-chip:${c[0]}"]`)) }))))
+      visit('circuit', () => { command('lab-board:' + i); command('lab-chip:' + c[0]); flash(() => $(`[data-c="lab-chip:${c[0]}"]`)) }))))
     return out
   }
   // What handing these words to 小栈 would bring, said before the person decides.
@@ -1412,14 +1418,21 @@ const rcLab = (() => {
     arch: '想改数量、换型号或填报价，都可以告诉我。', desktop: '哪里不对就直接说，比如提醒来晚了、笑脸不好看。', delivery: '想加步骤、改顺序，都可以告诉我。',
   })[eng === 6 ? '' : activeRoom] || (eng === 6 ? '想加内容、改数值，直接告诉我。' : '') || '想看什么，直接告诉我。'
   let disposeView = () => {}
-  function renderLab() {
+  // Draws the open interface. React owns the frame, the switcher and the row of functions;
+  // each interface still fills the two boxes inside it.
+  function paint() {
     const f = ui().power?.f
     // The work may have begun while another page or project was open.
     if (f && ['work', 'collect', 'done'].includes(f.phase)) growAll(f)
     screens.tint()
-    const page = [null, layout, ide, cad, software.page, costPage, faces.page][eng]()
+    const page = [null, layout, ide, cad, software.page, costPage, faces.page][eng]() + (eng === 5 ? changeBar() : '')
     const html = toolPanel(ui())
-    return `<div class="wbScreen ${built()}">${screens.strip()}<div class="wbBody"><div class="wbMain">${page}${eng === 5 ? changeBar() : ''}</div><aside class="wbSide elRoot cadWorkspace ${html ? 'on' : ''}"><div class="elCad">${html}</div></aside></div></div>`
+    freshness = built()
+    nav = screens.nav()
+    showPage('workbench')
+    $('.wbMain').innerHTML = page
+    $('.wbSide').classList.toggle('on', !!html)
+    $('.wbSide').firstElementChild.innerHTML = html
   }
   // The panels of a new interface arrive one after another, once.
   function built() {
@@ -1545,7 +1558,7 @@ const rcLab = (() => {
     const q = $('#elFind')?.value
     disposeView()
     disposeView = () => {}
-    W.innerHTML = renderLab()
+    paint()
     mount()
     if (q && $('#elFind')) {
       $('#elFind').value = q
@@ -1894,8 +1907,7 @@ const rcLab = (() => {
   document.addEventListener('pointerdown', (e) => {
     if (!active() || !(ui().menu || ui().places) || e.target.closest('.wbNav')) return
     ui().menu = ui().places = false
-    $('.wbList')?.remove()
-    for (const b of $$('.wbMenu, .wbPlace')) b.setAttribute('aria-expanded', 'false')
+    syncNav()
   }, true)
   document.addEventListener(
     'keydown',
@@ -1931,7 +1943,8 @@ const rcLab = (() => {
     bring, from: () => ui().from, carried: () => carried, passed: () => passed,
     costs: (c) => { const [key, id] = c.slice(6).split(':'); costs().command(key, Number.isNaN(+id) ? id : +id) },
     active,
-    render: renderLab,
+    paint, syncNav,
+    get nav() { return nav }, get freshness() { return freshness },
     index, foresee, hear,
     monitor,
     forget: (key) => {

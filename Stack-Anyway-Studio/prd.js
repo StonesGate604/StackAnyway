@@ -935,7 +935,7 @@ const prd = (() => {
     }
     $('#assistant').classList.add('vxPassing')
     $('#agentBack').inert = true
-    $('#phases [data-c=canvas]').classList.add('agentRunning')
+    showWorking('canvas')
     startHandoff({ source: 'main', recipient: 'design', id: 'prd-intro' })
     introRun = handoff
     const settle = 360
@@ -997,7 +997,7 @@ const prd = (() => {
     if (initial && owner && view && !d.file && !skip && !reducedMotion.matches) {
       build = owner
       owner.classList.add('rvMaking')
-      $('#phases [data-c=canvas]').classList.add('agentRunning')
+      showWorking('canvas')
       view.construct((t, n) => {
         if (!owner.isConnected || owner !== build) return
         owner.querySelector('.rvLoad').textContent =
@@ -1070,7 +1070,7 @@ const prd = (() => {
     }
     build = owner
     owner.classList.add('vxMaking')
-    $('#phases [data-c=canvas]').classList.add('agentRunning')
+    showWorking('canvas')
     const label = $('.vxBuilding')
     label.hidden = false
     view.construct((f, step) => {
@@ -1182,38 +1182,7 @@ const prd = (() => {
   })
   const systemRows = architecture.modules.map(([name, spec, text]) => [spec, name, text])
   function syncStage() {
-    const isR = isRobo(),
-      sys = inSystem()
-    document.body.classList.toggle('vxArchitecture', sys)
-    const arch = $('#phases [data-c="pd-system"]')
-    if (!arch) return
-    arch.hidden = !isR
-    arch.nextElementSibling.style.display = isR ? '' : 'none'
-    $('#phases').classList.toggle('vxFive', isR)
-    for (const [k, n] of [
-      ['engine', 4],
-      ['ship', 5],
-    ])
-      $('#phases [data-c=' + k + '] text').textContent = '0' + (isR ? n : n - 1)
-    if (!isR) return
-    const opened = phaseReady()
-    const eng = $('#phases [data-c=engine]')
-    if (eng.disabled) {
-      eng.title = '确认系统架构后进入工程'
-      eng.setAttribute('aria-description', eng.title)
-    }
-    arch.disabled = !opened
-    arch.setAttribute('aria-disabled', String(!opened))
-    arch.title = opened ? '系统架构' : '在设计阶段确认外观后进入系统架构'
-    arch.dataset.state = sys ? 'current' : opened ? 'available' : 'locked'
-    arch.classList.toggle('here', sys)
-    if (sys) {
-      arch.setAttribute('aria-current', 'page')
-      const des = $('#phases [data-c=canvas]')
-      des.classList.remove('here')
-      des.dataset.state = 'available'
-      des.removeAttribute('aria-current')
-    } else arch.removeAttribute('aria-current')
+    document.body.classList.toggle('vxArchitecture', inSystem())
   }
   function extra(key, id) {
     if (key === 'system') {
