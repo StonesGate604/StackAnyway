@@ -12,7 +12,7 @@
   /* The conversations are a stacked panel group of their own, in one place on every page, floating
      on the frame, which runs on behind them. The colleague in front lies on the one behind; a specialist's title has its colour. */
   body[data-phase], body[data-theme][data-phase] {
-    & #assistant { top: 107px; right: 10px; bottom: var(--gutter); width: calc(var(--chat-width) - 20px); background: none }
+    & #assistant { top: 107px; right: 16px; bottom: 16px; width: calc(var(--chat-width) - 26px); background: none }
     & #assistant #agentBack:not([hidden]) { --peek: 42px; margin: 0 12px -24px; border: 1px solid #1b223324; border-radius: 13px 13px 0 0; background: var(--rear-color); color: #15171c; box-shadow: 0 2px 10px #1b22331a; opacity: 1 }
     & #assistant #agentBack:has(.headerMark[data-agent='0']) { background: #f0f2f5 }
     & #assistant :is(#chatCard, .departingSheet), & #assistant.hasStack #chatCard { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #1b22331a, var(--float) }

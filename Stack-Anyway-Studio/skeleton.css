@@ -1,9 +1,9 @@
 /* One skeleton for 工作台 and 交付: a frame, a row of page controls, one container
    for the page, and the conversation floating beside it. Changing pages only changes what
    the container holds. Measures: 66px of controls, an 8px gutter, 17px corners. */
-/* Depth has two steps. What is part of the page is flat; what floats over a canvas has one
-   soft shadow. */
-body[data-phase] { --float: 0 2px 8px #1b223314; --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > :where(#root) > header { box-shadow: none !important } }
+/* Depth has three steps. What is part of the page is flat; a control that floats over a
+   canvas has one soft shadow; the chat, the largest thing over a canvas, sits a step higher. */
+body[data-phase] { --float: 0 1px 2px #1b22331a, 0 4px 14px #1b22331f; --raise: 0 2px 4px #1b223314, 0 10px 30px #1b22332b; --rim: #1b223324; --frame: #fff; --gutter: 8px; --row: 66px; background: var(--frame); & > :where(#root) > header { box-shadow: none !important } }
 
 body[data-phase] #board .island.island { box-shadow: var(--float) }
 
@@ -15,9 +15,10 @@ body[data-phase='canvas'] { --frame: var(--phase-bg); & header #phases { --sheet
      kind of panel. The board keeps its own width, so fitting and centring still aim at the
      part the chat doesn't cover. */
   #board { overflow: visible; clip-path: inset(0 -100vw 0 0) }
-  #board::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 100vw; background: inherit; pointer-events: none }
-  /* Notes fade out before they reach the page controls, so the two never lie on each other. */
-  #board::after { content: ''; position: absolute; inset: 0 auto auto 0; width: 100vw; height: 88px; z-index: 5; pointer-events: none; background: linear-gradient(var(--phase-bg) 72%, transparent) }
+  #board::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 100vw; background: inherit }
+  /* Notes fade out before they reach the page controls, so the two never lie on each other.
+     The canvas itself, dots included, carries on up to the page tabs. */
+  #board::after { content: ''; position: absolute; inset: 0 auto auto 0; width: 100vw; height: 88px; z-index: 5; pointer-events: none; background: inherit; mask-image: linear-gradient(#000 72%, transparent) }
   #board :is(#ideaHead, #guideBar:not([hidden])) { top: 16px; height: 46px; padding: 4px; gap: 2px; border: 1px solid var(--phase-border); border-radius: 14px; background: var(--phase-surface); color: var(--ink); box-shadow: var(--float); & > button { height: 36px; padding: 0 12px; border-radius: 10px } }
   /* Where the zoom controls no longer fit beside the toolbar they stand above it, not under
      the page controls. */
@@ -25,6 +26,8 @@ body[data-phase='canvas'] { --frame: var(--phase-bg); & header #phases { --sheet
   #board #ideaHead { left: 16px }
   #board #guideBar:not([hidden]) { right: 6px }
   body.chatHidden #board #guideBar:not([hidden]) { right: 16px }
+
+  body[data-theme]:is([data-phase='canvas'], :has(.wbMain > .cadWorkspace)) #assistant#assistant :is(#chatCard, .departingSheet) { box-shadow: 0 0 0 1px var(--rim), var(--raise) }
 
   /* 交付: the finished pieces are listed in the row, and the open one fills the container. */
   body[data-theme] #workspace.ship { background: none; overflow: hidden }

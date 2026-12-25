@@ -1,6 +1,6 @@
 /* The dark theme. The frame, the tab that runs into it and the row of page controls are
    dark too. Four steps, each a little lighter: page header, panels, container, frame. */
-body[data-theme='dark'][data-phase] { --frame: #34353c }
+body[data-theme='dark'][data-phase] { --frame: #34353c; --float: 0 4px 14px #0000004d; --raise: 0 10px 30px #00000073; --rim: #ffffff1f }
 body[data-theme='dark'] {
 
   /* Page tabs */
