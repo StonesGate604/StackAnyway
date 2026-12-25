@@ -411,7 +411,7 @@ function createArchitecture({ button, tree, select, current, rowText }) {
       `<tr class="${cls}"><th scope="row">${label}</th>${variants.map((v, i) => `<td class="${i === pick ? 'selected' : ''}" data-c="pd-ax-pick:${i}">${render(v, i, estimate(i))}</td>`).join('')}</tr>`
     return `<section class="axDecision">
       <div class="axHead"><div><h1>双眼灯板选型</h1><p class="axLead">RoboCam · 桌面端每眼输出 8×8 表情，现有灯板每眼只有 6×6 颗灯。</p></div>
-      ${act('bom', I('Layers', 16) + '用料与估算', 'axBorder')}</div>
+      ${act('bom', I('PartsList', 16) + '用料与估算', 'axBorder')}</div>
       <div class="axSheet">
         <table aria-label="双眼显示方案对比"><colgroup><col class="axLabels"/><col/><col/><col/></colgroup>
         <thead><tr><th scope="col">技术路线</th>

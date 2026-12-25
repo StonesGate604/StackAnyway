@@ -258,7 +258,7 @@ const rcLab = (() => {
       '硬件资源',
       tree,
       toolbar(
-        'Layers',
+        'Cpu',
         sourceName() + '.pcb',
         boardWork.shown() ? boardWork.bar() : netBox +
           icon('minus', 'Minus', '缩小') +
@@ -734,10 +734,10 @@ const rcLab = (() => {
     return `<svg class="cadAxis" viewBox="-46 -46 92 92" role="group" aria-label="坐标轴，点击切换视图" ${u.region || u.drawing ? 'hidden' : ''}></svg>
       <div class="cadTop" ${busy?'hidden':''}>
         <div class="cadFloat cadBar">${cmd('home','重置','','复位装配与相机')}<i></i>
-        ${cadButton('views','Box','标准视图',u.viewMenu)}
-        ${u.cadMode===0 ? cadButton('explode','Layers','分解视图',u.spreadOpen||u.explode) + cadButton('slice','cut','剖切视图',u.section) : ''}
+        ${cadButton('views','Axis3d','标准视图',u.viewMenu)}
+        ${u.cadMode===0 ? cadButton('explode','Explode','分解视图',u.spreadOpen||u.explode) + cadButton('slice','cut','剖切视图',u.section) : ''}
         ${cadButton('edges','edge','切换轮廓线',u.noEdges)}
-        ${u.cadMode===0 ? '<i></i>'+cmd('parts',I('Layers',15)+'装配树',u.parts?'chosen':'','装配树与属性') : ''}</div>
+        ${u.cadMode===0 ? '<i></i>'+cmd('parts',I('ListTree',15)+'装配树',u.parts?'chosen':'','装配树与属性') : ''}</div>
         ${views}${cut}
         <div class="cadFloat cadRange" ${u.spreadOpen?'':'hidden'}>分解视图<input id="elSpread" type="range" aria-label="装配分解" min="0" max="100" value="${u.explode}"><output>${u.explode}%</output></div>
       </div>
@@ -1519,6 +1519,8 @@ const rcLab = (() => {
       const code = $('.elCode')
       code.scrollTop = (u.line - 1) * 23 - Math.floor(code.clientHeight * 0.3)
     }
+    // At rest the model shows its face, as on the delivery page. A rehearsal takes over the lamps.
+    if (eng === 3) u.face3d = () => S.tune?.pixels || eyeFrame()
     if (eng === 3)
       disposeView = window.mountEngineeringCad(
         $('.elViewport'),

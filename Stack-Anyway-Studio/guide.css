@@ -166,3 +166,8 @@ header .demoMenu:hover,#continueDemo:hover{background:color-mix(in srgb,var(--in
 .reply .cueLink:hover,.reply .cueLink:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 .reply .cueSource {margin-left:12px;text-decoration:none;vertical-align:top}
+
+/* Controls for presenting the prototype. See useDemoControls in src/shell/Header.jsx. */
+body:not([data-demo]) .demoOnly,body:not([data-demo]) #guideBar:not(:has(.mapOpen)),#prompts:has(>.demoOnly:only-child):not(body[data-demo] *){display:none!important}
+body:not([data-demo]) #guideBar button.mapOpen{margin-left:0}
+body:not([data-demo]) #guideBar button.mapOpen::before{content:none}

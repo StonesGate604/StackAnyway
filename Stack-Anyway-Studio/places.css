@@ -43,16 +43,17 @@ body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, 
 .elCad .pwSaved { top: 16px; left: 18px }
 body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 
-/* Resources, document, debug and status are separate panels on the frame. */
-.wbMain > :not(.elRoot), .wbMain > .elRoot:not(:has(> aside)) { border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+/* Panels sit straight on the frame, with no tray around them. Only the document, the thing
+   being worked on, has an outline. Resources and debug are flat tints, the status bar is text. */
+.wbMain > :not(.elRoot), .wbMain > .elRoot:not(:has(> aside)) { border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
 .wbMain > .elRoot:has(> aside) { gap: var(--gutter); background: none;
-  & > aside, & > .elStatus, & .elMain > :is(.elScope, .elConsole) { border: 1px solid var(--rule); border-radius: 12px; background: var(--rail) }
-  & > .elStatus { border-radius: 9px }
+  & > aside, & .elMain > :is(.elScope, .elConsole) { border: 0; border-radius: 14px; background: var(--rail) }
+  & > .elStatus { border: 0; background: none }
   & .elMain > :is(.elScope, .elConsole) { margin-top: var(--gutter); overflow: hidden }
   & .elMain > :not(.elScope, .elConsole) { background-color: var(--paper); border-inline: 1px solid var(--rule) }
   & .elMain > .elBoard { background-color: var(--rail) }
-  & .elMain > :first-child { border-top: 1px solid var(--rule); border-radius: 12px 12px 0 0 }
-  & .elMain > .elInfo { border-bottom: 1px solid var(--rule); border-radius: 0 0 12px 12px }
+  & .elMain > :first-child { border-top: 1px solid var(--rule); border-radius: 14px 14px 0 0 }
+  & .elMain > .elInfo { border-bottom: 1px solid var(--rule); border-radius: 0 0 14px 14px }
 }
 
 /* Structure functions */

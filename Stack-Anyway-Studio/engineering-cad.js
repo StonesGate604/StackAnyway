@@ -377,7 +377,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     root.add(lamps)
   }
   function glow() {
-    const eye = u.act?.eye
+    const eye = u.act ? u.act.eye : u.face3d?.()
     lamps.visible = !!eye && groups[1].visible
     lamps.position.copy(groups[1].position)
     lamps.rotation.copy(groups[1].rotation)

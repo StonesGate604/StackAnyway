@@ -3,9 +3,9 @@ const W = $('#workspace'),
   D = $('#modal'),
   clone = structuredClone
 const roles = ['项目助理', '工业设计师', '硬件工程师', '固件工程师', '结构工程师', '交付专家', '软件工程师']
-const roleIcon = ['Lightbulb', 'Palette', 'Cpu', 'CodeXml', 'Box', 'Package', 'CodeXml']
+const roleIcon = ['Lightbulb', 'Palette', 'Cpu', 'CodeXml', 'Compass', 'Carton', 'Monitor']
 const contents = ['交互方案', '信号时序', 'feedback.ts', '版本说明'],
-  fileIcons = ['Layers', 'Workflow', 'CodeXml', 'GitBranch']
+  fileIcons = ['PartsList', 'Workflow', 'CodeXml', 'GitBranch']
 const fields = {
   sec: ['反馈时长', '秒', 0.5, 5, 0.5],
   pin: ['指示灯引脚', '', 1, 21, 1],
@@ -98,6 +98,7 @@ function save() {
     archUnlocked: !!(library[pid]?.archUnlocked || S.archUnlocked),
     snaps,
     versionHead,
+    versionSeen,
     agentRooms,
     desk: isRobo() ? rcLab.desk() : undefined,
     plans,
@@ -144,6 +145,14 @@ function invalidate() {
 }
 // The product revision (v1, v2…) is independent of the project's checkpoint number.
 let versionHead = null
+// The newest version the person has looked at. The 版本 button turns yellow while there is a newer one.
+let versionSeen = 0
+const newVersion = () => (snaps[0]?.seq || 0) > versionSeen
+function seeVersions() {
+  if (!newVersion()) return
+  versionSeen = snaps[0].seq
+  save()
+}
 const checkoutHistory = new WeakMap()
 const currentSnapshot = () => snaps.find(s => s.seq === versionHead)
 const branchTip = s => s.branch != null && snaps.find(v => v.branch === s.branch) === s
@@ -156,6 +165,7 @@ function initHistory(project) {
     if (!i) Object.assign(s, { branch: 0, name: '主线' })
   })
   versionHead = project.versionHead ?? snaps[0]?.seq ?? null
+  versionSeen = project.versionSeen ?? snaps[0]?.seq ?? 0
 }
 function nextBranchName() {
   let i = 1
@@ -571,6 +581,7 @@ function change(k, v) {
   popView('change', { name: k, value: v, affected })
 }
 function history() {
+  seeVersions()
   popView('history', {}, 'versionPanel versionTree')
 }
 function checkoutVersion(s, name = '') {

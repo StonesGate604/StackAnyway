@@ -4,7 +4,7 @@ import { usage } from '../lib/usage.js'
 import { Icon } from '../lib/ui.jsx'
 
 // Rows are [command, icon, label, keys, disabled]. null draws a line.
-function rows(type, avatar) {
+function rows(type, avatar, demo) {
   const { stage, hist, future, sel, by, selectedLink, objectClipboard, S } = engine
   if (type === 'profile') return [
     ['picture', 'Image', '更换头像'],
@@ -12,6 +12,8 @@ function rows(type, avatar) {
     null,
     ['projects', 'FolderOpen', '我的项目'],
     ['help', 'CircleHelp', '操作帮助'],
+    null,
+    ['demoControls', demo.shown ? 'EyeOff' : 'Eye', demo.shown ? '隐藏演示控件' : '显示演示控件', 'Ctrl \\'],
   ]
   if (type === 'file') return [
     ['new', 'Plus', '新建项目'],
@@ -22,7 +24,7 @@ function rows(type, avatar) {
     ['history', 'History', '版本历史'],
     null,
     ...(stage === 'canvas' ? [['pic', 'Image', '导入图片'], ['modelEntry', 'Box', '导入 3D 模型']] : []),
-    ['example', 'Layers', '从零构思 RoboCam'],
+    ['example', 'Lightbulb', '从零构思 RoboCam'],
   ]
   const actions = [
     ['undo', 'Undo2', '撤销', 'Ctrl Z', !hist.length],
@@ -30,8 +32,8 @@ function rows(type, avatar) {
     null,
   ]
   const duration = ['duration', 'SlidersHorizontal', '调整反馈时长']
-  if (stage === 'design') return [...actions, ['refs', 'Layers', '编辑引用素材'], duration]
-  if (stage === 'engine') return [...actions, duration, ['pin', 'Cpu', '调整引脚'], ['wall', 'Box', '调整外壳壁厚']]
+  if (stage === 'design') return [...actions, ['refs', 'Paperclip', '编辑引用素材'], duration]
+  if (stage === 'engine') return [...actions, duration, ['pin', 'Cpu', '调整引脚'], ['wall', 'WallThick', '调整外壳壁厚']]
   if (stage === 'ship') return [...actions, ['engine', 'Cpu', '返回工程调整']]
   const selection = sel.map(by).filter(Boolean)
   const empty = !selection.length
@@ -40,11 +42,11 @@ function rows(type, avatar) {
     ...actions,
     ['copyNodes', 'Copy', '复制', 'Ctrl C', empty],
     ['pasteNodes', 'FileText', '粘贴', 'Ctrl V', !objectClipboard],
-    ['duplicate', 'Layers', '创建副本', 'Ctrl D', empty],
+    ['duplicate', 'CopyPlus', '创建副本', 'Ctrl D', empty],
     [edge ? 'deleteEdge' : 'deleteNode', 'Trash2', edge ? '删除连线' : '删除', 'Del', empty && !edge],
     null,
     ['selectAll', 'SquareDashedMousePointer', '全选', 'Ctrl A', !S.nodes.length],
-    ['group', 'Box', selection[0]?.group ? '取消编组' : '编组', 'Ctrl G', selection.length < 2],
+    ['group', 'Group', selection[0]?.group ? '取消编组' : '编组', 'Ctrl G', selection.length < 2],
     ['fit', 'Scan', '适应画布', 'F'],
   ]
 }
@@ -58,7 +60,7 @@ const UsageSummary = () => <>
   <hr role="separator" />
 </>
 
-export default function AppMenu({ type, owner, last, avatar, onOpen, onClose }) {
+export default function AppMenu({ type, owner, last, avatar, demo, onOpen, onClose }) {
   const menu = useRef(null)
   const buttons = () => [...menu.current.querySelectorAll('button:enabled')]
   const close = restore => {
@@ -110,6 +112,7 @@ export default function AppMenu({ type, owner, last, avatar, onOpen, onClose }) 
     close(true)
     if (command === 'picture') avatar.picker.current.click()
     else if (command === 'resetPicture') avatar.reset()
+    else if (command === 'demoControls') demo.toggle()
     else if (command === 'rename') {
       engine.run('project')
       document.querySelector('#rename').select()
@@ -117,7 +120,7 @@ export default function AppMenu({ type, owner, last, avatar, onOpen, onClose }) 
   }
   return <div id="appMenu" role="menu" ref={menu} aria-label={owner.getAttribute('aria-label') || owner.textContent}>
     {type === 'profile' && <UsageSummary />}
-    {rows(type, avatar).map((row, i) => {
+    {rows(type, avatar, demo).map((row, i) => {
       if (!row) return <hr key={i} role="separator" />
       const [command, icon, label, keys, disabled] = row
       return <button key={command} type="button" tabIndex={-1} role="menuitem" data-option={command} disabled={disabled} onClick={() => choose(command)}><Icon name={icon} size={16} />{label}{keys && <kbd>{keys}</kbd>}</button>

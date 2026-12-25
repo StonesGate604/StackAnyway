@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useStudio } from '../bridge.js'
 import { usage } from '../lib/usage.js'
-import { Command, Icon } from '../lib/ui.jsx'
+import { Command, Icon, cx } from '../lib/ui.jsx'
 import AppMenu from './AppMenu.jsx'
 import wordmark from '../../assets/stack-anyway.svg'
 import DefaultPortrait from './DefaultPortrait.jsx'
@@ -27,9 +27,30 @@ function Appearance() {
   </div>
 }
 
+// The controls for presenting the prototype are not part of the product. They stay hidden
+// until asked for, from the personal menu or with Ctrl \. guide.css hides .demoOnly.
+function useDemoControls() {
+  const [shown, setShown] = useState(() => { try { return localStorage.getItem('stack-anyway-v2:demo-controls') === 'on' } catch { return false } })
+  useLayoutEffect(() => {
+    document.body.toggleAttribute('data-demo', shown)
+    try { localStorage.setItem('stack-anyway-v2:demo-controls', shown ? 'on' : 'off') } catch {}
+  }, [shown])
+  const toggle = () => setShown(on => !on)
+  useEffect(() => {
+    const keys = e => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'Backslash') return
+      e.preventDefault()
+      toggle()
+    }
+    window.addEventListener('keydown', keys, true)
+    return () => window.removeEventListener('keydown', keys, true)
+  }, [])
+  return { shown, toggle }
+}
+
 function ResumeDemo() {
   const title = useStudio().demoDeck?.resumeTitle()
-  return <Command run="deck:resume" className="menuLabel" id="continueDemo" hidden={!title}>{title && <><Icon name="Play" size={13} />继续 · {title}</>}</Command>
+  return <Command run="deck:resume" className="menuLabel demoOnly" id="continueDemo" hidden={!title}>{title && <><Icon name="Play" size={13} />继续 · {title}</>}</Command>
 }
 
 function ProjectName() {
@@ -55,7 +76,8 @@ function Usage() {
 }
 
 export default function Header({ onSearch }) {
-  useStudio()
+  const fresh = useStudio().newVersion?.()
+  const demo = useDemoControls()
   // One menu is open at a time, under the button that opened it.
   const [menu, setMenu] = useState(null)
   const avatar = useAvatar()
@@ -76,7 +98,7 @@ export default function Header({ onSearch }) {
         <i className="sep" />
         <button className="menuLabel" {...trigger('file')}>文件</button>
         <button className="menuLabel" {...trigger('edit')}>编辑</button>
-        <Command run="deck:menu" className="menuLabel demoMenu" aria-haspopup="dialog"><i><Icon name="Layers" size={16} /></i>演示目录</Command>
+        <Command run="deck:menu" className="menuLabel demoMenu demoOnly" aria-haspopup="dialog"><i><Icon name="Contents" size={16} /></i>演示目录</Command>
         <ResumeDemo />
         <Appearance />
       </div>
@@ -84,7 +106,7 @@ export default function Header({ onSearch }) {
       <PageTabs />
       <div className="right">
         <button type="button" id="finderOpen" title="搜索这个项目 (Ctrl+K)" aria-label="搜索这个项目" aria-haspopup="dialog" aria-keyshortcuts="Control+K" onClick={onSearch}><i><Icon name="Search" size={16} /></i><span>搜索这个项目</span><kbd>Ctrl K</kbd></button>
-        <Command run="history" id="versionHub" title="版本管理" aria-label="版本管理" aria-haspopup="dialog" aria-controls="modal">
+        <Command run="history" id="versionHub" className={cx(fresh && 'fresh') || undefined} title={fresh ? '有新版本' : '版本管理'} aria-label={fresh ? '版本管理，有新版本' : '版本管理'} aria-haspopup="dialog" aria-controls="modal">
           <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="5" cy="15" r="2.3" /><circle cx="15" cy="5" r="2.3" /><path d="M5 12.7V3.2M5.2 12.7C6 8 14.8 12.6 15 7.4" /></svg><span>版本</span>
         </Command>
         <button id="avatar" {...trigger('profile')} title={used} aria-label={'个人菜单，' + used}>
@@ -94,7 +116,7 @@ export default function Header({ onSearch }) {
         <Command run="toggleAI" className="icon" id="expandAI" title="项目 AI" aria-label="打开项目 AI"><Icon name="PanelRight" size={19} /></Command>
       </div>
     </header>
-    {menu ? <AppMenu key={menu.type} {...menu} avatar={avatar} onOpen={setMenu} onClose={() => setMenu(null)} /> : <div id="appMenu" role="menu" hidden />}
+    {menu ? <AppMenu key={menu.type} {...menu} avatar={avatar} demo={demo} onOpen={setMenu} onClose={() => setMenu(null)} /> : <div id="appMenu" role="menu" hidden />}
     <input type="file" id="pickAvatar" ref={avatar.picker} accept="image/jpeg,image/png,image/webp" onChange={avatar.choose} hidden />
   </>
 }

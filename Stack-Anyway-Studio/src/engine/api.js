@@ -7,6 +7,7 @@ connect({
   get library() { return library },
   get snaps() { return snaps },
   get versionHead() { return versionHead },
+  get newVersion() { return newVersion },
   get mode() { return mode },
   get sel() { return sel },
   get hist() { return hist },

@@ -6,10 +6,6 @@
 .wbPlaces .wbNews { font-style: normal; font-size: 12px; font-weight: 600; grid-column: 3; grid-row: 1/3; padding: 3px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab-hue) 24%, transparent) }
 .wbPlaces .wbNews .glyph, .wbPlaces .wbNews svg { vertical-align: -2px; margin-right: 3px } .wbPlaces .wbWait { animation: wbPulse 1.3s ease-in-out infinite } @media (prefers-reduced-motion: reduce) { .wbPlaces .wbWait { animation: none } }
 
-/* The workspace is one container: resources, toolbar, canvas, properties, debug panel and
-   status bar sit in it and the switcher changes them together. */
-.wbBody { padding: 7px; border: 1px solid #1b223317; border-radius: 17px; background: #f0f2f5 }
-
 /* 小栈 splits off a colleague. */
 #assistant .splitArt { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6 }
 #assistant .departingSheet .assistantHead > * { white-space: nowrap !important; flex-shrink: 0 !important; width: auto !important }

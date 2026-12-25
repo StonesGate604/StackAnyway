@@ -317,7 +317,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
     return `<section class="spRoot">
  <div class="spHead"><h1>RoboCam <span>整机选型</span></h1>
  ${link('settings', I('SlidersHorizontal', 15) + '估算设置', 'axBorder')}
- ${link('bom', I('Layers', 15) + '初步 BOM' + I('ChevronRight', 14), 'axBorder')}</div>
+ ${link('bom', I('PartsList', 15) + '初步 BOM' + I('ChevronRight', 14), 'axBorder')}</div>
  ${stats()}
  <div class="spTable"><div class="spRow spLabels"><span>功能模块</span><span>当前方案</span><span>实现方式</span><span>单台用量</span><span>单台费用</span><span></span></div>
  ${parts

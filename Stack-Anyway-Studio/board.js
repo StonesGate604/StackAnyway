@@ -170,11 +170,11 @@ function updateMenu() {
     }
     if (picked.length > 1) items += bt('group', 'Group', n.group ? '取消编组' : '编组')
     if (isRobo() && picked.length === 1 && (n.text || n.ask) && n.type !== 'stroke' && !n.heading)
-      items += btn('bringNote', I('Box', 15) + '带到工作台', 'noteTitleAction bringNote')
+      items += btn('bringNote', I('Bench', 15) + '带到工作台', 'noteTitleAction bringNote')
     items += ideaButtons(picked)
     items +=
       bt('talk', 'Sparkles', '引用到对话') +
-      bt('duplicate', 'Copy', '复制 (Ctrl+D)') +
+      bt('duplicate', 'CopyPlus', '复制 (Ctrl+D)') +
       bt('deleteNode', 'Trash2', '删除')
   } else {
     const e = $('[data-edge="' + selectedLink + '"]')
@@ -186,14 +186,29 @@ function updateMenu() {
   }
   if (((centerX < 0 || centerX > B.clientWidth) && !picked.length) || bottom < 0 || top > B.clientHeight)
     return
+  // How much of the neighbouring items a menu at this height would hide.
+  const covered = y => S.nodes.reduce((sum, m) => {
+    const x = ox + m.x * z, t = oy + m.y * z
+    if (picked.includes(m) || t > y + menu.offsetHeight || x > left + menu.offsetWidth) return sum
+    const { w, h } = ext(m)
+    return sum + Math.max(0, Math.min(x + w * z, left + menu.offsetWidth) - Math.max(x, left)) * Math.max(0, Math.min(t + h * z, y + menu.offsetHeight) - Math.max(t, y))
+  }, 0)
   menu.hidden = false
   menu.innerHTML = items
   const left = cap(centerX - menu.offsetWidth / 2, 6, B.clientWidth - menu.offsetWidth - 6)
-  const floor =
+  // On a wide screen the top of the canvas belongs to the page controls.
+  const floor = innerWidth > 900 ? 78 :
     left < 242 || ($('.zoom').offsetTop < 50 && left + menu.offsetWidth > $('.zoom').offsetLeft) ? 62 : 8
   const dockTop = $('.canvasDock').offsetTop
   let y = top - (n ? 91 : 59)
-  if (y < floor && bottom + 62 < dockTop) y = bottom + 16
+  if (n) {
+    // Above, below, or close above when no label sits there. The first that hides least wins.
+    const spots = [y, bottom + 13]
+    if (picked.length === 1 && !$(`#flags [data-flag="${n.id}"]`)) spots.push(top - 52)
+    const free = spots.filter(s => s >= floor && s + 46 < dockTop)
+    const cost = free.map(covered)
+    if (free.length) y = free[cost.indexOf(Math.min(...cost))]
+  } else if (y < floor && bottom + 62 < dockTop) y = bottom + 16
   menu.style.left = left + 'px'
   menu.style.top = cap(y, floor, dockTop - 52) + 'px'
 }

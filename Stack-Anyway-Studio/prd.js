@@ -470,7 +470,7 @@ const prd = (() => {
     body.hidden = model
     $('.pvFiles').hidden = !model
     const bookTools =
-      icon('contents', 'Layers', '展开或收起文档目录') +
+      icon('contents', 'Contents', '展开或收起文档目录') +
       icon('add', 'Plus', '新增需求') +
       icon('print', 'Download', '导出需求文档')
     top.innerHTML = button('board', I('ArrowLeft',16) + '白板', 'sheetReturn') + (sys

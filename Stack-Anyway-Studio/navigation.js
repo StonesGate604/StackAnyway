@@ -1,10 +1,10 @@
 // Keep the original IDs for saved projects and version history.
 const workspaceNames = ['白板', '设计', '工作台', '交付']
 const phases = workspaceNames
-const phaseIcons = ['Layers', 'Palette', 'Box', 'Package']
+const phaseIcons = ['Whiteboard', 'Palette', 'Bench', 'Carton']
 // Slot zero was the signal view. Keep persisted workspace IDs stable.
 const tabs = [null, '电路', '固件', '结构', '软件']
-const tabIcons = ['Workflow', 'Cpu', 'CodeXml', 'Box', 'CodeXml']
+const tabIcons = ['Workflow', 'Cpu', 'CodeXml', 'Compass', 'Monitor']
 const markerFont = 'Segoe UI, Microsoft YaHei UI, PingFang SC, sans-serif'
 function engineeringMark(i) {
   return `<svg class="workMark" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 96 31" fill="#091c32" font-family="${markerFont}">
