@@ -30,7 +30,7 @@ function roboEyes(){
     }
   }
   return `<div class="rcFace"><svg viewBox="0 0 526 245" aria-label="RoboCam 双眼表情模拟">
-   <rect x="61" y="20" width="404" height="181" rx="40" fill="#8cdb62"/>
+   <rect x="61" y="20" width="404" height="181" rx="40" fill="#ff794d"/>
    <rect x="68" y="27" width="390" height="167" rx="34" fill="#10151b"/>
    <circle cx="263" cy="62" r="18" fill="#29313e"/><circle cx="263" cy="62" r="13" fill="#040911"/>
    <circle cx="260" cy="59" r="6" fill="#263444"/><circle cx="258" cy="57" r="2.7" fill="#a4c4e2"/>

@@ -26,7 +26,7 @@ export default function Delivery() {
   const notes = [S.sec + ' 秒 · ' + label(), '输入 / 计时 / 输出', ms() + ' ms · GPIO ' + S.pin, 'v' + S.rev + ' · ' + state()]
   const good = S.test === 'ok', failed = S.test === 'fail'
   return <div className="page shipment">
-    <div className="shipHead"><div><div className="eyebrow"><Icon name="Package" size={15} /> 交付工作区</div><h1>{S.title}</h1></div><Command run="history" className="pill"><Icon name="History" size={16} /> 版本记录</Command></div>
+    <div className="shipHead"><div><div className="eyebrow"><Icon name="Carton" size={15} /> 交付工作区</div><h1>{S.title}</h1></div><Command run="history" className="pill"><Icon name="History" size={16} /> 版本记录</Command></div>
     <div className="shipping">
       <section className="packing">
         <div className="row"><h2>交付清单</h2><small>{S.files.filter(Boolean).length} / 4 项已选</small></div>
@@ -38,7 +38,7 @@ export default function Delivery() {
       <section className="shipRight">
         <div className={cx('bigstamp', good ? 'passed' : failed && 'failed')}>
           <div className="row"><span><Icon name={good ? 'CircleCheck' : failed ? 'X' : 'Timer'} size={19} /> {state()}</span><Command run="check" className="flat">{good ? '查看验证' : '前往验证'}<Icon name="ArrowUpRight" size={16} /></Command></div>
-          <div className="row"><b>v{S.rev}</b><div className="bundle"><Icon name="Package" size={66} /></div></div>
+          <div className="row"><b>v{S.rev}</b><div className="bundle"><Icon name="Carton" size={66} /></div></div>
         </div>
         <div className="inspect"><div className="row"><h3>{contents[shipDoc]}</h3>{shipDoc === 3 && <Command run="history" className="icon"><Icon name="ArrowUpRight" size={16} /></Command>}</div><Preview /></div>
       </section>

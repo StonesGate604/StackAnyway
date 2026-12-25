@@ -8,7 +8,7 @@ const handover = (() => {
     video: { name: '演示视频', icon: 'Play' },
     build: { name: '装配说明', needs: ['power', 'cad'], icon: 'Wrench' },
     use: { name: '使用说明', needs: ['power', 'sec'], icon: 'BookOpen' },
-    make: { name: '生产资料', needs: ['power', 'cad', 'light'], icon: 'Package' },
+    make: { name: '生产资料', needs: ['power', 'cad', 'light'], icon: 'Factory' },
   }
   const written = Object.keys(folders).filter(k => folders[k].needs)
   const views = new Map()

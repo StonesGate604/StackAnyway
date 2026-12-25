@@ -20,14 +20,14 @@ export default memo(function Assistant() {
     <button className="jump" data-c="jumpLatest" title="回到最新消息" hidden><Icon name="ArrowUp" size={19} /></button>
     <div id="prompts"></div>
     <button type="button" id="aiReadout" data-c="referencePreview" hidden></button>
-    <form id="bar">
+    <div id="bar">
     <div className="refs"></div>
     <textarea id="prompt" rows={2} placeholder="和 AI 讨论画布上的想法…" aria-label="向项目 AI 提问" maxLength={1500}></textarea>
     <div className="typeActions">
     <button type="button" id="attach" data-c="attachChat" className="icon" title="添加附件或引用" aria-label="添加附件或引用"><Icon name="Plus" size={19} /></button>
     <button type="button" id="ask" data-c="chatContext" title="选择对话上下文"></button>
-    <button className="sendChat" type="submit" title="发送" aria-label="发送"><Icon name="ArrowUp" size={19} /></button>
-    </div></form>
+    <button className="sendChat" type="button" title="发送" aria-label="发送"><Icon name="ArrowUp" size={19} /></button>
+    </div></div>
     <div className="nextStep"><button id="stepInfo" data-c="history"></button><button id="next" className="main" data-c="design">进入设计</button></div>
     </div></div></aside>
 })

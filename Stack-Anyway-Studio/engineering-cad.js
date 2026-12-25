@@ -6,7 +6,7 @@ import { engine } from './src/bridge.js'
 // Archive coordinates are in cm with Z up. Keep occurrence transforms intact.
 // The browser only changes the viewing transform and temporary exploded offsets.
 const palette = {
-  green: 0xa5c58c,
+  green: 0xff794d, // the archive's name for the shell material; the product is orange
   black: 0x393c41,
   inside: 0x464a55,
   servo: 0x635e5b,
@@ -359,7 +359,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     root.add(pack)
     return [key, pack]
   }))
-  const ghost = new T.MeshBasicMaterial({ color: palette.green, vertexColors: true, side: T.DoubleSide,
+  // See-through parts are grey, so they don't tint what is inside or read as heat.
+  const ghost = new T.MeshBasicMaterial({ color: 0xaab2bd, vertexColors: true, side: T.DoubleSide,
     transparent: true, opacity: 0.2, depthWrite: false })
   // The 72 lamps sit behind the front panel. Pitch and offsets come from the LED board.
   const lamps = new T.Group(), lampGeo = new T.PlaneGeometry(0.4, 0.4)
@@ -368,7 +369,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     const world = new T.Box3().setFromObject(groups[7]), mid = root.worldToLocal(world.getCenter(new T.Vector3()))
     const front = root.worldToLocal(new T.Box3().setFromObject(groups[1]).max.clone()).y
     for (const eye of [-1, 1]) for (let i = 0; i < 36; i++) {
-      const lamp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: 0x59ecff, transparent: true, opacity: 0 }))
+      const lamp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }))
       lamp.position.set(mid.x + eye * 2.63 + (i % 6 - 2.5) * 0.5, front - 0.03, mid.z + 0.41 - (Math.floor(i / 6) - 2.5) * 0.5)
       lamp.rotation.x = Math.PI / 2
       lamp.userData.pixel = i
@@ -377,7 +378,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     root.add(lamps)
   }
   function glow() {
-    const eye = u.act?.eye
+    const eye = u.act ? u.act.eye : u.face3d?.()
     lamps.visible = !!eye && groups[1].visible
     lamps.position.copy(groups[1].position)
     lamps.rotation.copy(groups[1].rotation)

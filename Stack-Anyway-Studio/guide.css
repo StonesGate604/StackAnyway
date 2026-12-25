@@ -58,7 +58,7 @@
 .trialDemo>div{display:flex;align-items:center;justify-content:space-between;padding:15px 0;font-size:21px;border-top:1px solid #0002}
 .trialDemo b{color:#176346}.trialDemo b.running{color:#915c00}
 .trialDemo .trialEyes{background:#161a20;color:white;border-radius:15px;padding:16px;margin:16px 0;justify-content:start;gap:24px}
-.trialEyes span{font-weight:bold;color:#8fedff;font-size:30px}
+.trialEyes span{font-weight:bold;color:#fff;font-size:30px}
 .trialEyes strong{font-size:19px}
 .trialDemo button{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;background:var(--canvas-color);color:#191a1b;box-shadow:inset 0 0 0 1px #14151820;border-radius:20px}
 @media(max-width:1050px){#guideBar span{display:none}}
@@ -166,3 +166,8 @@ header .demoMenu:hover,#continueDemo:hover{background:color-mix(in srgb,var(--in
 .reply .cueLink:hover,.reply .cueLink:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 .reply .cueSource {margin-left:12px;text-decoration:none;vertical-align:top}
+
+/* Controls for presenting the prototype. See useDemoControls in src/shell/Header.jsx. */
+body:not([data-demo]) .demoOnly,body:not([data-demo]) #guideBar:not(:has(.mapOpen)),#prompts:has(>.demoOnly:only-child):not(body[data-demo] *){display:none!important}
+body:not([data-demo]) #guideBar button.mapOpen{margin-left:0}
+body:not([data-demo]) #guideBar button.mapOpen::before{content:none}
