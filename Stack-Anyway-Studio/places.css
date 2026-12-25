@@ -84,7 +84,7 @@ body[data-phase='engine']:has(.wbMain > .cadWorkspace) {
   /* The floor carries on behind the chat; its fade would otherwise cut it off at its own box. */
   & .wbMain .elCad .cadFloor { width: calc(100% + 100vw) }
   & .wbMain .elCad:has(.pwDock, .cadReview) .cadFloor { height: calc(100% + 80px) }
-  & .wbSide.on { margin: 16px 0 16px 8px; border-color: var(--rim); border-radius: 14px; box-shadow: var(--float) }
+  & .wbSide.on { z-index: 1; margin: 16px 0 16px 8px; border-color: var(--rim); border-radius: 14px; box-shadow: var(--float) }
   & .wbMain :is(.cadFloat, .cadTip) { border-color: var(--rim); box-shadow: var(--float) }
   & .wbMain .cadTop { top: 16px; right: 4px }
   & .wbMain .cadPanel { top: 72px; right: 4px; max-height: calc(100% - 88px) }

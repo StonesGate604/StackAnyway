@@ -392,7 +392,7 @@ function createArchitecture({ button, tree, select, current, rowText }) {
           .map(
             (v, k) => `<g transform="translate(${(k % n) * 5} ${Math.floor(k / n) * 5})">
         <rect width="3.55" height="3.55" x="-1.775" y="-1.775" rx=".72" fill="#364250" stroke="#465360" stroke-width=".15"/>
-        ${v ? `<rect width="3.55" height="3.55" x="-1.775" y="-1.775" rx=".72" fill="#82f1fe" opacity="${Math.max(v, 0.19)}"/>` : ''}</g>`,
+        ${v ? `<rect width="3.55" height="3.55" x="-1.775" y="-1.775" rx=".72" fill="#fff" opacity="${Math.max(v, 0.19)}"/>` : ''}</g>`,
           )
           .join('')}</g>`
     })
