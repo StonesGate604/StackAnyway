@@ -112,7 +112,7 @@ function Origin({ version: { merge, parent, name } }) {
 }
 
 export function Compare({ version }) {
-  const { S, by, state, isRobo, versionHead, branchTip, currentSnapshot, powerRecord } = useStudio()
+  const { S, by, state, isRobo, versionHead, branchTip, currentSnapshot, powerRecord, toneName } = useStudio()
   const old = version.data
   const switchable = branchTip(version) && version.seq !== versionHead
   const changed = JSON.stringify(old) !== JSON.stringify(S)
@@ -123,7 +123,7 @@ export function Compare({ version }) {
     ['输出', 'GPIO ' + old.pin, 'GPIO ' + S.pin],
     ['壁厚', old.wall + ' mm', S.wall + ' mm'],
     ['状态', state(old), state()],
-    ...(isRobo() ? [['供电', power(old), power(S)]] : []),
+    ...(isRobo() ? [['供电', power(old), power(S)], ['灯色', toneName(old), toneName(S)]] : []),
     ['引用素材', old.refs.length, S.refs.length],
     ['素材数量', old.nodes.length, S.nodes.length],
     ['需求', old.nodes.find(n => n.id === 'a')?.text || '—', by('a')?.text || '—'],

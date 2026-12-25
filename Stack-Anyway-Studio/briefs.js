@@ -25,6 +25,7 @@ const briefSheets = {
 }
 // A question passed on by subject, without a tool of its own.
 const briefTopics = {
+  tone: ['换眼睛的灯色，列出连带影响', '固件里写灯色的那一行、灯珠的电流'],
   light: ['把眼睛调到合适的亮度', '固件里的亮度设置'], face: ['改眼睛的图案', '现在的灯珠图案'], power: ['判断现在的供电够不够', '舵机、灯板和主控的电流'],
   runtime: ['估算能用多久', '电池容量和待机电流'], cost: ['算出总价', '用料清单和已知报价'], tilt: ['看清点头能转多大角度', '固件允许的角度范围'], bore: ['改镜头孔的大小', '前面板模型和现在的孔径'],
   inside: ['看清内部怎么装', 'RoboCam 的装配模型'], code: ['找到参数在哪一行', 'RoboCam 的固件源码'], board: ['找到线路接到哪里', '两块板的现有 PCB 数据'],

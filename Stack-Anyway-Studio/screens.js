@@ -75,6 +75,7 @@ const benchIdeas = [
   { at: 'circuit', title: '找线路', about: '高亮一条线，看它接到哪', q: '主控板上的供电线在哪？', topic: 'board' },
   { at: 'circuit', title: '估算待机', about: '待机电流对续航的影响', q: '待机电流会影响续航吗？', topic: 'runtime' },
   { at: 'firmware', title: '调眼睛亮度', about: '晚上放在桌边会不会太亮', q: '晚上眼睛太亮了', topic: 'light' },
+  { at: 'firmware', title: '换灯色', about: '固件和电流会跟着变', q: '灯改成暖白色', topic: 'tone' },
   { at: 'firmware', title: '找参数', about: '亮度、角度和接口在哪一行', q: '这些参数在固件哪里？', topic: 'code' },
   { at: 'desktop', title: '改表情', about: '换一个笑脸，或者自己画', q: '笑脸不好看，换一个', screen: 'mood' },
   { at: 'desktop', title: '改提醒时机', about: '看提醒为什么来晚了', q: '提醒为什么晚了两秒？', screen: 'timing' },
@@ -197,7 +198,7 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     }
   }
   // What an applied change reaches: only interfaces that read the same value, minus this one.
-  const readers = { hold: ['home', 'desktop', 'energy'], rows: ['home', 'desktop'], pixels: ['home', 'desktop'], bore: ['home', 'structure'] }
+  const readers = { hold: ['home', 'desktop', 'energy'], rows: ['home', 'desktop'], pixels: ['home', 'desktop'], bore: ['home', 'structure'], tone: ['home', 'firmware', 'circuit', 'desktop', 'energy'], light: ['firmware', 'circuit', 'energy'] }
   function ripple(values) {
     const u = ui(), reached = [...new Set(values.flatMap(v => readers[v] || []))].filter(k => k !== place() && places().includes(k))
     if (!reached.length) return
@@ -212,6 +213,7 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     const tone = place() === 'home' ? '' : bound(place())
     // Two interfaces can share a colleague, who then wears the colour of the open one.
     if (r && tone) agentColors[r] = tone
+    document.body.style.setProperty('--lamp', genTones[genTone(S)].hex)
     document.body.style.setProperty('--place-hue', tone || 'transparent')
     document.body.style.setProperty('--bench-hue', tone || '#ffffff')
     document.body.dataset.ink = benchInk(tone)

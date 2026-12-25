@@ -515,9 +515,15 @@ const rcLab = (() => {
       if (replace) out.cut.push(at)
       out.add[at] = add
     }
-    if (file === 'Config.h' && S.tune?.light && S.tune.light !== 14) {
+    const light = S.tune?.light || 14, tone = genTone(S)
+    if (file === 'Config.h' && (light !== 14 || tone !== genFirst)) {
       out.cut.push(8)
-      out.add[8] = [lines[7].replace(/= *\d+/, '= ' + S.tune.light)]
+      out.add[8] = [lines[7].replace(/= *\d+/, '= ' + light).replace(/\/\/.*/, '// ' + genTones[tone].say)]
+    }
+    if (file === 'RoboCam.ino' && tone !== genFirst) {
+      const at = genCode.display[1]
+      out.cut.push(at)
+      out.add[at] = [genPaint(lines[at - 1], tone)]
     }
     return out
   }
@@ -618,6 +624,12 @@ const rcLab = (() => {
   const screens = createScreens({ ui, cmd, generated: () => generator.list(), busy: k => !!ui().power && !powerJob.ready(k), touches: () => powerJob.touches() })
   const generator = createGenerator({ ui, show, ripple: v => screens.ripple(v), screen: () => screens.current(), cmd, icon, assembly, paint: paintTool, pcb, firmware, eyes: eyeFrame,
     refreshModel: () => disposeView.refresh?.(),
+    seeLine: ([file, line]) => {
+      if (!screens.has('firmware')) screens.make('firmware')
+      show('firmware')
+      openFile(files.indexOf(file), line)
+      flash(() => $('.elCode .elAdd'))
+    },
     fresh: (u) => Object.assign(u, cadInitial(), { isolated: null, camera: null, part: 0, explode: 0, tilt: 0, section: false }) })
   const verifier = createVerifier({ ui, cmd, screen: () => screens.current(), paint: repaintCad, act: () => disposeView.act?.() })
   const structureJob = createStructure({ ui, cmd, screen: () => screens.current(), paint: paintTool, refreshModel: () => disposeView.refresh?.() })
@@ -1521,6 +1533,7 @@ const rcLab = (() => {
     }
     // At rest the model shows its face, as on the delivery page. A rehearsal takes over the lamps.
     if (eng === 3) u.face3d = () => S.tune?.pixels || eyeFrame()
+    if (eng === 3) u.lampHue = () => generator.hue(u)
     if (eng === 3)
       disposeView = window.mountEngineeringCad(
         $('.elViewport'),
@@ -1955,6 +1968,16 @@ const rcLab = (() => {
       show('home')
       return true
     },
+    reset: () => { const u = ui(); if (u.power) u.power = null; generator.close(u, false) },
+    // Interfaces a demo starts with, as if an earlier request had made them.
+    prepare: keys => keys.forEach(k => screens.make(k)),
+    // Every line the project changes in the firmware, for the files handed over.
+    drafts: () => files.flatMap(file => {
+      const { add, cut } = drafted(file), lines = firmware[file].split('\n')
+      const rows = [...new Set([...cut, ...Object.keys(add).map(Number)])].sort((a, b) => a - b)
+        .flatMap(n => [cut.includes(n) ? `- ${n}: ${lines[n - 1]}` : `  ${n}: ${lines[n - 1]}`, ...(add[n] || []).map(s => '+ ' + s)])
+      return rows.length ? [`## ${file}\n\n\`\`\`diff\n${rows.join('\n')}\n\`\`\``] : []
+    }),
     showMonitor: () => { ui().monitor = true },
     mount,
     command,
