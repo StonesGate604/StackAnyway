@@ -13,18 +13,21 @@ header #versionHub {
   padding: 0 14px;
   gap: 6px;
   border-radius: 16px;
-  background: var(--version-fill);
-  color: #211b0e;
+  background: transparent;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
   transition: background-color .15s;
 }
-header #versionHub:hover,
+header #versionHub:not(.fresh):hover { background: color-mix(in srgb, var(--ink) 9%, transparent) }
+/* Yellow only while there is a version the person has not looked at. */
+header #versionHub.fresh { background: var(--version-fill); color: #211b0e }
+header #versionHub.fresh:hover,
 #modal.versionPanel .main:hover {
   background: color-mix(in srgb, var(--version-fill) 86%, white);
 }
-header #versionHub:active {
+header #versionHub.fresh:active {
   background: color-mix(in srgb, var(--version-fill) 90%, black);
 }
 header #versionHub:focus-visible {

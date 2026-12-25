@@ -4,13 +4,13 @@
 // Two levels. A place is where you are and which specialist you talk to. A tool is one
 // thing you can do there, and opens a panel (or, for the price list, a full page).
 const benchScreens = {
-  home: { name: '整机', about: '看整体，跑一遍', icon: 'Box', eng: 3, role: 0, room: 'main' },
+  home: { name: '整机', about: '看整体，跑一遍', icon: 'Device', eng: 3, role: 0, room: 'main' },
   ...Object.fromEntries(Object.entries(benchRecipes).map(([k, r]) => [k, benchDraw(r)])),
-  check: { name: '验证', icon: 'Activity', eng: 3, role: 0, room: 'main', host: 'home' },
-  cost: { name: '选型', icon: 'Package', eng: 5, role: 1, room: 'arch', host: 'home' },
-  stress: { name: '应力', icon: 'Activity', eng: 3, role: 4, room: 'structure', host: 'structure' },
-  clash: { name: '干涉', icon: 'Layers', eng: 3, role: 4, room: 'structure', host: 'structure' },
-  walls: { name: '壁厚', icon: 'Box', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  check: { name: '验证', icon: 'Flask', eng: 3, role: 0, room: 'main', host: 'home' },
+  cost: { name: '选型', icon: 'PartsList', eng: 5, role: 1, room: 'arch', host: 'home' },
+  stress: { name: '应力', icon: 'Gauge', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  clash: { name: '干涉', icon: 'Overlap', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  walls: { name: '壁厚', icon: 'WallThick', eng: 3, role: 4, room: 'structure', host: 'structure' },
   feed: { name: '供电路径', icon: 'Workflow', eng: 1, role: 2, room: 'hardware', host: 'circuit' },
   mood: { name: '表情', icon: 'Grid2X2', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
   timing: { name: '提醒时机', icon: 'Timer', eng: 4, role: 6, room: 'desktop', host: 'desktop' },

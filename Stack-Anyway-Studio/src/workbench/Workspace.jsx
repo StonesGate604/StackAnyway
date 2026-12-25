@@ -14,7 +14,7 @@ function Workbench() {
   </div>
 }
 
-const NoModel = () => <div className="wbEmpty"><Icon name="Box" size={36} /><h2>工作台</h2><p>这个项目还没有装配模型。</p><Command run="deck:eng3" className="main">打开 RoboCam 示例</Command></div>
+const NoModel = () => <div className="wbEmpty"><Icon name="Bench" size={36} /><h2>工作台</h2><p>这个项目还没有装配模型。</p><Command run="deck:eng3" className="main">打开 RoboCam 示例</Command></div>
 
 const pages = { workbench: Workbench, noModel: NoModel, handover: Handover, delivery: Delivery }
 

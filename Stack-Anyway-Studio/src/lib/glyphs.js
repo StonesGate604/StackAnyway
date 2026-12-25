@@ -45,8 +45,34 @@ SOFTWARE.
 
  */
 
+// One icon stands for one thing. Layers is the list of objects on the canvas and Box is a 3D
+// model or part; pages, interfaces and functions each have their own.
+// From Lucide, under the licence above.
+Object.assign(glyphs, {
+  Bench: '<path d="M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13"/><path d="m8 6 2-2"/><path d="m18 16 2-2"/><path d="m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  Compass: '<path d="m12.99 6.74 1.93 3.44"/><path d="M19.136 12a10 10 0 0 1-14.271 0"/><path d="m21 21-2.16-3.84"/><path d="m3 21 8.02-14.26"/><circle cx="12" cy="5" r="2"/>',
+  Route: '<path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/>',
+  ListTree: '<path d="M8 5h13"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/>',
+  Axis3d: '<path d="M13.5 10.5 15 9"/><path d="M4 4v15a1 1 0 0 0 1 1h15"/><path d="M4.293 19.707 6 18"/><path d="m9 15 1.5-1.5"/>',
+  CopyPlus: '<line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  Overlap: '<circle cx="15" cy="9" r="7"/><circle cx="9" cy="15" r="7"/>',
+  Gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  Battery: '<path d="M10 14v-4"/><path d="M22 14v-4"/><path d="M6 14v-4"/><rect x="2" y="6" width="16" height="12" rx="2"/>',
+  Flask: '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
+  PartsList: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  Factory: '<path d="M12 16h.01"/><path d="M16 16h.01"/><path d="M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M8 16h.01"/>',
+  Contents: '<path d="M16 5H3"/><path d="M16 12H3"/><path d="M16 19H3"/><path d="M21 5h.01"/><path d="M21 12h.01"/><path d="M21 19h.01"/>',
+  Clapperboard: '<path d="m12.296 3.464 3.02 3.956"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m6.18 5.276 3.1 3.899"/>',
+})
+
 // Drawn for this project, on the same 24-unit grid.
 Object.assign(glyphs, {
+  // The three pages and the whole product, drawn for this project.
+  Whiteboard: '<rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><rect x="5.8" y="6.8" width="5" height="5" rx="1"/><rect x="13.2" y="12.2" width="5" height="5" rx="1"/><path d="M10.8 9.3h3.4q1.5 0 1.5 1.5v1.4"/>',
+  Carton: '<path d="M4.5 9v9.5q0 1.5 1.5 1.5h12q1.5 0 1.5-1.5V9"/><rect x="2.5" y="4" width="19" height="5" rx="1.2"/><path d="M10 4v8.5l2-1.4 2 1.4V4"/>',
+  Device: '<rect x="3" y="3" width="18" height="10.5" rx="2.5"/><path d="M8 7v2.5M16 7v2.5M12 13.5V17M7 21v-2.5Q7 17 8.5 17h7q1.5 0 1.5 1.5V21"/>',
+  Explode: '<path d="M4 12h16M6.5 5h11M6.5 19h11M12 9.5v-2M12 14.5v2"/>',
+  WallThick: '<path d="M8 3v18M16 3v18M1.5 12H5m-2-2 2 2-2 2M22.5 12H19m2-2-2 2 2 2"/>',
   Lasso:
     '<path d="M7.5 16.5C1 14-.5 6 7.6 3.4c8-2.6 15.1 1.1 14.1 7.4-.6 4.2-5.6 7.3-10.1 6.8M10 20q1 2 4 2"/><circle cx="9" cy="17.5" r="2.6"/>',
   Shapes:

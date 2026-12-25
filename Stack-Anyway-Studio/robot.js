@@ -40,21 +40,21 @@ window.mountRobot = (host, wall, large, robo=false) => {
   let showEyes
   if (robo) {
     // Stylised Fusion v20 silhouette. The viewer does not import manufacturing dimensions.
-    const lime=mat(0x85d963), shadow=mat(0x4b973d), off=mat(0x182633)
-    const eye=mat(0x63ecff,.35,0,0x22c8ff)
-    box(3.55,1.78,1.53,.33,lime,0,.95,0)
+    const orange=mat(0xff794d), shadow=mat(0xc9532c), off=mat(0x182633)
+    const eye=mat(0xffffff,.35,0,0xd8d8d8)
+    box(3.55,1.78,1.53,.33,orange,0,.95,0)
     box(3.45-(wall-2)*.06,1.69-(wall-2)*.06,.24,.12,black,0,.95,.68)
     box(3.34-(wall-2)*.06,1.58-(wall-2)*.06,.10,.05,glass,0,.95,.765)
     const lens=(r,z,m)=>{disk(r,.032,m,0,1.29,z).rotation.x=Math.PI/2}
     lens(.18,.83,edge);lens(.148,.85,black);lens(.091,.872,mat(0x254763,.2))
-    disk(.35,.28,shadow,0,-.045,0); disk(.42,.12,lime,0,-.21,0)
-    box(2.05,.23,1.7,.10,lime,0,-.345,.03)
-    box(2.05,.34,.18,.066,lime,0,-.53,.79)
+    disk(.35,.28,shadow,0,-.045,0); disk(.42,.12,orange,0,-.21,0)
+    box(2.05,.23,1.7,.10,orange,0,-.345,.03)
+    box(2.05,.34,.18,.066,orange,0,-.53,.79)
     box(2.05,.17,1.46,.07,black,0,-.485,.015)
     const jaw=box(1.91,1.36,.26,.11,shadow,0,-1.02,-.5)
     jaw.rotation.x=-.41
-    box(1.91,.23,.6,.086,lime,0,-1.64,-.09)
-    const hinge=disk(.22,2.13,lime,0,-.41,-.58)
+    box(1.91,.23,.6,.086,orange,0,-1.64,-.09)
+    const hinge=disk(.22,2.13,orange,0,-.41,-.58)
     hinge.rotation.z=Math.PI/2
     const dots=[]
     for(const side of [-1,1])for(let y=0;y<6;y++)for(let x=0;x<6;x++){

@@ -38,9 +38,9 @@ body:not([data-theme='light']) .gnMetrics .good strong { color: #6fdca0 }
 .gnFace + .gnChips { margin-top: 10px }
 .gnEye { display: grid; grid-template-columns: repeat(6, 15px); gap: 3px }
 .gnEye :is(i, button) { height: 15px; border-radius: 3px; background: #23282e }
-.gnEye .on { background: color-mix(in srgb, #59ecff calc(var(--v)*100%), #23282e); box-shadow: 0 0 calc(var(--v)*9px) rgb(89 236 255 / calc(var(--v)*.65)) }
+.gnEye .on { background: color-mix(in srgb, #fff calc(var(--v)*100%), #23282e); box-shadow: 0 0 calc(var(--v)*9px) rgb(255 255 255 / calc(var(--v)*.65)) }
 .elCad .gnEye button { padding: 0; min-height: 0; width: 15px }
-.elCad .gnEye button:hover { outline: 1px solid #8cecff }
+.elCad .gnEye button:hover { outline: 1px solid #fff }
 .gnStack { position: relative; display: flex; height: 26px; border-radius: 7px; background: var(--soft) }
 .gnStack i { height: 100% } .gnStack i:first-child { border-radius: 7px 0 0 7px }
 .gnBars .s0 { background: #ff794d } .gnBars .s1 { background: #3f7be0 } .gnBars .s2 { background: #ffca3d }

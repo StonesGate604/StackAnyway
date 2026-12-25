@@ -14,7 +14,7 @@ const tools = [
   ['ink', 'Pen', '画笔 (P)'],
   ['lasso', 'Lasso', '圈选参考区域 (A)'],
   ['pic', 'Image', '插入图片或 3D 模型'],
-  ['addShot', 'Play', '插入分镜'],
+  ['addShot', 'Clapperboard', '插入分镜'],
   ['modelEntry', 'Box', '导入 3D 模型'],
   null,
   ['list', 'Layers', '画布对象'],

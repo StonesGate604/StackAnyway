@@ -665,7 +665,7 @@ function pickIdeas() {
     '对话上下文',
     item(
       'allObjects',
-      'Layers',
+      'Whiteboard',
       '所有已纳入素材',
       ideaGroups.count(list) + ' · 共 ' + ideaGroups.count(S.nodes),
       !sel.length,

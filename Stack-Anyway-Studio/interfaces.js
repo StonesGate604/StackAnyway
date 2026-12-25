@@ -11,11 +11,11 @@ const benchKit = {
 const benchRecipes = {
   circuit: { name: '电路', about: '两块板的走线和供电', icon: 'Cpu', role: 2, canvas: { type: 'pcb' }, left: { type: 'layers' }, bottom: ['scope'],
     say: '能帮我设计一下电路板吗', test: /(看|查|改).{0,3}(电路|走线|PCB|板子)$|(看|查|改).{0,3}(电路|PCB)(走线|板)/i },
-  structure: { name: '结构', about: '零件、受力和间隙', icon: 'Layers', role: 4, canvas: { type: 'cad' }, bottom: [], say: '能帮我改一下外壳吗', test: /(看|查|改).{0,3}结构|(设计|改|调整)(一下|一个)?(外壳|结构)(吗|吧|呢)?[？?。]?$/ },
+  structure: { name: '结构', about: '零件、受力和间隙', icon: 'Compass', role: 4, canvas: { type: 'cad' }, bottom: [], say: '能帮我改一下外壳吗', test: /(看|查|改).{0,3}结构|(设计|改|调整)(一下|一个)?(外壳|结构)(吗|吧|呢)?[？?。]?$/ },
   desktop: { name: '软件', about: '电脑上怎么提醒你', icon: 'Monitor', role: 6, canvas: { type: 'app' }, left: { type: 'parts' }, bottom: ['debug'],
     say: '能帮我做电脑上的提醒吗', test: /(做|设计).{0,4}电脑上.{0,3}提醒|电脑上.{0,4}提醒|(看|改).{0,3}(桌面)?软件/ },
   firmware: { name: '固件', about: '动作、亮度和协议', icon: 'CodeXml', role: 3, canvas: { type: 'firmware' }, left: { type: 'files' }, bottom: ['output', 'scope'], say: '能帮我写一下固件吗', test: /(写|做|设计)(一下|一个)?固件(吗|吧|呢)?[？?。]?$|(看|查|改).{0,3}固件(代码)?$/ },
-  produce: { name: '生产', about: '小批量怎么一步步做出来', icon: 'Package', role: 5, bottom: ['checks'], say: '帮我安排小批量生产',
+  produce: { name: '生产', about: '小批量怎么一步步做出来', icon: 'Factory', role: 5, bottom: ['checks'], say: '帮我安排小批量生产',
     test: /(安排|规划|准备|组织).{0,8}(生产|量产|制作)|生产(界面|流程|安排|计划)|小批量/,
     left: { type: 'list', title: '要准备的东西', items: [['外壳和背夹打印件', 1], ['主控板和灯板', 2], ['主控模组', 3], ['舵机和摄像头', 4], ['电源和线材', 5], ['包装和说明书', 7]] },
     canvas: { type: 'flow', title: '生产步骤 · 草稿', steps: [
@@ -24,7 +24,7 @@ const benchRecipes = {
       ['装头部', '依次装摄像头、灯板和俯仰舵机，合上前面板之前先点亮眼睛。'], ['装背夹', '主控板和背夹舵机装进背夹，留好线缆余量再合盖。'],
       ['逐台测试', '每台都播放一次完成提醒，看表情、动作和回位。'], ['装箱', '放入说明书和线材，贴上编号，方便以后追查。']] },
     checks: ['电路板还没有 Gerber 文件，工厂没法报价', '外壳还没有导出 STL', '电源型号还没有定', '这个顺序还没有真正装过一台'] },
-  energy: { name: '续航', about: '电池能撑多久', icon: 'Activity', role: 2, bottom: ['checks'], test: /(续航|能耗|耗电).{0,4}(界面|工作区|页面)/,
+  energy: { name: '续航', about: '电池能撑多久', icon: 'Battery', role: 2, bottom: ['checks'], test: /(续航|能耗|耗电).{0,4}(界面|工作区|页面)/,
     left: { type: 'controls', title: '使用情况', params: ['capacity', 'standby', 'alerts', 'hold'] },
     canvas: { type: 'curve', title: '待机电流和续航 · 估算', x: 'standby', y: 'runtime', metrics: ['runtime', 'average'] },
     checks: ['待机电流是假设值，要拿实物测', '转换效率按 85% 估算', '摄像头不在计算里，它需要接电脑'] },
@@ -62,7 +62,7 @@ function benchCheck(raw) {
   }
   const checks = list(raw.checks).map(s => text(s, 50)).filter(Boolean).slice(0, 6)
   if (checks.length && benchKit[canvas.type].eng === 6) bottom = ['checks']
-  return { name, about: text(raw.about, 18), icon: known(glyphs, raw.icon) ? raw.icon : 'Layers', role: benchRooms[raw.role] && raw.role > 1 ? raw.role : 4, canvas, left, bottom, checks, reply: text(raw.reply, 160) }
+  return { name, about: text(raw.about, 18), icon: known(glyphs, raw.icon) ? raw.icon : 'PanelsTopLeft', role: benchRooms[raw.role] && raw.role > 1 ? raw.role : 4, canvas, left, bottom, checks, reply: text(raw.reply, 160) }
 }
 async function benchCompose(q, open, signal) {
   const list = (o, f) => Object.entries(o).map(([k, v]) => `${k}: ${f(v)}`).join('; ')

@@ -198,7 +198,7 @@ function updateAssistant(force = false, view = null) {
   guide.sync()
   const badge = stage === 'canvas' ? ideaScope() : contextName()
   $('#ask').innerHTML =
-    I(ix ? roleIcon[current] : 'Layers', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)
+    I(rcLab.active() && benchAt ? benchAt.icon : stage === 'ship' ? 'Carton' : ix ? roleIcon[current] : sel.length ? 'SquareDashedMousePointer' : 'Whiteboard', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)
   $('#ask').title = '当前上下文 · ' + badge
   promptBox.disabled=false
   if(!prd.active()||current!==0)$('#bar .pvRef')?.remove()
@@ -288,19 +288,20 @@ function contextPicker() {
   pop('对话上下文', item('agent', 'Sparkles', '切换 AI 助手', getRole() ? roles[getRole()] : '跟随项目阶段'))
 }
 function installAssistant() {
-  $('#bar').onsubmit = (e) => {
-    e.preventDefault()
+  // Some previews block form submission, so sending does not depend on it.
+  const send = () => {
     const v = promptBox.value.trim()
     if (!v || isWorking()) return
     promptBox.value = ''
     composer()
     ask(v)
   }
+  $('#bar .sendChat').onclick = send
   promptBox.oninput = composer
   promptBox.onkeydown = (e) => {
     if (!e.isComposing && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      $('#bar').requestSubmit()
+      send()
     }
   }
   thread.onscroll = () => {
@@ -452,7 +453,7 @@ function ideasAction(c, id) {
       pop(
         '添加到对话',
         (stage === 'canvas'
-          ? item('chatContext', 'Layers', '引用画布内容') +
+          ? item('chatContext', 'Whiteboard', '引用画布内容') +
             item('attachPicture', 'ImagePlus', '添加图片', '放到画布并选中') +
             item('modelEntry', 'Box', '导入 3D 模型', '选择模型或零件作为参考')
           : '') +

@@ -2,7 +2,7 @@ import { memo } from 'react'
 
 // The engine drives the player's state.
 export default memo(function DemoPlayer() {
-  return <div id="demoPlayer" role="group" aria-label="原型演示播放器" hidden>
+  return <div id="demoPlayer" className="demoOnly" role="group" aria-label="原型演示播放器" hidden>
     <div className="demoGrip" title="拖动播放器" aria-hidden="true"></div>
     <button type="button" id="guidePlay" data-c="guidePlay" aria-label="自动演示">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">

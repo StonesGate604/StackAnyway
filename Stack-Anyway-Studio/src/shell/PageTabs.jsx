@@ -4,9 +4,9 @@ import { Command, cx } from '../lib/ui.jsx'
 
 const font = 'Segoe UI, Microsoft YaHei UI, PingFang SC, sans-serif'
 const pages = [
-  { id: 'canvas', name: '白板', icon: 'Layers', viewBox: '17 0 58 34', x: 18, wide: 62 },
-  { id: 'engine', name: '工作台', icon: 'Box', viewBox: '11 0 71 34', x: 12, wide: 76 },
-  { id: 'ship', name: '交付', icon: 'Package', viewBox: '17 0 58 34', x: 18, wide: 62 },
+  { id: 'canvas', name: '白板', icon: 'Whiteboard', viewBox: '17 0 58 34', x: 18, wide: 62 },
+  { id: 'engine', name: '工作台', icon: 'Bench', viewBox: '11 0 71 34', x: 12, wide: 76 },
+  { id: 'ship', name: '交付', icon: 'Carton', viewBox: '17 0 58 34', x: 18, wide: 62 },
 ]
 
 const PageMark = ({ page, icon }) =>
