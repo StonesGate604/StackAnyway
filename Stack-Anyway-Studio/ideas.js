@@ -288,19 +288,20 @@ function contextPicker() {
   pop('对话上下文', item('agent', 'Sparkles', '切换 AI 助手', getRole() ? roles[getRole()] : '跟随项目阶段'))
 }
 function installAssistant() {
-  $('#bar').onsubmit = (e) => {
-    e.preventDefault()
+  // Some previews block form submission, so sending does not depend on it.
+  const send = () => {
     const v = promptBox.value.trim()
     if (!v || isWorking()) return
     promptBox.value = ''
     composer()
     ask(v)
   }
+  $('#bar .sendChat').onclick = send
   promptBox.oninput = composer
   promptBox.onkeydown = (e) => {
     if (!e.isComposing && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      $('#bar').requestSubmit()
+      send()
     }
   }
   thread.onscroll = () => {
