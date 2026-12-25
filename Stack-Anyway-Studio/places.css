@@ -21,18 +21,19 @@ body[data-phase='engine'] {
 
 .wbNav button { color: var(--on) }
 .wbWhere { position: relative; flex: none }
-.wbNav .wbPlace { position: relative; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 12px 0 8px; border-radius: 12px; background: var(--place-hue); color: #15171c; font-size: 17px }
+.wbNav .wbPlace { position: relative; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px 0 6px; border-radius: 10px; background: var(--place-hue); color: #15171c; font-size: 15px }
 .wbNav .wbPlace[aria-expanded='true'] { background: var(--place-hue) !important }
-.wbPlace b { font-weight: 680 } .wbPlace .wbMark { width: 27px; height: 27px }
+.wbPlace b { font-weight: 680 } .wbPlace .wbMark { width: 23px; height: 23px }
 body[data-place='home'] .wbNav .wbPlace { background: #e3e6eb } .wbNav .wbPlace:hover { box-shadow: 0 0 0 2px #15171c26 }
 .wbCut { width: 1px; height: 24px; background: currentColor; opacity: .22; flex: none }
-.wbNav .wbTab { height: 38px; padding: 0 13px 0 11px; font-weight: 500 }
+.wbNav :is(.wbTab, .wbMenu) { height: 34px }
+.wbNav .wbTab { padding: 0 13px 0 11px; font-weight: 500 }
 .wbNav .wbTab:hover, .wbNav .wbMenu:hover, .wbNav .wbShut:hover { background: color-mix(in srgb, var(--on) 9%, transparent); color: var(--on) }
 body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, var(--on) 9%, transparent) ; color: var(--on); font-weight: 650 }
-.wbNav .wbShut { margin: 6px 2px 0 -2px; color: var(--on) }
+.wbNav .wbShut { margin: 4px 2px 0 -2px; color: var(--on) }
 .wbDot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 2px #fff } .wbPlace .wbDot { position: absolute; top: -2px; right: -2px }
 .wbTab.wbBusy .glyph, .wbTab.wbBusy > :first-child, .wbPlace.wbBusy .wbMark { animation: wbPulse 1.3s ease-in-out infinite }
-.wbNav .wbList button { color: var(--ink) } .wbWhere .wbList { top: 48px }
+.wbNav .wbList button { color: var(--ink) } .wbWhere .wbList { top: 42px }
 .wbPlaces > div { display: flex; align-items: center; border-radius: 10px } .wbPlaces > div.chosen { background: color-mix(in srgb, var(--tab-hue) 26%, transparent) }
 .wbNav .wbPlaces > div > button:first-child { flex: 1; display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; row-gap: 0; align-items: center; justify-items: start; padding: 8px 12px 8px 9px } .wbPlaces .wbMark { grid-row: 1/3; width: 36px; height: 36px }
 .wbPlaces small { grid-column: 2 } .wbPlaces .wbDot { grid-column: 3; grid-row: 1/3 } .wbNav .wbPlaces b { font-size: 15px }
