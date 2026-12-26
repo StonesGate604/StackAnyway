@@ -60,7 +60,7 @@ function rehearseAlert({ oneByOne, hold, limit, lamps, board = .35 }) {
 }
 
 // ── What has to be true before anyone builds it ──
-const proofKey = (s, keys) => JSON.stringify(keys.map(k => ({ power: s.power?.plan || '', cad: s.cadEdits || {}, light: s.tune?.light ?? 14, pixels: s.tune?.pixels || '', sec: s.sec, order: !!s.tune?.oneByOne })[k]))
+const proofKey = (s, keys) => JSON.stringify(keys.map(k => ({ power: s.power?.plan || '', cad: s.cadEdits || {}, light: s.tune?.light ?? 14, pixels: s.tune?.pixels || '', sec: s.sec, order: !!s.tune?.oneByOne, color: s.tune?.color })[k]).filter(x => x !== undefined))
 const oneByOne = (s = S) => !!(s.power || s.tune?.oneByOne)
 const measured = (id, s = S) => {
   const m = s.measured?.[id]
@@ -69,18 +69,18 @@ const measured = (id, s = S) => {
 const proofItems = [
   { id: 'react', name: '提醒多久后亮眼', unit: '毫秒', needs: ['power', 'order'], how: '用手机慢动作拍下任务完成到眼睛亮起。',
     basis: '固件每 15 毫秒转 1°，动作结束后亮眼。电脑和 USB 的延迟没有算进去。', sim: r => `${Math.round(r.lit / 10) * 10} 毫秒` },
-  { id: 'peak', name: '整机峰值电流', unit: 'A', needs: ['power', 'light', 'pixels', 'order'], how: '电流表串在 5 V 供电上，播放一次提醒，记最大值。',
+  { id: 'peak', name: '整机峰值电流', unit: 'A', needs: ['power', 'light', 'pixels', 'order', 'color'], how: '电流表串在 5 V 供电上，播放一次提醒，记最大值。',
     basis: '舵机按堵转电流 1.0 A 一颗算最坏情况，主控按 0.35 A，不含摄像头。', sim: r => `${r.peak.toFixed(2)} A`,
     est: v => `${genMetrics.peak.value(v).toFixed(2)} A` },
   { id: 'supply', name: '电源能给多少电流', unit: 'A', needs: ['power'], how: '接电子负载，读电压掉到 4.75 V 之前的电流。',
     basis: '还没有定电源型号，按 3 A 假设。', est: v => `${v.supply} A`, when: s => !s.power },
-  { id: 'standby', name: '待机电流', unit: 'mA', needs: ['power'], how: '拔掉 USB，静置 10 分钟后读平均值。',
-    basis: '假设值。低于 45 mA 时 IP5306 会自动关断。', est: v => `${v.standby} mA`, when: s => !!s.power },
-  { id: 'runtime', name: '续航', unit: '小时', needs: ['power', 'light', 'pixels', 'order'], how: '充满后按平时的提醒次数放电，直到关机。',
+  { id: 'standby', name: '待机电流', unit: 'mA', needs: ['power', 'light', 'color'], how: '拔掉 USB，静置 10 分钟后读平均值。',
+    basis: '假设值，已算上眼睛平时亮着的电流。低于 45 mA 时 IP5306 会自动关断。', est: v => `${genIdle(v).toFixed(0)} mA`, when: s => !!s.power },
+  { id: 'runtime', name: '续航', unit: '小时', needs: ['power', 'light', 'pixels', 'order', 'color'], how: '充满后按平时的提醒次数放电，直到关机。',
     basis: '按电池容量、转换效率 85% 和待机电流计算。', est: v => `${genMetrics.runtime.value(v).toFixed(1)} 小时`, when: s => !!s.power },
   { id: 'reach', name: '点头时会不会碰到自己', needs: ['cad'], how: '断电后用手慢慢转到两端，听有没有刮擦声。',
     basis: '按 Fusion v20 的舵机轴线转动外壳。固件允许离开中位 30° 和 40°，比这个范围大。', fact: () => `低头 ${clashEdge.down.toFixed(0)}° 会碰到`, bad: true },
-  { id: 'glare', name: '晚上看眼睛刺不刺眼', needs: ['light', 'pixels'], how: '关灯，坐在平时的位置看 1 分钟。', basis: '每个人感受不同，只能拿实物看。' },
+  { id: 'glare', name: '晚上看眼睛刺不刺眼', needs: ['light', 'pixels', 'color'], how: '关灯，坐在平时的位置看 1 分钟。', basis: '每个人感受不同，只能拿实物看。' },
   { id: 'clamp', name: '夹在显示器上稳不稳', needs: ['power', 'cad'], how: '夹到显示器上连续播放 20 次提醒，看有没有滑动。', basis: '夹持力和屏幕边框有关，模型里算不出来。' },
   { id: 'cable', name: '转头时线会不会拉紧', needs: ['power', 'cad'], how: '手动把头转到两端，看线缆有没有绷直。', basis: '线缆没有画进 Fusion 模型。' },
 ]
@@ -91,7 +91,7 @@ function proofs(s = S) {
   const v = proofValues(s)
   return proofItems.filter(p => !p.when || p.when(s)).map(p => {
     const done = s.measured?.[p.id], sim = p.sim && s.rehearsal
-    const live = done && done.key === proofKey(s, p.needs), fresh = sim && (sim.ok || p.id !== 'react') && sim.key === proofKey(s, ['power', 'light', 'pixels', 'sec', 'order'])
+    const live = done && done.key === proofKey(s, p.needs), fresh = sim && (sim.ok || p.id !== 'react') && sim.key === proofKey(s, ['power', 'light', 'pixels', 'sec', 'order', 'color'])
     const level = live ? 'measured' : fresh || p.fact ? 'simulated' : p.est ? 'estimate' : 'none'
     const value = live ? p.unit ? `${done.value} ${p.unit}` : done.ok ? '通过' : '没通过' : p.fact ? p.fact() : fresh ? p.sim(sim) : p.est ? p.est(v) : p.sim ? sim?.ok === false ? '没跑完' : '还没跑' : '要拿实物试'
     const bad = live ? done.ok === false : p.bad || p.id === 'peak' && +value.split(' ')[0] > v.supply
@@ -156,7 +156,7 @@ function createVerifier({ ui, cmd, screen, paint, act }) {
   // The verdict is stored with a key of everything it depended on.
   function settle(r) {
     const ok = r.failAt == null
-    S.rehearsal = { key: proofKey(S, ['power', 'light', 'pixels', 'sec', 'order']), ok, peak: r.peak, lit: r.lit, limit: r.limit, at: Date.now() }
+    S.rehearsal = { key: proofKey(S, ['power', 'light', 'pixels', 'sec', 'order', 'color']), ok, peak: r.peak, lit: r.lit, limit: r.limit, at: Date.now() }
     S.test = ok ? 'ok' : 'fail'
     S.confirmed ||= ok
     S.note = ok ? `整机仿真通过，峰值 ${r.peak.toFixed(2)} A` : `仿真停在转头，峰值 ${r.peak.toFixed(2)} A 超过 ${r.limit} A`

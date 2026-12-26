@@ -76,6 +76,27 @@ const demoDeck = (() => {
       if (rcLab.forget('circuit')) ask('能帮我设计一下电路板吗？')
       return true
     }
+    // Its own copy: the battery is in the clip and the lamps are still the firmware's cyan.
+    if (key === 'lamp') {
+      const old = recent().find(([, p]) => p.data.demoSlot === 'lamp')
+      if (old) chooseProject(old[0])
+      else {
+        guide.jump(13, true)
+        S.demoSlot = 'lamp'
+        S.handoff = 'engine'
+        projectReach = 2
+        S.confirmed = true
+      }
+      S.power = { plan: 'clip', quotes: {}, rule: 'wire' }
+      S.tune = { ...S.tune, color: 'cyan', light: 14 }
+      save()
+      openView('eng3')
+      rcLab.reset()
+      rcLab.prepare(['structure', 'circuit', 'firmware'])
+      rcLab.show('home')
+      ask('灯改成白色')
+      return true
+    }
     if (key === 'check') {
       command('deck:eng3')
       ask('把完成提醒跑一遍')

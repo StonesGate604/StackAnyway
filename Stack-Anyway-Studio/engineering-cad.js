@@ -382,7 +382,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     lamps.visible = !!eye && groups[1].visible
     lamps.position.copy(groups[1].position)
     lamps.rotation.copy(groups[1].rotation)
-    if (eye) for (const lamp of lamps.children) lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0
+    const hue = u.lampHue?.() || '#ffffff'
+    if (eye) for (const lamp of lamps.children) lamp.material.color.set(hue), lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0
   }
   // r8 is the rear cover of the clip, the only shell part this change moves.
   const cover = groups[5].children[1], coverHome = cover.matrix.clone()
