@@ -31,14 +31,6 @@ const art =
 fs.writeFileSync('agent-art.js', art)
 const preview = '../Stack-Anyway-Previews'
 fs.mkdirSync(preview, { recursive: true })
-// Preserve the prism colors, only change the lettering for white surfaces.
-fs.writeFileSync(
-  'assets/stack-anyway-ink.svg',
-  read('assets/stack-anyway.svg').replace(
-    'id="Stack-Anyway-Stack-Anyway" fill="#fff"',
-    'id="Stack-Anyway-Stack-Anyway" fill="#181b22"',
-  ),
-)
 fs.writeFileSync(
   preview + '/Agent-Playground.html',
   read('agent-playground.html')
