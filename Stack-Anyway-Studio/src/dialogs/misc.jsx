@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStudio } from '../bridge.js'
 import { Command } from '../lib/ui.jsx'
+import { atMost } from '../lib/language.js'
 
 export function References({ pending = [] }) {
   const { S, refs, saveReferences } = useStudio()
@@ -13,7 +14,7 @@ export function References({ pending = [] }) {
     <p>只把勾选的内容写入方案，其他探索留在画布上。</p>
     {S.nodes.filter(n => n.type !== 'light').map(n => <label key={n.id} className="tick">
       <input type="checkbox" name="ref" checked={ids.includes(n.id)} onChange={e => toggle(n.id, e.target.checked)} />
-      <span>{n.title}<small>{(n.text || '图片').slice(0, 52)}</small></span></label>)}
+      <span>{n.title}<small>{(n.text || '图片').slice(0, atMost(52))}</small></span></label>)}
     <button type="button" className="main" onClick={() => chosen.length ? saveReferences(chosen) : setAsked(true)}>更新引用</button>
     <Command run="canvas" className="wide">返回画布</Command>
     {asked && !chosen.length && <p>请至少选一个素材</p>}

@@ -163,7 +163,7 @@ async function importBoardFile(file, p) {
   } catch (e) {
     console.warn('Model import', e)
     meshStatus(
-      /^[\u4e00-\u9fff]|^GLB|^STL/.test(e.message)
+      /^[\u4e00-\u9fff]|^GLB|^STL/.test(e.message) || inEnglish && e.constructor === Error && e.message
         ? e.message
         : '无法读取模型，请检查格式、文件完整性及 WebGL 支持。',
       true,

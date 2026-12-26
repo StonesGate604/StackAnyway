@@ -129,7 +129,7 @@ function pace(m,project,key){
   if(m.planId||m.applied||!(stage==='canvas'||stage==='design'&&isRobo()))return m.planId?relayTiming.report:2040
   const wait=thinkLabel(m)?(m.guideTurn===7||m.guideTurn===8?3880:2870):Math.min(2540,1230+m.q.length*29)
   if(reducedMotion.matches)return wait
-  const text=Array.from(m.a||'')
+  const text=Array.from(spaced(m.a)||'')
   const duration=Math.min(4400,text.length*52)
   setTimeout(()=>{
     if(pid!==project||!pendingTurns.has(m))return

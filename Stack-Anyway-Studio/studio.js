@@ -26,7 +26,7 @@ let library = {},
   dispose = () => {},
   snapshotId = 0
 const stamp = () =>
-  new Date().toLocaleString('zh-CN', {
+  new Date().toLocaleString(inEnglish ? 'en-US' : 'zh-CN', {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -726,7 +726,7 @@ function ask(q) {
         ? '画布上有这些想法，哪些是第一版必须解决的？\n' +
           parts
             .slice(0, 5)
-            .map((n) => '· ' + (n.text || n.title).slice(0, 110))
+            .map((n) => '· ' + (n.text || n.title).slice(0, atMost(110)))
             .join('\n')
         : '可以先把这个想法放到画布上。再想一想，谁会在什么场景下用到它？'
     postTurn({
@@ -848,7 +848,7 @@ function ask(q) {
               ? '的持续时间是 ' + S.sec + ' 秒。'
               : n.type === 'picture'
                 ? '是参考图片，暂不解析图像。'
-                : (n.text || '已选中').slice(0, 160)),
+                : (n.text || '已选中').slice(0, atMost(160))),
         )
         .join('\n') + '\n可以在设计页核对引用范围。',
       'design',

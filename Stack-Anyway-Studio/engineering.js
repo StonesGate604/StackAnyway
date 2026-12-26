@@ -925,8 +925,8 @@ const rcLab = (() => {
       /(?:向|往|朝)?([上下左右前后])(?:方|边)?(?:挪|移|偏|调|抬|推|退|滑)|(?:挪|移|调)(?:动)?(?:到|向|往)([上下左右前后])/,
     )
     if (move && !hole && !/开孔|厚度|壁厚|倒角|圆角|改为|改成|移到|旋转|镜头|螺丝/.test(q)) {
-      const dir = move[1] || move[2],
-        index = '左右前后下上'.indexOf(dir),
+      const dir = (move[1] || move[2]).toLowerCase(),
+        index = ['左', '右', '前', '后', '下', '上'].indexOf(dir),
         axis = Math.floor(index / 2)
       const xyz = edits[id] || [0, 0, 0],
         len = round(amount ?? 2)

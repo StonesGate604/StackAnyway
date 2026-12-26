@@ -144,7 +144,7 @@ function reviewPlan(source, message) {
   const tasks = review
     .filter(([key]) => roleOf(key) !== roleOf(source))
     .map(([key, label, result]) => ({ key, label, result }))
-  return { tasks, summary, report: report || message.a.slice(0, 220) }
+  return { tasks, summary, report: report || message.a.slice(0, atMost(220)) }
 }
 function planTurn(m, source) {
   const review = reviewPlan(source, m)
@@ -166,7 +166,7 @@ function planTurn(m, source) {
     iteration: true,
     proposal: m.proposal,
     applied: !!m.applied,
-    question: m.q.slice(0, 160),
+    question: m.q.slice(0, atMost(160)),
     start: Date.now(),
     rev: S.rev,
     pin: S.pin,

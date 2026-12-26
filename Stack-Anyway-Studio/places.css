@@ -93,6 +93,7 @@ body[data-phase='engine']:has(.wbMain > .cadWorkspace) {
   & .wbMain .elCad:has(.cadPanel:not([hidden])) .cadAxis { right: calc(var(--panel) + 20px) }
   & .wbMain .elCad:has(.cadViews, .cadRange:not([hidden])) .cadAxis { top: 126px }
   & .wbMain :is(.cadTip, .pwSaved) { top: 72px }
+  & .wbMain .pwVersus { top: 72px }
   & .wbMain .cadBottom { bottom: 16px }
   /* The bar that applies a change floats too, and the model keeps clear of it. */
   & .wbMain .cadOverlay > .cadBottom:is(.pwDock, .cadReview) { inset: auto 4px 16px 16px; border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--float) }

@@ -472,7 +472,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   function answer(q) {
     const s = summary(),
-      found = parts.findIndex((m) => q.includes(m.title) || q.includes(m.title.slice(0, 2)))
+      found = parts.findIndex((m) => q.includes(m.title) || (!inEnglish && q.includes(m.title.slice(0, 2))))
     const i = /舵机/.test(q)
       ? 2
       : /镜头/.test(q)

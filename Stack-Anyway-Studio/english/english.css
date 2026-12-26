@@ -1,0 +1,30 @@
+/* Loaded only in the English edition, for places where English words need more room. */
+html[data-edition] .time:before { content: 'Duration' }
+html[data-edition] #world [contenteditable='plaintext-only']:empty:before { content: 'Type text' }
+
+html[data-edition] header #phases button, html[data-edition] header #phases button.here { flex-basis: 154px }
+html[data-edition] header #phases [data-c='engine'], html[data-edition] header #phases [data-c='engine'].here { flex-basis: 158px }
+html[data-edition] header #phases [data-c='engine'].synced { flex-basis: 212px }
+html[data-edition] header #phases [data-c='ship'], html[data-edition] header #phases [data-c='ship'].here { flex-basis: 130px }
+@media (max-width: 1240px) {
+  html[data-edition] header #phases small { display: none }
+  html[data-edition] header #phases [data-c='engine'].synced { flex-basis: 158px }
+}
+
+html[data-edition] #modal.demoDeck { width: min(860px, calc(100vw - 24px)) }
+
+html[data-edition] .bwSteps li { grid-template-columns: 18px 88px 1fr }
+html[data-edition] .hoPage .hoSteps li > button b { white-space: normal; min-width: 0 }
+html[data-edition] .hoPage .hoSteps li > button i { flex: none }
+/* A colleague's title bar: the role keeps its full name, so sharing shows its icon only. */
+html[data-edition] .assistantHead:not(:has(.headerMark[data-agent='0'])) {
+  & #shareChat { width: 32px; padding: 0; gap: 0; font-size: 0; justify-content: center }
+  & #shareChat svg { display: block !important; flex: none }
+  & h2 { letter-spacing: 0; margin-left: 4px }
+}
+html[data-edition] .pwVersus { width: 372px }
+@container tools (max-width: 620px) {
+  html[data-edition] #sfDevice { max-width: 74px }
+  html[data-edition] .elRoot .sfSwap button { padding: 0 8px }
+}
+html[data-edition] .elRoot :not([data-look='pill']) > .sfPop { width: 47% }

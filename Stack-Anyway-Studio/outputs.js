@@ -51,7 +51,7 @@ const outputs = (() => {
   }
 
   // ── The deck ──
-  const flat = s => String(s || '').replace(/\s*\n\s*/g, '')
+  const flat = s => String(s || '').replace(/\s*\n\s*/g, inEnglish ? ' ' : '')
   const noteText = (id, fallback) => flat(by(id)?.text || fallback)
   async function slides(facts) {
     const frames = stories()
@@ -63,7 +63,7 @@ const outputs = (() => {
     const pages = []
     const add = (name, els, fill = paper) => pages.push({ name, fill, els })
     add('封面', [pic(500, 0, 780, 624, shots.hero), text(72, 236, 560, S.title, 92, { bold: true, title: true }), text(76, 366, 460, '任务做完了，它朝你笑一下', 28),
-      text(76, 632, 500, `v${S.rev}  ·  ${new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}`, 17, { color: low })])
+      text(76, 632, 500, `v${S.rev}  ·  ${new Date().toLocaleDateString(inEnglish ? 'en-US' : 'zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}`, 17, { color: low })])
     add('问题', [heading('写东西时，总要切过去看它做完没有'),
       ...(frames[1] ? [pic(72, 150, 540, 292, frames[1])] : []),
       ...[['我在写作', noteText('idea-first', '让 Codex 在后台整理设计参考。'), '#ffe182'], ['等它的时候', noteText('idea-switch', '总忍不住切回去看，刚才写到哪儿了？'), '#ffb8a8'],
@@ -78,7 +78,7 @@ const outputs = (() => {
     add('产品结构', [pic(40, 104, 720, 576, shots.open), heading('拆开看，它由这几部分组成'),
       ...parts.flatMap(([a, b], i) => { const y = 168 + i * (facts.power ? 98 : 118); return [...(i ? [line(790, y - 18, 418)] : []), text(790, y, 418, a, 25, { bold: true }), text(790, y + 37, 418, b, 18, { color: low })] })])
     if (trail.length) add('改动', [heading('这一版按这些话改过'),
-      ...trail.flatMap((t, i) => { const y = 166 + i * 128; return [...(i ? [line(72, y - 22, 1136)] : []), text(72, y, 440, '「' + flat(t.from.text).slice(0, 44) + '」', 22, { bold: true }), text(560, y, 648, (t.fix ? '纠正：' : '') + t.what, 20, { color: low })] })])
+      ...trail.flatMap((t, i) => { const y = 166 + i * 128; return [...(i ? [line(72, y - 22, 1136)] : []), text(72, y, 440, '「' + flat(t.from.text).slice(0, atMost(44)) + '」', 22, { bold: true }), text(560, y, 648, (t.fix ? '纠正：' : '') + t.what, 20, { color: low })] })])
     const two = list.length > 6
     add('验证', [heading('哪些算过，哪些还没测'),
       ...list.slice(0, 12).flatMap((p, i) => { const x = two && i % 2 ? 664 : 72, w = two ? 544 : 1136, y = 152 + (two ? Math.floor(i / 2) : i) * 80
@@ -96,7 +96,7 @@ const outputs = (() => {
     const rows = []
     for (const para of s.split('\n')) {
       let row = ''
-      for (const part of para.match(/[A-Za-z0-9_.‑\-¥%]+|./gu) || ['']) {
+      for (const part of para.match(inEnglish ? /\s|[^\s]+/gu : /[A-Za-z0-9_.‑\-¥%]+|./gu) || ['']) {
         if (row && ctx.measureText(row + part).width > w && !/[，。、；：！？」）]/.test(part)) { rows.push(row); row = part.trimStart() } else row += part
       }
       rows.push(row)
@@ -144,7 +144,7 @@ const outputs = (() => {
           return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="图片 ${id}" descr="${xml(page.name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId${links.length}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${frame(e)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`
         }
         if (e.t === 'box') return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="形状 ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${frame(e)}<a:prstGeom prst="${e.r ? 'roundRect' : 'rect'}"><a:avLst>${e.r ? `<a:gd name="adj" fmla="val ${Math.round(e.r / Math.min(e.w, e.h) * 100000)}"/>` : ''}</a:avLst></a:prstGeom>${fill(e.fill)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`
-        const run = `<a:rPr lang="zh-CN" altLang="en-US" sz="${Math.round(e.size * 75)}" b="${e.bold ? 1 : 0}" dirty="0">${fill(e.color)}<a:latin typeface="Microsoft YaHei"/><a:ea typeface="Microsoft YaHei"/></a:rPr>`
+        const run = `<a:rPr lang="${inEnglish ? 'en-US' : 'zh-CN'}" altLang="en-US" sz="${Math.round(e.size * 75)}" b="${e.bold ? 1 : 0}" dirty="0">${fill(e.color)}<a:latin typeface="${inEnglish ? 'Segoe UI' : 'Microsoft YaHei'}"/><a:ea typeface="Microsoft YaHei"/></a:rPr>`
         const h = (e.lines?.length || 1) * e.size * 1.36 + 4
         return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${e.title ? '标题' : '文字'} ${id}"/><p:cNvSpPr${e.title ? '><a:spLocks noGrp="1"/></p:cNvSpPr>' : ' txBox="1"/>'}<p:nvPr>${e.title ? '<p:ph type="title"/>' : ''}</p:nvPr></p:nvSpPr><p:spPr>${frame({ ...e, h })}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>${e.s.split('\n').map(s => `<a:p><a:pPr algn="${e.align === 'r' ? 'r' : e.align === 'c' ? 'ctr' : 'l'}"/><a:r>${run}<a:t>${xml(s)}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sp>`
       }).join('')

@@ -94,7 +94,7 @@ function intentMenu() {
         (nodes.length > 1
           ? ' · ' + nodes.length + ' 项'
           : n.part
-            ? ' · ' + esc(n.part.name.slice(0, 16))
+            ? ' · ' + esc(n.part.name.slice(0, atMost(16)))
             : ''),
     ) +
       `<div class="useGrid">${uses.map(([u, txt, icon], i) => `<button data-do="usage:${i}" aria-pressed="${value === u}" title="${txt}">${I(icon, 15)}${u}</button>`).join('')}</div>

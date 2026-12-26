@@ -228,7 +228,7 @@ function showColors() {
 // A note becomes a request in the workbench. Whatever is applied for it keeps the
 // note as its source, so the delivery page can lead back here.
 function bringNote(n) {
-  const q = n.ask || [n.title, n.text].filter((s, i, all) => s && all.indexOf(s) === i).join('：').replace(/\s*\n\s*/g, '').slice(0, 160)
+  const q = n.ask || [n.title, n.text].filter((s, i, all) => s && all.indexOf(s) === i).join('：').replace(/\s*\n\s*/g, inEnglish ? ' ' : '').slice(0, atMost(160))
   const from = { id: n.id, text: (n.text || n.title).replace(/\s*\n\s*/g, '') }
   sel = []
   go('engine')
@@ -408,7 +408,7 @@ function editHere(id, field = 'text', isNew = false) {
       n[field] = v
       designBoard.changed(n)
       if ((n.simple && !n.journey && n.form!=='titledNote' && !n.guide) || n.type === 'shape' || (n.type === 'textnode' && !n.form?.includes('copyBlock')))
-        n.title = v.split('\n')[0].slice(0, 28) || titleType(n)
+        n.title = v.split('\n')[0].slice(0, atMost(28)) || titleType(n)
     }
     t.textContent = n[field] || ''
     wire()

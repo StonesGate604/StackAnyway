@@ -214,7 +214,7 @@ const inspiration = (() => {
       )
     const only = q.match(/(?:只留|只要|只保留|保留|就用|喜欢|选中?)第?([一二三四五六1-6])张/)
     if (only && prev && !/不喜欢|别选|不选|不保留|张[和跟、]/.test(q)) {
-      const i = Number(only[1]) || '一二三四五六'.indexOf(only[1]) + 1
+      const i = Number(only[1]) || ['一', '二', '三', '四', '五', '六'].indexOf(only[1].toLowerCase()) + 1
       const cards = present(p, prev)
       if (!cards[i - 1]) return null
       const keep = find(p, cards[i - 1])

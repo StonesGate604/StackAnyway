@@ -140,7 +140,7 @@ const ideaGroups = (() => {
           ' 项）\n' +
           snippets
             .slice(0, 2)
-            .map((s) => '· ' + (s.length > 72 ? s.slice(0, 71) + '…' : s))
+            .map((s) => '· ' + (s.length > atMost(72) ? s.slice(0, atMost(72) - 1) + '…' : s))
             .join('\n')
         )
       }),
