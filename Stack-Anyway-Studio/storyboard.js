@@ -422,7 +422,7 @@ function mountStoryboard(host, api) {
       白: '#ffffff',
       橙: '#ff9655',
     }
-    const color = Object.entries(palette).find(([k]) => q.includes(k))
+    const color = Object.entries(palette).find(([k]) => q.toLowerCase().includes(k))
     const blink = /眨|闪烁/.test(q),
       quiet = /只更新状态|静默|不要表情|不.{0,2}(微笑|笑脸)|取消表情/.test(q)
     const editsFace = blink || quiet || /笑|眼睛|表情|眼神/.test(q) || color

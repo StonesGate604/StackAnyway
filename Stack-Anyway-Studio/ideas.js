@@ -74,7 +74,7 @@ function response(text, actions = '', speaker = 0) {
 }
 function seed() {
   if(isRobo())return roboSeed()
-  const desc = esc((by('a').text || label()).slice(0, 180))
+  const desc = esc((by('a').text || label()).slice(0, atMost(180)))
   return (
     `<div class="seedNote">${btn('locate:a', I('FileText', 14) + '需求笔记' + I('ArrowUpRight', 13), 'fromNote')}<div>${desc}</div></div>` +
     response(
@@ -154,12 +154,12 @@ function updateAssistant(force = false, view = null) {
         if (m.relay)
           return (
             `<div class="relayTitle">${I('ArrowUpRight', 14)}${esc(m.name)} · v${m.rev}</div><div class="relaySubject">${esc(m.q)}</div>` +
-            response(esc(m.a), '', speaker)
+            response(esc(spaced(m.a)), '', speaker)
           )
         const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '<span>来自白板：' + esc(m.brief.text) + '</span>', 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
           outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + (m.task ? taskCard(m.task) : esc(m.q)), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
-          (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))
+          (pendingTurns.has(m) ? pendingReply(m) : response(esc(spaced(m.a)), action, speaker))
         )
       })
       .join('')
@@ -221,9 +221,9 @@ function newChat() {
 function listThreads() {
   pop(
     '项目对话',
-    item('chat', 'Sparkles', esc(messages[0]?.q.slice(0, 32) || '当前对话'), '正在使用', true, 'Check') +
+    item('chat', 'Sparkles', esc(messages[0]?.q.slice(0, atMost(32)) || '当前对话'), '正在使用', true, 'Check') +
       threads
-        .map((a, i) => item('thread:' + i, 'Sparkles', esc(a.messages[0].q.slice(0, 32)), a.time))
+        .map((a, i) => item('thread:' + i, 'Sparkles', esc(a.messages[0].q.slice(0, atMost(32))), a.time))
         .join('') +
       btn('newChat', I('Plus', 16) + '新建对话'),
   )
@@ -234,7 +234,7 @@ function shareChat() {
     .filter((m) => !pendingTurns.has(m))
     .flatMap((m) => [
       (m.assignment ? '协作任务' : m.relay ? '同步问题' : '我') + '\n' + m.q,
-      (m.name && m.name !== '产品经理' ? m.name : '项目 AI') + '\n' + m.a,
+      (m.name && m.name !== '产品经理' ? m.name : '项目 AI') + '\n' + spaced(m.a),
     ])
   const note = thread.querySelector('.seedNote > div')
   if (!turns.length && note) {
@@ -385,7 +385,7 @@ function ideasAction(c, id) {
         id: 'm' + uid++,
         type: 'sticky',
         simple: true,
-        title: message.q.slice(0, 24),
+        title: message.q.slice(0, atMost(24)),
         text: message.q,
         w: 240,
         x: p.x - 120 + (S.nodes.length % 4) * 28,

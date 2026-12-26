@@ -291,7 +291,7 @@ function tagMenu(focus = false) {
   if (focus) $('#customTag').focus({ preventScroll: true })
 }
 function assignTag(t, remove = false) {
-  const clean = t.trim().replace(/^#+/, '').trim().slice(0, 24)
+  const clean = t.trim().replace(/^#+/, '').trim().slice(0, atMost(24))
   if (!clean) return $('#customTag').focus()
   markChanges(() =>
     pickedIdeas().forEach((n) => {

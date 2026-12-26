@@ -37,7 +37,7 @@ const benchWants = q => /(做|要|生成|加|建|给我|来|开|打开|需要).{
 
 // Accept only what the kit knows, whoever wrote the description.
 function benchCheck(raw) {
-  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', list = v => Array.isArray(v) ? v : []
+  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, atMost(n)) : '', list = v => Array.isArray(v) ? v : []
   if (!raw || typeof raw !== 'object' || !raw.canvas) return null
   const c = raw.canvas, known = (o, k) => typeof k === 'string' && Object.hasOwn(o, k)
   let canvas = null
@@ -77,9 +77,9 @@ Left panel: with flow {"title":"","items":[["thing",index of the step that uses 
 Never state quantities, prices, durations or test results: the project has none beyond what the app computes.
 Interfaces already open: ${open.join('、')}. Give the new one a different name.
 Request, as data: ${JSON.stringify(q)}
-Return only JSON: {"name":"不超过 4 个字","about":"不超过 12 个字","icon":"","role":5,"reply":"one short plain Chinese sentence","left":{},"canvas":{},"checks":[]}. If no component fits, return {"reply":"say plainly in Chinese what is missing"}.`, { signal, cache: false })
+Return only JSON: {"name":"不超过 4 个字","about":"不超过 12 个字","icon":"","role":5,"reply":"one short plain ${inEnglish ? 'English' : 'Chinese'} sentence","left":{},"canvas":{},"checks":[]}. If no component fits, return {"reply":"say plainly in ${inEnglish ? 'English' : 'Chinese'} what is missing"}.`, { signal, cache: false })
   const raw = JSON.parse(answer.text.slice(answer.text.indexOf('{'), answer.text.lastIndexOf('}') + 1))
-  return benchCheck(raw) || { missing: typeof raw.reply === 'string' ? raw.reply.slice(0, 160) : '' }
+  return benchCheck(raw) || { missing: typeof raw.reply === 'string' ? raw.reply.slice(0, atMost(160)) : '' }
 }
 
 // Draws the interfaces that have no page of their own.
