@@ -8,12 +8,13 @@ const handover = (() => {
     video: { name: '演示视频', icon: 'Play' },
     build: { name: '装配说明', needs: ['power', 'cad'], icon: 'Wrench' },
     use: { name: '使用说明', needs: ['power', 'sec'], icon: 'BookOpen' },
-    make: { name: '生产资料', needs: ['power', 'cad', 'light'], icon: 'Factory' },
+    make: { name: '生产资料', needs: ['power', 'cad', 'light', 'color'], icon: 'Factory' },
   }
   const written = Object.keys(folders).filter(k => folders[k].needs)
   const views = new Map()
   const view = () => views.get(pid) || views.set(pid, { open: 'ppt', step: { use: 0, build: 0 }, qty: 1, slide: 0, skip: new Set() }).get(pid)
-  const facts = () => ({ power: S.power?.plan || '', cad: S.cadEdits || {}, sec: S.sec, light: S.tune?.light ?? 14 })
+  const facts = () => ({ power: S.power?.plan || '', cad: S.cadEdits || {}, sec: S.sec, light: S.tune?.light ?? 14, color: S.tune?.color })
+  const toneOf = f => genTones[genTone({ tune: f })].name
   const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]))
   function book() {
     if (!S.book) { S.book = Object.fromEntries(written.map(k => [k, facts()])); save() }
@@ -24,7 +25,7 @@ const handover = (() => {
     const a = book()[k], b = facts(), out = []
     for (const key of folders[k].needs) if (!same(a, b, [key]))
       out.push({ power: b.power ? a.power ? `电池改到${powerPlans[b.power].name}` : `加了电池，放在${powerPlans[b.power].name}` : '去掉了电池',
-        sec: `微笑时长 ${a.sec} → ${b.sec} 秒`, light: `眼睛亮度 ${a.light} → ${b.light}`,
+        sec: `微笑时长 ${a.sec} → ${b.sec} 秒`, light: `眼睛亮度 ${a.light} → ${b.light}`, color: `灯色 ${toneOf(a)} → ${toneOf(b)}`,
         cad: (a.cad.bore || 0) !== (b.cad.bore || 0) ? `镜头孔 ${(6.6 + (a.cad.bore || 0)).toFixed(1)} → ${(6.6 + (b.cad.bore || 0)).toFixed(1)} mm` : '移动了零件' }[key])
     return out.join('，')
   }
@@ -90,7 +91,7 @@ const handover = (() => {
   const costs = () => {
     const f = book().make, rows = bom(f)
     return { rows, known: rows.reduce((n, r) => n + (r[2] || 0), 0), open: rows.filter(r => r[2] == null).length, measured: ready(), total: proofs().length,
-      files: [['固件源码', '6 个文件，0.1.0 版' + (f.power ? '。电池相关改动是草稿，还没编译' : ''), true], ['用料清单', `${rows.length} 行，可导入表格`, true], ['装配步骤', `${buildSteps(book().build).length} 步`, true],
+      files: [['固件源码', '6 个文件，0.1.0 原版' + (rcLab.drafts().length ? '。改动另附一份草稿，还没编译' : ''), true], ['用料清单', `${rows.length} 行，可导入表格`, true], ['装配步骤', `${buildSteps(book().build).length} 步`, true],
         ['电路板生产文件', '从嘉立创 EDA 导出 Gerber、BOM 和坐标文件', false], ['外壳打印文件', '从 Fusion v20 导出 STL 或 STEP' + (f.cad.bore ? `，镜头孔改为 ${(6.6 + f.cad.bore).toFixed(1)} mm` : ''), false]] }
   }
 
@@ -145,6 +146,7 @@ const handover = (() => {
       ['用料清单.csv', '\ufeff' + [['用料', '单台用量', '来源', '单台参考价（元）'], ...bom(book().make).map(([a, b, c, d]) => [a, b, d === '做' ? '自己做' : '外购', c ?? '待询价'])].map(r => r.map(cell).join(',')).join('\r\n')],
       ['验证记录.md', `# ${head} · 验证记录\n\n` + proofs().map(p => `- ${p.name}：${p.value}（${proofLevels[p.level]}）${p.note ? '，' + p.note : ''}\n  依据：${p.basis}`).join('\n') + '\n'],
       ...Object.entries(rcEngineeringData.firmware).map(([name, body]) => ['firmware/RoboCam/' + name, body]),
+      ...(rcLab.drafts().length ? [['固件改动草稿.md', `# ${head} · 固件改动草稿\n\nfirmware 文件夹里是 0.1.0 原版。下面的改动还没有写进去，也没有编译过。原版的灯是青蓝色，现在的设计是${toneOf(facts())}。\n\n${rcLab.drafts().join('\n\n')}\n`]] : []),
     ]
     return archive(files)
   }

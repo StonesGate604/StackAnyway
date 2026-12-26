@@ -44,6 +44,7 @@ connect({
   get branchTip() { return branchTip },
   get currentSnapshot() { return currentSnapshot },
   get nextBranchName() { return nextBranchName },
+  get toneName() { return s => genTones[genTone(s)].name },
   get powerRecord() { return powerRecord },
   get powerChecks() { return powerChecks },
   get promptBox() { return promptBox },

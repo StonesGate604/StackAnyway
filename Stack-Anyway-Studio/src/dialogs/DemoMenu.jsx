@@ -5,7 +5,7 @@ const Link = ({ to, children }) => <Command run={'deck:' + to} className="deckLi
 const Group = ({ title, children }) => <section style={{ '--spot': 'var(--ink)' }}><h3>{title}</h3><div>{children}</div></section>
 const links = list => list.map(([to, name]) => <Link key={to} to={to}>{name}</Link>)
 
-const bench = [['eng3', 'RoboCam 整机'], ['circuit', '设计电路板，从头生成'], ['battery', '加电池，四处一起改'], ['generate', '一句话生成界面'], ['check', '整机跑一遍']]
+const bench = [['eng3', 'RoboCam 整机'], ['circuit', '设计电路板，从头生成'], ['battery', '加电池，四处一起改'], ['lamp', '灯改成白色，看牵连到哪里'], ['generate', '一句话生成界面'], ['check', '整机跑一遍']]
 const delivery = [['ppt', '演示 PPT'], ['video', '演示视频'], ['build', '装配说明'], ['use', '使用说明'], ['make', '生产资料']]
 
 export default function DemoMenu() {
