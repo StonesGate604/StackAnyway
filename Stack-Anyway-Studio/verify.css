@@ -1,0 +1,38 @@
+/* One mark for the three kinds of evidence: empty, half, full. */
+.pfMark { flex: none; overflow: visible }
+.pfMark rect { fill: none; stroke: currentColor; stroke-width: 1.6 }
+.pfMark path { fill: currentColor; stroke: none }
+.pfMark.none rect { stroke-dasharray: 2.4 2.2; opacity: .62 }
+.pfMark.measured rect { fill: currentColor }
+
+.pfPanel .gnBody { padding-top: 14px }
+.pfPanel p { margin: 0 }
+.pfTitle { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.elCad .pfPanel .cadPrimary { padding: 0 14px }
+.pfLead { padding-top: 7px; font-size: 13px; line-height: 1.6; color: var(--low) }
+.pfGraph { display: block; width: 100%; margin-top: 12px; overflow: visible }
+.pfGraph path { fill: none } .pfGraph .base { stroke: var(--rule) } .pfGraph .cap { stroke: var(--low); stroke-dasharray: 4 3 }
+.pfGraph .amps { stroke: var(--high); stroke-width: 2; stroke-linejoin: round } .pfGraph .lit { fill: #59ecff33 }
+.pfGraph text { font-size: 11px; fill: var(--high) } .pfGraph .low { fill: var(--low) } .pfNow path { stroke: #ff5a36; stroke-width: 2 }
+.pfPanel #pfTime { width: 100%; margin: 2px 0 0; height: 18px; accent-color: var(--high) }
+.pfRead { min-height: 20px; font-size: 13px; font-weight: 600; color: var(--high); font-variant-numeric: tabular-nums }
+.pfSteps { margin: 8px 0 0; padding: 0; list-style: none }
+.pfSteps li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; padding: 5px 0; font-size: 13px; color: var(--high); opacity: .4; transition: opacity .2s }
+.pfSteps .done { opacity: 1 } .pfSteps b { font-weight: 600 } .pfSteps time { color: var(--low); font-variant-numeric: tabular-nums }
+.pfStop { margin-top: 9px; padding: 13px 14px 14px; border-radius: 12px; background: #ff5a36; color: #1b0b06 }
+.pfStop b { font-size: 15px } .pfStop p { margin: 4px 0 11px; font-size: 13px; line-height: 1.55 }
+.elCad .pfPanel .pfStop .cadPrimary { background: #1b0b06; color: #fff }
+.pfGood { padding-top: 8px; font-size: 13px; line-height: 1.55; color: var(--high) }
+.pfSum { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--high) }
+.pfSum strong { display: block; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.pfSum span { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; color: var(--low) } .pfSum .pfMark { color: var(--high) }
+.pfItem { border-top: 1px solid var(--rule) }
+.elCad .pfItem > button { display: flex; width: 100%; height: auto; min-height: 44px; gap: 10px; padding: 8px 0; border-radius: 0; background: none; font-size: 13px; text-align: left; color: var(--high) }
+.pfItem > button > span { flex: 1; white-space: normal; line-height: 1.4 } .pfItem small { display: block; color: #d6402b }
+.pfItem b { font-weight: 600; font-variant-numeric: tabular-nums } .pfItem > button .low { font-weight: 400; color: var(--low) } .pfItem .bad { color: #d6402b }
+body[data-theme='dark'] .pfItem :is(.bad, small) { color: #ff8770 }
+.pfMore { padding: 0 0 14px 24px; font-size: 13px; line-height: 1.6; color: var(--low) } .pfMore p + p { margin-top: 5px } .pfMore p b { margin-right: 8px; color: var(--high) }
+.pfForm { display: grid; gap: 8px; margin-top: 11px } .pfForm > div { display: flex; align-items: center; gap: 6px } .pfForm > div > span { flex: 1 }
+.pfForm label { display: flex; align-items: center; gap: 8px; color: var(--high) }
+.elCad .pfForm input { height: 34px; border: 1px solid var(--rule); border-radius: 9px; padding: 0 10px; background: var(--paper); color: var(--high); font: inherit; min-width: 0 } .elCad .pfForm label input { width: 92px }
+.elCad .pfPick button { border: 1px solid var(--rule) } .elCad .pfPick .chosen { background: var(--high); color: var(--paper) }

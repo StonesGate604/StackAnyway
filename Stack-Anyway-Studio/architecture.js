@@ -392,7 +392,7 @@ function createArchitecture({ button, tree, select, current, rowText }) {
           .map(
             (v, k) => `<g transform="translate(${(k % n) * 5} ${Math.floor(k / n) * 5})">
         <rect width="3.55" height="3.55" x="-1.775" y="-1.775" rx=".72" fill="#364250" stroke="#465360" stroke-width=".15"/>
-        ${v ? `<rect width="3.55" height="3.55" x="-1.775" y="-1.775" rx=".72" fill="#82f1fe" opacity="${Math.max(v, 0.19)}"/>` : ''}</g>`,
+        ${v ? `<rect width="3.55" height="3.55" x="-1.775" y="-1.775" rx=".72" fill="#fff" opacity="${Math.max(v, 0.19)}"/>` : ''}</g>`,
           )
           .join('')}</g>`
     })
@@ -411,7 +411,7 @@ function createArchitecture({ button, tree, select, current, rowText }) {
       `<tr class="${cls}"><th scope="row">${label}</th>${variants.map((v, i) => `<td class="${i === pick ? 'selected' : ''}" data-c="pd-ax-pick:${i}">${render(v, i, estimate(i))}</td>`).join('')}</tr>`
     return `<section class="axDecision">
       <div class="axHead"><div><h1>双眼灯板选型</h1><p class="axLead">RoboCam · 桌面端每眼输出 8×8 表情，现有灯板每眼只有 6×6 颗灯。</p></div>
-      ${act('bom', I('Layers', 16) + '用料与估算', 'axBorder')}</div>
+      ${act('bom', I('PartsList', 16) + '用料与估算', 'axBorder')}</div>
       <div class="axSheet">
         <table aria-label="双眼显示方案对比"><colgroup><col class="axLabels"/><col/><col/><col/></colgroup>
         <thead><tr><th scope="col">技术路线</th>
@@ -474,7 +474,7 @@ function createArchitecture({ button, tree, select, current, rowText }) {
     cancelAnimationFrame(traceTimer)
     simulation = null
   }
-  function mount() {
+  function mount(startTab) {
     if (last !== S) {
       close()
       last = S
@@ -483,6 +483,10 @@ function createArchitecture({ button, tree, select, current, rowText }) {
       tab = face = 0
       scene = -1
       pick = record()?.pick ?? 0
+    }
+    if (startTab != null) {
+      selection.reset()
+      tab = startTab
     }
   }
   function draw(reset = false) {
@@ -798,5 +802,5 @@ function createArchitecture({ button, tree, select, current, rowText }) {
         break
     }
   }
-  return { page, tabs, tab: () => tab, command, close, mount, sync, answer, modules }
+  return { amount: selection.amount, page, tabs, tab: () => tab, command, close, mount, sync, answer, modules }
 }

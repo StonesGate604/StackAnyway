@@ -229,14 +229,6 @@ body[data-theme="light"] #phases button:disabled:is(.agentRunning,.replayWorking
   fill:color-mix(in srgb,var(--tab-hue) 77%,#303138);
 }
 body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark{fill:#141519}
-@keyframes taskPulse {
-  0%,100% {filter:brightness(1.17) drop-shadow(0 0 8px color-mix(in srgb,var(--tab-hue) 71%, transparent))}
-  50% {filter:brightness(.68) drop-shadow(0 0 1px transparent)}
-}
-@media (prefers-reduced-motion:no-preference) {
-  #phases button:is(.agentRunning,.replayWorking) .phaseLabel,
-  #engineeringNav button.agentRunning .workMark { animation:taskPulse .94s ease-in-out infinite }
-}
 @media (prefers-reduced-motion:reduce) {
   #agentBack:not([hidden]) {transition:none}
 }

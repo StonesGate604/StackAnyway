@@ -1,9 +1,11 @@
 // The transcript owns the messages. This file only presents the transfer between
 // each conversation header and the real stage navigation, including read-only replay.
-const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : r===1&&isRobo()?(prd.inSystem()?'系统架构师':'设计师'):roles[r])
-const targetStages = (f) => [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
+const senderName = (r) => (r === 0 ? '小栈 · 项目助理' : r===1&&isRobo()?(inArch()?'系统架构师':'设计师'):roles[r])
+const roomTitle = key => key === 'arch' ? '系统架构师' : roles[roleOf(key)]
+// Workbench tasks fly to the screen tabs, everything else to the project tabs.
+const targetStages = (f) => f.bench ? f.tasks.map((t) => 'lab:' + t.key) : [...new Set(f.tasks.map((t) => roleStage[roleOf(t.key)]))]
 function targetNames(f) {
-  const labels = targetStages(f).map((key) => phases[stages.indexOf(key)])
+  const labels = f.bench ? f.tasks.map((t) => roomTitle(t.key)) : targetStages(f).map((key) => phases[stages.indexOf(key)])
   return labels.length === 1 ? labels[0] : labels.slice(0, -1).join('、') + '和' + labels.at(-1)
 }
 function outgoingMessage(body, from = null, label = '') {
@@ -24,22 +26,23 @@ function syncAvatars() {
 function relayLabel(f) {
   return {
     reply: '正在接收',
-    report: roles[roleOf(f.source)] + '正在汇报',
+    report: roomTitle(f.source) + '正在汇报',
     review: '正在判断影响范围',
-    dispatch: '发送至' + targetNames(f),
-    work: '复核中 · ' + f.count + ' / ' + f.tasks.length,
+    dispatch: f.grow ? '正在生成要用的界面' : '发送至' + targetNames(f),
+    work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + ' / ' + f.tasks.length,
     collect: '小栈正在汇总',
     done: '已汇总 ' + f.tasks.length + ' 项反馈',
   }[f.phase]
 }
 const relayTitles = {
-  desktop: '桌面软件',
+  desktop: '软件',
   design: '设计',
   signal: '信号监视器',
-  hardware: '硬件',
+  hardware: '电路',
   firmware: '固件',
   structure: '结构',
   delivery: '交付',
+  arch: '成本',
 }
 function relayIcon(kind) {
   const mark = {
@@ -85,6 +88,7 @@ function stopHandoff() {
   const run = handoff
   if (!run) return
   handoff = null
+  const ending = run.onStop
   run.timers.forEach(clearTimeout)
   run.animations.forEach((a) => a.cancel())
   run.layer?.remove()
@@ -92,9 +96,11 @@ function stopHandoff() {
   for (const el of document.querySelectorAll('.replayWorking')) el.classList.remove('replayWorking')
   $('#assistant').classList.remove('sortingSheets')
   if (run.replay && run.card?.isConnected) run.card.innerHTML = run.saved
+  ending?.()
 }
-function startHandoff(f, card = null) {
-  stopHandoff()
+function startHandoff(f, card = null, swapping = false) {
+  // A letter may be queued while the panels are still changing places.
+  if (!swapping) stopHandoff()
   if (!chatVisible() || document.hidden) return
   handoff = {
     f,
@@ -111,19 +117,20 @@ function afterBeat(run, delay, fn) {
   run.timers.push(
     setTimeout(() => {
       if (run === handoff && chatVisible() && !document.hidden) fn()
-    }, delay),
+    }, delay / (run.rate || 1)),
   )
 }
 function movePart(run, node, frames, duration, delay = 0, easing = 'cubic-bezier(.22,.78,.26,1)', fill = 'backwards') {
   if (!node || reducedMotion.matches) return
-  const a = node.animate(frames, { duration, delay, easing, fill })
+  const rate = run.rate || 1
+  const a = node.animate(frames, { duration: duration / rate, delay: delay / rate, easing, fill })
   run.animations.push(a)
 }
 function centerOf(el) {
   const b = el.getBoundingClientRect()
   return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
 }
-const stageMark = key => document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
+const stageMark = key => key.startsWith('lab:') ? document.querySelector('.wbTab[data-room="' + key.slice(4) + '"] > :first-child') || document.querySelector('.wbPlace .wbMark') : document.querySelector('#phases [data-c="' + key + '"] .phaseMark')
 let sheetMotion
 function finishExchange() {
   if (!sheetMotion) return
@@ -161,21 +168,23 @@ function takeSheet(front) {
   return copy
 }
 
-function exchangeSheets(target,automatic) {
+const exchangeSheets = (target,automatic) => stackSwap(() => { roleOverride=target; syncChrome() }, automatic)
+// Any change that puts another conversation in front.
+function stackSwap(change,automatic,rate=1) {
   finishExchange()
   const shell=$('#assistant'), front=$('#chatCard'), back=$('#agentBack')
-  const animate=!reducedMotion.matches && chatVisible() && !back.hidden
+  const animate=!reducedMotion.matches && chatVisible()
   const old=animate ? takeSheet(front) : null
   if (animate) shell.classList.add('sortingSheets')
   switchingSheets=true
   try {
-    roleOverride=target
-    syncChrome()
+    change()
     if (automatic) scrollLatest()
   } finally { switchingSheets=false }
   if(!old) return
-  const run=sheetMotion={outgoing:old,animations:[]}
-  const step=front.offsetTop-back.offsetTop
+  const run=sheetMotion={outgoing:old,animations:[],rate}
+  if (back.hidden) return finishExchange()
+  const step=front.offsetTop-back.offsetTop, rise=old.offsetTop-back.offsetTop
   const room=shell.getBoundingClientRect().left
   const slide=Math.min(76,Math.max(12,room*.58))
   const angle=room>100? -2.8:-.7
@@ -193,9 +202,9 @@ function exchangeSheets(target,automatic) {
     {transform:'none',opacity:1,filter:'none'},
     {transform:`translate(${-.38*slide}px,13px) scale(.996) rotate(${angle*.32}deg)`,opacity:1,offset:.22},
     {transform:`translate(${-slide}px,6px) scale(.965) rotate(${angle}deg)`,opacity:1,filter:'brightness(.86)',offset:.43},
-    {transform:`translate(${-slide*.76}px,${-step*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
-    {transform:`translate(${-slide*.22}px,${-step}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
-    {transform:`translateY(${-step}px) scale(.92)`,filter:under,opacity:0}
+    {transform:`translate(${-slide*.76}px,${-rise*.55}px) scale(.92) rotate(${angle*.82}deg)`,filter:under,opacity:.74,offset:.56},
+    {transform:`translate(${-slide*.22}px,${-rise}px) scale(.92) rotate(-.5deg)`,filter:under,opacity:0,offset:.69},
+    {transform:`translateY(${-rise}px) scale(.92)`,filter:under,opacity:0}
   ],duration,0,soft)
   movePart(run,back,[
     {transform:`translate(${-slide}px,20px) scale(.92)`,opacity:0},
@@ -212,7 +221,7 @@ function exchangeSheets(target,automatic) {
     {transform:'none',filter:'none'}
   ],duration,0,soft)
   movePart(run,thread,[{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],duration*.34,duration*.53)
-  run.timer=setTimeout(finishExchange,duration)
+  run.timer=setTimeout(finishExchange,duration/rate)
 }
 const bodyIsLight = () => document.body.dataset.theme === 'light'
 
@@ -596,7 +605,7 @@ function sendLetter(run, from, to, hue, config = {}) {
     delay + duration - 125,
   )
   if (report) bounce(run, to, delay + duration - 100)
-  else {
+  else if (to.querySelector('rect')) {
     // Crossfade a copy of the stage artwork. The real tab keeps its locked
     // colour, hit target and focus, even mid-flight.
     const bounds = to.getBoundingClientRect()
@@ -677,23 +686,23 @@ function advanceHandoff(f) {
 // Replay projects an existing result onto the navigation. It never writes a chat,
 // switches workspaces, consumes quota, or marks another conversation as read.
 function mountRelays(root) {
-  // Group an agent's replies across user follow-ups. A report or assignment
-  // from a different agent starts a new group, even in the same chat.
-  let lastAgent = null
-  for (const item of root.children) {
+  // Keep the portrait on the newest reply in each run, including a pending
+  // turn. User follow-ups continue the run, agent handoffs start a new one.
+  let nextAgent = null
+  for (const item of Array.from(root.children).reverse()) {
     if (item.matches('.outgoing')) {
-      if (item.dataset.from !== 'me') lastAgent = item.dataset.from
+      if (item.dataset.from !== 'me') nextAgent = null
       continue
     }
     const avatar = item.querySelector(':scope > .speaker > .portraitBox[data-person]')
     if (!avatar) continue
     const current = avatar.dataset.person
-    if (current === lastAgent) {
+    if (current === nextAgent) {
       item.setAttribute('role', 'group')
       item.setAttribute('aria-label', avatar.getAttribute('aria-label'))
       avatar.closest('.speaker').remove()
     }
-    lastAgent = current
+    nextAgent = current
   }
   syncAvatars()
   if (handoff?.replay && !root.contains(handoff.card)) stopHandoff()
@@ -720,7 +729,7 @@ function installRelayControls(root) {
     }
     const timing=relayTiming
     const delay = f.source === 'main' ? 0 : timing.peek+timing.letter
-    if (delay) describe('回放 · ' + roles[roleOf(f.source)] + '汇报')
+    if (delay) describe('回放 · ' + roomTitle(f.source) + '汇报')
     peekHandoff(run)
     afterBeat(run,delay,()=>describe('回放 · 小栈确认影响范围'))
     afterBeat(run,delay+timing.pause,()=>{
@@ -732,7 +741,7 @@ function installRelayControls(root) {
       describe('回放 · '+targetNames(f)+'正在复核')
       targetStages(f).forEach(key=>{
         const el=stageMark(key).closest('button')
-        const last=f.tasks.findLastIndex(t=>roleStage[roleOf(t.key)]===key)
+        const last=f.tasks.findLastIndex(t=>key==='lab:'+t.key||roleStage[roleOf(t.key)]===key)
         el.classList.add('replayWorking')
         afterBeat(run,timing.returned(last)-timing.work,()=>el.classList.remove('replayWorking'))
       })

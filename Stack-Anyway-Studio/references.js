@@ -1,12 +1,4 @@
 // Intent and relationships belong to the idea board, not downstream engineering data.
-Object.assign(glyphs, {
-  RefAim:
-    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
-  SwapDir: '<path d="M4 8h16l-4-4m4 12H4l4 4"/>',
-  AxisLink:
-    '<path d="M7 12h10m-3-3 3 3-3 3"/><circle cx="4" cy="12" r="2.5"/><circle cx="20" cy="12" r="2.5"/>',
-  MeshGrid: '<path d="M12 2 2 8v9l10 5 10-5V8L12 2Zm0 20V12L2 8m10 4 10-4M7 5l10 5v9M17 5 7 10v9"/>',
-})
 const uses = [
   ['直接采用', '作为方案的一部分', 'Check'],
   ['参考借鉴', '只提取指定特征', 'RefAim'],
@@ -102,7 +94,7 @@ function intentMenu() {
         (nodes.length > 1
           ? ' · ' + nodes.length + ' 项'
           : n.part
-            ? ' · ' + esc(n.part.name.slice(0, 16))
+            ? ' · ' + esc(n.part.name.slice(0, atMost(16)))
             : ''),
     ) +
       `<div class="useGrid">${uses.map(([u, txt, icon], i) => `<button data-do="usage:${i}" aria-pressed="${value === u}" title="${txt}">${I(icon, 15)}${u}</button>`).join('')}</div>
@@ -185,6 +177,8 @@ function drawCaptions() {
         r = S.links[k],
         name = relationName(r),
         p = path.getPointAtLength(path.getTotalLength() / 2)
+      if (k !== selectedLink && S.boardEdition && z < .26) return ''
+      if (k !== selectedLink && by(r[0])?.sheetGroup && by(r[1])?.sheetGroup && !r[5]) return ''
       if (k !== selectedLink && name === '关联' && !r[5] && by(r[0])?.journey && by(r[1])?.journey) return ''
       const txt = name === '关联' && !r[4] ? '关联' : name
       const title = relationText(r) + ' · ' + name + (r[5] ? ' · ' + r[5] : '')

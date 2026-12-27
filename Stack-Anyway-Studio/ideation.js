@@ -1,16 +1,5 @@
 // Board-local intent editing. Only metadata is stored in the revision.
 // The transient lens and card selection never replace the design page's approved refs.
-Object.assign(glyphs, {
-  IdeaTag: '<path d="M4 3h8l9 9q1 1 0 2l-7 7q-1 1-2 0L3 12V4q0-1 1-1Z"/><circle cx="7.5" cy="7.5" r="1.25"/>',
-  IdeaLens:
-    '<path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3"/><path d="M12 5.8c0 4-2.2 6.2-6.2 6.2 4 0 6.2 2.2 6.2 6.2 0-4 2.2-6.2 6.2-6.2-4 0-6.2-2.2-6.2-6.2Z"/>',
-  HalfMoon: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',
-  NoEye:
-    '<path d="m3 3 18 18M10 5.2l2-.2c5.3 0 8.8 5 10 7a16 16 0 0 1-3 3.7M6 6.7A17 17 0 0 0 2 12c2.8 4.8 6.3 7.1 10 7.1q3 0 5.5-1.7M10 10a3 3 0 0 0 4 4"/>',
-  Crosshair:
-    '<circle cx="12" cy="12" r="7.8"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1"/>',
-  DotGrip: '<path d="M9 5v.2m6-.2v.2M9 12v.2m6-.2v.2M9 19v.2m6-.2v.2" stroke-width="3"/>',
-})
 const IP = $('#ideaPopup'),
   lensButton = $('#inspectAI')
 const weights = ['本轮暂缓', '可以考虑', '优先满足', '必须满足']
@@ -169,6 +158,7 @@ function layoutIdeas() {
       !n.focus?.length
     f.classList.toggle('unmarkedStroke', bareStroke && !(sel.length === 1 && sel[0] === n.id))
     f.hidden =
+      (n.sheetGroup && !n.showPriority && !sel.includes(n.id)) ||
       (n.guide && (z < 0.52 || ((n.journey || n.type === 'picture') && !sel.includes(n.id)))) ||
       inlineEdit?.id === n.id ||
       z * factor(n) < 0.15
@@ -210,7 +200,7 @@ function placeIdeaPopup() {
     h = B.clientHeight,
     dock = $('.canvasDock').offsetTop
   let x = 14,
-    y = 60
+    y = innerWidth > 900 ? 74 : 60
   const room = Math.max(125, dock - 18)
   IP.style.maxHeight = room + 'px'
   const s = IP.offsetWidth
@@ -301,7 +291,7 @@ function tagMenu(focus = false) {
   if (focus) $('#customTag').focus({ preventScroll: true })
 }
 function assignTag(t, remove = false) {
-  const clean = t.trim().replace(/^#+/, '').trim().slice(0, 24)
+  const clean = t.trim().replace(/^#+/, '').trim().slice(0, atMost(24))
   if (!clean) return $('#customTag').focus()
   markChanges(() =>
     pickedIdeas().forEach((n) => {
@@ -675,7 +665,7 @@ function pickIdeas() {
     '对话上下文',
     item(
       'allObjects',
-      'Layers',
+      'Whiteboard',
       '所有已纳入素材',
       ideaGroups.count(list) + ' · 共 ' + ideaGroups.count(S.nodes),
       !sel.length,

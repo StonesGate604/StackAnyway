@@ -216,15 +216,3 @@ function desktopRequest(q){
     cmd:'tab:4',cta:'打开桌面软件',workspaceEvent:true,rev:S.rev,ctx:contextName(),at:Date.now()})
  return true
 }
-function desktopCode(){
- if(isRobo())return roboCode(true)
- return `// desktop.ts · 本地演示
-const duration = ${ms()};
-let timer: number;
-
-export function preview(on: (state: boolean) => void) {
-  window.clearTimeout(timer);
-  on(true);
-  timer = window.setTimeout(() => on(false), duration);
-}`
-}

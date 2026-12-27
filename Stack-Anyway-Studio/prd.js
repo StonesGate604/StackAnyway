@@ -1,5 +1,6 @@
 // RoboCam product overview. Edits are reviewed in the active project, without a model API.
 const prd = (() => {
+  // Design is the whiteboard’s focused document view in V2.
   const active = () => stage === 'design' && isRobo()
   const groups = ['产品定义', '工业设计', '功能与交互', '桌面软件', '设计评审']
   const steps = [
@@ -184,20 +185,7 @@ const prd = (() => {
   const rowText = (id) => entry(id)?.text || ''
   const isModel = () => space === 'overview' && hasForm()
   // Consume only explicit demo jumps. Normal project entry keeps its handoff.
-  let directSpace = ''
-  function ensureIntroMessage() {
-    const room = (agentRooms.design ||= emptyRoom())
-    if (!room.messages.some((m) => m.prdIntro))
-      room.messages.unshift({
-        prdIntro: true,
-        speaker: 1,
-        name: '设计师',
-        at: Date.now(),
-        q: '',
-        a: summary,
-        rev: S.rev,
-      })
-  }
+  let directSpace = '', startShot = 0, startTab = 0
   function prepare() {
     const entering = lastStage === 'canvas' && active()
     lastStage = stage
@@ -241,14 +229,14 @@ const prd = (() => {
       beat = 0
       chosen = { overview:'shell', interaction:'eyes', software:'strip' }[space] || 'aim'
       if (!entry(chosen)) chosen=d.rows[0].id
-      ensureIntroMessage()
+      paperTop = 0
     }
-    if (pending()?.story) space = 'interaction'
-    if (entering && pending()?.local) {
+    if (!direct && pending()?.story) space = 'interaction'
+    if (!direct && entering && pending()?.local) {
       space = 'overview'
       chosen = pending().id
     }
-    if (entering && !pending() && !direct) arrival = true
+    if (entering && !direct) { arrival = false; d.ready = true }
     if (generating()) {
       roleOverride = null
       beat = 0
@@ -482,16 +470,16 @@ const prd = (() => {
     body.hidden = model
     $('.pvFiles').hidden = !model
     const bookTools =
-      icon('contents', 'Layers', '展开或收起文档目录') +
+      icon('contents', 'Contents', '展开或收起文档目录') +
       icon('add', 'Plus', '新增需求') +
       icon('print', 'Download', '导出需求文档')
-    top.innerHTML = sys
+    top.innerHTML = button('board', I('ArrowLeft',16) + '白板', 'sheetReturn') + (sys
       ? architecture.tabs()
       : tabs() +
         '<span></span>' +
         (book
-          ? bookTools + button('replay', I('History', 15) + '<span>重播交接</span>', 'rvReplay')
-          : button('doc', I('ArrowLeft', 14) + '返回文档', 'vxChip'))
+          ? bookTools
+          : button('doc', I('FileText', 14) + '文档', 'vxChip')))
     top.querySelectorAll('.vxTab').forEach((b, i) => {
       const current = sys ? i === architecture.tab() : space === spaces[i]
       b.classList.toggle('picked', current)
@@ -617,7 +605,7 @@ const prd = (() => {
       !entry(id) ||
       generating() ||
       pending() ||
-      agentRooms.design?.messages.some((m) => pendingTurns.has(m))
+      agentRooms.main?.messages.some((m) => pendingTurns.has(m))
     )
       return
     selectedText = ''
@@ -634,7 +622,7 @@ const prd = (() => {
     if (area) targetChat()
   }
   function targetChat() {
-    if (getRole() !== 1) {
+    if (getRole() !== 0) {
       roleOverride = null
       updateAssistant(true)
     }
@@ -747,7 +735,7 @@ const prd = (() => {
     custom: ['导入模型局部', 'shell', '补充要求'],
   }
   const selectionName = () => targets[region.target][0]
-  const busyDesign = () => agentRooms.design?.messages.some((m) => pendingTurns.has(m))
+  const busyDesign = () => agentRooms.main?.messages.some((m) => pendingTurns.has(m))
   const comparing = () => isModel() && pending()?.local && !busyDesign()
   let original = false
   function tools() {
@@ -947,7 +935,7 @@ const prd = (() => {
     }
     $('#assistant').classList.add('vxPassing')
     $('#agentBack').inert = true
-    $('#phases [data-c=design]').classList.add('agentRunning')
+    showWorking('canvas')
     startHandoff({ source: 'main', recipient: 'design', id: 'prd-intro' })
     introRun = handoff
     const settle = 360
@@ -1004,13 +992,12 @@ const prd = (() => {
     arrival = false
     beat = 0
     roleOverride = null
-    ensureIntroMessage()
     if (!view) mountMesh()
     const owner = $('.rvModel')
     if (initial && owner && view && !d.file && !skip && !reducedMotion.matches) {
       build = owner
       owner.classList.add('rvMaking')
-      $('#phases [data-c=design]').classList.add('agentRunning')
+      showWorking('canvas')
       view.construct((t, n) => {
         if (!owner.isConnected || owner !== build) return
         owner.querySelector('.rvLoad').textContent =
@@ -1083,7 +1070,7 @@ const prd = (() => {
     }
     build = owner
     owner.classList.add('vxMaking')
-    $('#phases [data-c=design]').classList.add('agentRunning')
+    showWorking('canvas')
     const label = $('.vxBuilding')
     label.hidden = false
     view.construct((f, step) => {
@@ -1114,21 +1101,22 @@ const prd = (() => {
       a: '「' + studyName() + '」的外观模型已生成。试试圈住一只眼睛，告诉我想怎么调整，或从左下角比较配色。',
       rev: S.rev,
     }
-    agentRooms.design.messages.push(m)
+    agentRooms.main.messages.push(m)
     updateAssistant(true)
     save()
   }
   function mount() {
     if (!active()) return
     original = false
-    if (inSystem()) architecture.mount()
+    if (inSystem()) architecture.mount(startTab)
+    startTab = null
     tree()
     detail()
     setupLasso()
     if (space === 'interaction') {
       storyboard = mountStoryboard($('.vxContent'), {
         style: { formScale: directions[doc().form ?? 1].slice(2, 5), ...doc().style },
-        busy: busyDesign, focus: targetChat, entry, button,
+        busy: busyDesign, focus: targetChat, entry, button, shot: startShot,
       })
     }
     $('#pvFile').onchange = (e) => upload(e.target.files[0])
@@ -1183,7 +1171,7 @@ const prd = (() => {
     if (generating()) return ['pd-skip', '跳过交接']
     if (build) return ['pd-fast', '跳过生成动效']
     if (pending()) return ['', isWorking() ? '设计师正在调整…' : '请确认修改']
-    if (isWorking() && getRole() === 1) return ['', '正在回复…']
+    if (isWorking() && getRole() === 0) return ['', '正在回复…']
     if (inSystem()) return ['pd-engine', unlockedStage() < 2 ? '确认并进入工程' : '进入工程']
 
     if (unlockedStage() < 2) return ['pd-system', phaseReady() ? '进入系统架构' : '确认并进入系统架构']
@@ -1194,38 +1182,7 @@ const prd = (() => {
   })
   const systemRows = architecture.modules.map(([name, spec, text]) => [spec, name, text])
   function syncStage() {
-    const isR = isRobo(),
-      sys = inSystem()
-    document.body.classList.toggle('vxArchitecture', sys)
-    const arch = $('#phases [data-c="pd-system"]')
-    if (!arch) return
-    arch.hidden = !isR
-    arch.nextElementSibling.style.display = isR ? '' : 'none'
-    $('#phases').classList.toggle('vxFive', isR)
-    for (const [k, n] of [
-      ['engine', 4],
-      ['ship', 5],
-    ])
-      $('#phases [data-c=' + k + '] text').textContent = '0' + (isR ? n : n - 1)
-    if (!isR) return
-    const opened = phaseReady()
-    const eng = $('#phases [data-c=engine]')
-    if (eng.disabled) {
-      eng.title = '确认系统架构后进入工程'
-      eng.setAttribute('aria-description', eng.title)
-    }
-    arch.disabled = !opened
-    arch.setAttribute('aria-disabled', String(!opened))
-    arch.title = opened ? '系统架构' : '在设计阶段确认外观后进入系统架构'
-    arch.dataset.state = sys ? 'current' : opened ? 'available' : 'locked'
-    arch.classList.toggle('here', sys)
-    if (sys) {
-      arch.setAttribute('aria-current', 'page')
-      const des = $('#phases [data-c=design]')
-      des.classList.remove('here')
-      des.dataset.state = 'available'
-      des.removeAttribute('aria-current')
-    } else arch.removeAttribute('aria-current')
+    document.body.classList.toggle('vxArchitecture', inSystem())
   }
   function extra(key, id) {
     if (key === 'system') {
@@ -1250,7 +1207,7 @@ const prd = (() => {
       return true
     }
     if (key === 'engine') {
-      playApprovalCue(enterEngineering)
+      go('engine')
       return true
     }
     if (key === 'module') {
@@ -1434,7 +1391,7 @@ const prd = (() => {
       composer()
       return
     }
-    if (getRole() !== 1) return
+    if (getRole() !== 0) return
     if (inSystem()) {
       architecture.sync()
       return
@@ -1443,7 +1400,7 @@ const prd = (() => {
       ref = $('#bar .refs'),
       r = item()
     const init = generating()
-    if (init || (!messages.length && !freshChat)) {
+    if (init) {
       thread.classList.remove('greeting')
       const text = init ? steps[beat] + '…' : summary
       thread.innerHTML = response(
@@ -1460,7 +1417,7 @@ const prd = (() => {
         : '描述你想做的调整…'
     if (storyboard) return storyboard.sync()
     const name = selectedText
-      ? '“' + selectedText.slice(0, 18) + '”'
+      ? '“' + selectedText.slice(0, atMost(18)) + '”'
       : region
         ? '圈选 · ' + region.pos
         : r.title
@@ -1551,7 +1508,7 @@ const prd = (() => {
     )
   }
   function intro(m) {
-    return (m.modelNote ? '' : receipt()) + response(esc(m.modelNote ? m.a : summary), '', 1)
+    return (m.modelNote ? '' : receipt()) + response(esc(spaced(m.modelNote ? m.a : summary)), '', 1)
   }
   function commit(change, description) {
     delete doc().patch
@@ -1574,7 +1531,6 @@ const prd = (() => {
     updateAssistant(true)
     save()
     notify(description + ' · 可撤销')
-    if (inIteration()) reportEdit(description)
   }
   function edit(add) {
     const r = item()
@@ -1620,7 +1576,7 @@ const prd = (() => {
     )
   }
   function ask(q) {
-    if (!active() || getRole() !== 1) return false
+    if (!active() || getRole() !== 0) return false
     if (generating() || pending() || build) {
       promptBox.value = q
       composer()
@@ -1645,7 +1601,7 @@ const prd = (() => {
     }
 
     if (storyboard) return storyboard.propose(q)
-    if (inIteration() && !region && chosen === 'aim') return false
+
     let r = item()
     if (!region && !selectedText) {
       const k = /眼神|眼睛|双眼|眼距/.test(q)
@@ -1668,7 +1624,7 @@ const prd = (() => {
     }
     const m = {
       q,
-      ctx: selectedText ? '选文 · ' + selectedText.slice(0, 38) : region ? '圈选 · ' + region.pos : r.title,
+      ctx: selectedText ? '选文 · ' + selectedText.slice(0, atMost(38)) : region ? '圈选 · ' + region.pos : r.title,
       ids: [r.id],
       rev: S.rev,
       at: Date.now(),
@@ -1819,7 +1775,7 @@ const prd = (() => {
         深蓝: '#223968',
         金: '#daaf63',
         青: '#57ddce',
-      }).find(([k]) => q.includes(k)) || tone
+      }).find(([k]) => q.toLowerCase().includes(k)) || tone
     if (part !== 'custom' && tint) {
       const [c, color] = tint
       const key = side
@@ -1998,9 +1954,9 @@ const prd = (() => {
       if (space !== 'book') return true
       view?.finish()
     }
-    if (storyboard && getRole() === 1 && storyboard.command(c)) return true
-    if (c === 'chatContext' && isModel() && region && getRole() === 1) return command('pd-retarget')
-    if (c === 'chatContext' && getRole() === 1) {
+    if (storyboard && getRole() === 0 && storyboard.command(c)) return true
+    if (c === 'chatContext' && isModel() && region && getRole() === 0) return command('pd-retarget')
+    if (c === 'chatContext' && getRole() === 0) {
       pop(
         '选择产品需求',
         doc()
@@ -2047,7 +2003,7 @@ const prd = (() => {
     }
     if (isModel() && pending()?.local && ['clear', 'orbit', 'ask'].includes(key)) return true
     if (
-      (pending() || agentRooms.design?.messages.some((m) => pendingTurns.has(m))) &&
+      (pending() || agentRooms.main?.messages.some((m) => pendingTurns.has(m))) &&
       ![
         'apply',
         'cancel',
@@ -2229,5 +2185,5 @@ const prd = (() => {
     },
     true,
   )
-  return { openDirect: key => {directSpace=key}, currentSpace: () => space, syncStage, inSystem, intro, active, prepare, page, mount, ask, sync, command, action }
+  return { openDirect: (key, shot = 0, tab = 0) => { directSpace=key; startShot=shot; startTab=tab }, create, currentSpace: () => space, syncStage, inSystem, intro, active, prepare, page, mount, ask, sync, command, action }
 })()

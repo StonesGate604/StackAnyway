@@ -1,86 +1,39 @@
 // Demo shortcuts never change the gates of the project the user is editing.
 const demoDeck = (() => {
-  const design = { book: '产品需求文档', overview: '工业设计', interaction: '交互设计', software: '软件设计' }
-  const names = {
-    ...design,
-    system: '系统架构',
-    ship: '交付',
-    canvas: '构思',
-    intro: '交接动画',
-    iterate: '交付后修改',
-  }
-  const label = (key) => (key.startsWith('eng') ? tabs[Number(key.slice(3)) || 1] : names[key])
-  function location() {
-    if (stage === 'engine') return 'eng' + eng
-    if (stage === 'design') return prd.currentSpace()
-    return stage
-  }
+  const label = key => ({canvas:'白板', eng3:'RoboCam 整机', ship:'交付'})[key]
+  const location = () => stage === 'engine' ? 'eng3' : stage
   const recent = () =>
     Object.entries(library)
       .filter(([, p]) => p.data?.caseId === 'robocam-v1')
       .sort(([, a], [, b]) => (b.savedAt || 0) - (a.savedAt || 0))
   function last() {
-    const pair = recent()[0]
+    const pair = recent().find(([,p])=>!p.data.liveBoard || p.data.guideStep || p.data.nodes.length || p.lastDemoView!=='canvas')
     if (!pair) return null
     const [id, p] = pair
-    const key = p.lastDemoView || ['canvas', 'book', 'eng1', 'ship'][savedReach(p)]
+    const key = p.lastDemoView || ['canvas', 'canvas', 'eng3', 'ship'][savedReach(p)]
     const step = p.data.guideStep
-    const chapter = p.data.guideJump || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
-    const title = key === 'canvas' && step != null ? guide.chapters[chapter - 1] : label(key)
+    const chapter = p.data.guideJump || (p.data.liveBoard ? boardDialogue.script(p.data).turns[Math.max(0,(step||1)-1)]?.chapter : 0) || guideTurns[Math.max(0, (step || 1) - 1)]?.[0]
+    const title = key === 'canvas' && step != null ? (p.data.liveBoard?boardDialogue.script(p.data).chapters:guide.chapters)[chapter - 1] : label(key)
     return { id, key, title }
   }
-  function sync() {
-    const button = $('#continueDemo')
-    const prev = last()
-    button.hidden = !prev || isRobo() || stage !== 'canvas' || !!S.nodes.length
-    if (!button.hidden) button.innerHTML = I('Play', 13) + '继续 · ' + esc(prev.title)
+  // The way back into an unfinished demo, offered beside the menus on an empty board.
+  function resumeTitle() {
+    if (isRobo() || stage !== 'canvas' || S.nodes.length) return ''
+    return last()?.title || ''
   }
-  const link = (key, text) => btn('deck:' + key, text, 'deckLink')
-  function menu() {
+  function earlierTitle() {
     const prev = last()
-    const resume =
-      prev && prev.id !== pid
-        ? link('resume', I('Play', 15) + '继续上次 · ' + esc(prev.title) + I('ArrowRight', 15))
-        : ''
-    const group = (title, color, items) =>
-      '<section style="--spot:' + color + '"><h3>' + title + '</h3><div>' + items + '</div></section>'
-    const chapters = guide.chapters
-      .map((s, i) => link('scene' + (i + 1), '<small>' + String(i + 1).padStart(2, '0') + '</small>' + s))
-      .join('')
-    const later = Object.entries(design)
-      .map(([id, s]) => link(id, s))
-      .join('')
-    pop(
-      'RoboCam · 演示目录',
-      resume +
-        group('构思', 'var(--ink)', chapters) +
-        group('设计', '#d457e0', link('intro', '交接动画') + later) +
-        group('系统架构', '#f64c5c', link('system', '模块与分工')) +
-        group('工程', '#ff824d', tabs.slice(1).map((s, i) => link('eng' + (i+1), s)).join('')) +
-        group('交付', '#41c985', link('ship', '交付清单') + link('iterate', '交付后修改')) +
-        '<div class="deckFoot">跳转使用独立的演示副本，当前项目会保留。' +
-        link('scene13', '完整构思画布') +
-        link('compact', '精简示例') +
-        '</div>',
-      'demoDeck',
-    )
+    return prev && prev.id !== pid ? prev.title : ''
   }
   function openView(key) {
-    if (key === 'canvas') return
-    if (key.startsWith('eng')) {
-      eng = Number(key.slice(3)) || 1
-      go('engine')
-    } else if (key === 'ship') go('ship')
-    else {
-      if (key !== 'intro') prd.openDirect(key === 'iterate' ? 'book' : key)
-      go('design')
-    }
+    if (key === 'eng3') { go('engine'); if (isRobo()) rcLab.show('home') }
+    if (key === 'ship') go('ship')
   }
   function command(cmd) {
     if (!cmd.startsWith('deck:')) return false
     const key = cmd.slice(5)
     if (key === 'menu') {
-      menu()
+      popView('demo', {}, 'demoDeck')
       return true
     }
     if (key === 'resume') {
@@ -89,6 +42,10 @@ const demoDeck = (() => {
         if (prev.id !== pid) chooseProject(prev.id)
         openView(prev.key)
       }
+      return true
+    }
+    if(key==='legacy') {
+      guide.jump(1,true)
       return true
     }
     if (key === 'compact') {
@@ -100,10 +57,64 @@ const demoDeck = (() => {
       guide.jump(Number(key.slice(5)))
       return true
     }
+    // The main story opens on the note it starts from.
+    if (key === 'story') {
+      guide.jump(13)
+      sel = ['idea-try-power']
+      refresh()
+      guide.frame(['idea-try-power'], false)
+      return true
+    }
+    if (key === 'battery') {
+      command('deck:eng3')
+      if (!S.power) ask(powerQuestion)
+      return true
+    }
+    // The interface is taken away first, so the colleague and its page are made again.
+    if (key === 'circuit') {
+      command('deck:eng3')
+      if (rcLab.forget('circuit')) ask('能帮我设计一下电路板吗？')
+      return true
+    }
+    // Its own copy: the battery is in the clip and the lamps are still the firmware's cyan.
+    if (key === 'lamp') {
+      const old = recent().find(([, p]) => p.data.demoSlot === 'lamp')
+      if (old) chooseProject(old[0])
+      else {
+        guide.jump(13, true)
+        S.demoSlot = 'lamp'
+        S.handoff = 'engine'
+        projectReach = 2
+        S.confirmed = true
+      }
+      S.power = { plan: 'clip', quotes: {}, rule: 'wire' }
+      S.tune = { ...S.tune, color: 'cyan', light: 14 }
+      save()
+      openView('eng3')
+      rcLab.reset()
+      rcLab.prepare(['structure', 'circuit', 'firmware'])
+      rcLab.show('home')
+      ask('灯改成白色')
+      return true
+    }
+    if (key === 'check') {
+      command('deck:eng3')
+      ask('把完成提醒跑一遍')
+      return true
+    }
+    if (['ppt', 'video', 'use', 'make', 'build'].includes(key)) {
+      command('deck:ship')
+      handover.open(key)
+      return true
+    }
+    if (key === 'generate') {
+      command('deck:eng3')
+      ask(genExamples[1])
+      return true
+    }
     if (!label(key)) return true
-    const rank = key === 'iterate' || key === 'ship' ? 3 : key.startsWith('eng') ? 2 : 1
-    const slot =
-      rank === 3 ? 'delivery' : rank === 2 ? 'engineering' : key === 'system' ? 'architecture' : 'design'
+    const rank = key === 'ship' ? 3 : 2
+    const slot = rank === 3 ? 'delivery' : 'engineering'
     const cached = recent().find(
       ([, p]) =>
         p.data.demoSlot === slot &&
@@ -114,12 +125,11 @@ const demoDeck = (() => {
     if (cached) {
       chooseProject(cached[0])
     } else {
-      guide.jump(13)
+      guide.jump(13,true)
       S.demoSlot = slot
-      S.handoff = rank >= 2 ? 'engine' : 'design'
-      S.archUnlocked = key === 'system' || rank >= 2
+      S.handoff = 'engine'
       projectReach = rank
-      if (rank >= 2) S.confirmed = true
+      S.confirmed = true
       if (rank === 3) {
         S.test = 'ok'
         S.note = 'RoboCam 演示 · 模拟验证通过'
@@ -129,5 +139,5 @@ const demoDeck = (() => {
     openView(key)
     return true
   }
-  return { command, sync, location }
+  return { command, resumeTitle, earlierTitle, location }
 })()

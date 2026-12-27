@@ -1,11 +1,15 @@
 // One project, one shared assistant, and an independent discussion per specialist workspace.
 const roomNames = ['main', 'design', 'hardware', 'firmware', 'structure', 'delivery', 'desktop']
 const roleOf = (key) => key==='arch'?1:(key === 'signal' ? 2 : Math.max(0, roomNames.indexOf(key)))
-const workspaceRole = () => [0, 1, [2, 2, 3, 4, 6][eng], 5][stages.indexOf(stage)]
-const roomFor = (r) => r===1&&prd.inSystem()?'arch':roomNames[r]
+// The architect also runs the workbench's cost screen.
+const inArch = () => prd.inSystem() || stage === 'engine'
+const workspaceRole = () => stage === 'engine' ? rcLab.role() : 0
+const roomFor = (r) => r===1&&inArch()?'arch':roomNames[r]
 const roleStage = ['canvas', 'design', 'engine', 'engine', 'engine', 'ship', 'engine']
 const subTab = { signal: 1, hardware: 1, firmware: 2, structure: 3, desktop: 4 }
 const pendingTurns = new Map()
+// Answers that arrive later than the presentation delay, such as a generated panel.
+const turnWork = new WeakMap()
 const roomViews = new WeakMap()
 const emptyRoom = () => ({ messages: [], threads: [], freshChat: false })
 let agentRooms = {},
@@ -60,10 +64,10 @@ function useRoom() {
   behind =
     key !== 'main'
       ? 'main'
-      : roleOverride === 0 && previousRoom && previousRoom !== 'main'
-        ? previousRoom
-        : workspaceRole()
-          ? roomFor(workspaceRole())
+      : workspaceRole()
+        ? roomFor(workspaceRole())
+        : roleOverride === 0 && previousRoom && previousRoom !== 'main' && stage !== 'engine'
+          ? previousRoom
           : ''
   if (roleOverride === null && !workspaceRole()) behind = ''
   return changed
@@ -88,6 +92,12 @@ const jobText = {
   delivery: '正在检查交付清单',
 }
 function welcomeCopy() {
+  if (prd.active()) return inArch() ? '选一个模块，和我核对方案。' : '选中要调整的部分，告诉我怎么改。'
+
+  if (stage === 'engine' && isRobo() && activeRoom !== 'main') return rcLab.greeting()
+  if (stage === 'engine') return isRobo() ? '圈出模型上想改的地方，告诉我你的想法。' : '打开示例，探索整机和零件。'
+  if (stage === 'ship') return '一起检查交付清单和验证结果。'
+
   if(guide.active()) return '可以先讲讲最近哪件事让你觉得麻烦。'
   if(isRobo())return ({main:'想先讨论什么情况下需要提醒你？',design:'完成任务时，RoboCam 应该怎么回应？',signal:'从桌面消息到双眼反馈，一起检查信号路径。',hardware:'想看看双眼灯板和镜头的位置吗？',firmware:'一起检查点阵映射和表情时长。',structure:'先看显示器夹具，还是镜头开口？',desktop:'任务连续完成时，状态条怎么更新？',delivery:'一起核对演示包和待实测项目。'})[activeRoom]
   return {
@@ -103,7 +113,7 @@ function welcomeCopy() {
 }
 function welcome() {
   const r = getRole()
-  const title = r ? '嗨，我是' + roles[r] : '你想创造什么？'
+  const title = (prd.active() ? '一起看看这份设计' : !r && stage === 'engine' ? '想从哪里开始？' : !r && stage === 'ship' ? '准备交付了吗？' : r ? '嗨，我是' + (r === 1 && inArch() ? '系统架构师' : roles[r]) : '你想创造什么？')
   return `<div class="agentWelcome">${portrait(r, 'hello')}<h3>${title}</h3><p>${welcomeCopy()}</p></div>`
 }
 // Only pace offline ideation and design. The stored reply stays complete across reloads.
@@ -115,10 +125,11 @@ function thinkLabel(m){
   })[m?.guideTurn]|| (m?.area?'正在查看圈选的模型区域':'')
 }
 function pace(m,project,key){
+  if(m.quick)return 900
   if(m.planId||m.applied||!(stage==='canvas'||stage==='design'&&isRobo()))return m.planId?relayTiming.report:2040
   const wait=thinkLabel(m)?(m.guideTurn===7||m.guideTurn===8?3880:2870):Math.min(2540,1230+m.q.length*29)
   if(reducedMotion.matches)return wait
-  const text=Array.from(m.a||'')
+  const text=Array.from(spaced(m.a)||'')
   const duration=Math.min(4400,text.length*52)
   setTimeout(()=>{
     if(pid!==project||!pendingTurns.has(m))return
@@ -152,29 +163,20 @@ function pendingReply(m) {
     activeRoom !== 'main' && messages.at(-1)?.planId ? '收到，正在向小栈汇报' : jobText[activeRoom])
   return `<div class="reply working"><div class="speaker">${portrait(getRole(), 'small', true)}</div><div class="activityText" role="status">${status}<span aria-hidden="true"><i></i><i></i><i></i></span></div></div>`
 }
+// Which pages have colleagues at work, or a message nobody has read yet.
+let activity = {}
+const showWorking = page => { activity = { ...activity, [page]: { ...activity[page], active: true } }; emit() }
 function refreshActivity() {
   const jobs = [...pendingTurns.values()].filter((job) => job.project === pid)
   jobs.push(...teamJobs())
-  for (const b of $$('#phases button, #engineeringNav button[data-c]')) {
-    const active = jobs.some((j) => (b.dataset.c === j.stage && !(j.stage==='design'&&prd.inSystem())) || (j.stage==='design'&&prd.inSystem()&&b.dataset.c==='pd-system') || b.dataset.c === 'tab:' + j.tab)
-    // Reading a pending handoff and navigating to the stage have separate rules.
-    b.classList.toggle('agentRunning', active)
-    if (active) b.setAttribute('aria-busy', 'true')
-    else b.removeAttribute('aria-busy')
-    const pending = Object.entries(agentRooms).some(
-      ([room, data]) =>
-        data.unread &&
-        data.messages.some((m) => m.assignment) &&
-        (b.dataset.c === roleStage[roleOf(room)] || b.dataset.c === 'tab:' + subTab[room]),
-    )
-    b.classList.toggle('hasMail', pending)
-    b.setAttribute(
-      'aria-label',
-      (b.dataset.c.startsWith('tab:')
-        ? tabs[Number(b.dataset.c.slice(4))]
-        : (b.dataset.c==='pd-system'?'系统架构':workspaceNames[stages.indexOf(b.dataset.c)])) + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
-    )
-  }
+  // Reading a pending handoff and navigating to the page have separate rules.
+  const mail = page => Object.entries(agentRooms).some(([room, data]) =>
+    data.unread && data.messages.some((m) => m.assignment) && roleStage[roleOf(room)] === page)
+  activity = Object.fromEntries(['canvas', 'engine', 'ship'].map(page => [page, {
+    active: jobs.some(j => j.stage === page && !(j.stage === 'design' && inArch())),
+    pending: mail(page) && !(stage === 'engine' && page === 'engine'),
+  }]))
+  emit()
   $('#assistant').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
   $('#quickChat').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
 }
@@ -189,8 +191,10 @@ function updateStack() {
   const layered = !!behind
   const title = $('#chatStage')
   const label =
-    r===1&&prd.inSystem()?'架构':r === 0
-      ? '构思'
+    r===1&&inArch()?(prd.inSystem()?'架构':'成本'):r === 0
+      ? '小栈'
+      : rcLab.active() && r === rcLab.role()
+        ? rcLab.placeName()
       : activeRoom === 'signal'
         ? '信号监视器'
         : roleStage[r] === 'engine'
@@ -199,7 +203,7 @@ function updateStack() {
   // Keep the animated face mounted across intermediate chat renders.
   const newFace = title.firstElementChild?.dataset.agent !== String(r) ||
     title.lastChild?.nodeValue !== label
-  if (newFace || !r) title.innerHTML = titleMark(r) + (r===1&&prd.inSystem()?'架构':label)
+  if (newFace || !r) title.innerHTML = titleMark(r) + label
   if (r) {
     const mark=title.firstElementChild
     const working=isWorking() || !!roomActivity(activeRoom)
@@ -208,8 +212,7 @@ function updateStack() {
     mark.dataset.working=String(working)
   }
   const header = $('.assistantHead h2')
-  header.textContent =
-    r===1&&stage==='design'&&isRobo()?(prd.inSystem()?'系统架构师':'设计师'):layered || r ? senderName(r) : messages[0]?.q || (S.example && !freshChat ? S.title : '新对话')
+  header.textContent = r ? senderName(r) : '项目助理'
   header.title = messages[0]?.q || header.textContent
   const chatRole=r===1&&isRobo()?senderName(r):roles[r]
   shell.setAttribute('aria-label', chatRole + '对话')
@@ -217,7 +220,9 @@ function updateStack() {
   promptBox.setAttribute('aria-label', '向' + chatRole + '提问')
   if (!r && stage !== 'canvas') promptBox.placeholder = '和项目助理讨论当前项目…'
   shell.classList.toggle('hasStack', layered)
-  shell.style.setProperty('--sheet-color', !layered && r === 0 ? 'var(--accent)' : agentColors[r])
+  shell.style.setProperty('--sheet-color', agentColors[r])
+  shell.dataset.ink = benchInk(agentColors[r])
+  title.style.setProperty('--agent-color', agentColors[r])
   back.hidden = !layered
   if (layered) {
     const br = roleOf(behind),
@@ -236,14 +241,16 @@ function updateStack() {
           ? summary
             ? teamStatus(summary)
             : '有新消息'
-          : room?.messages.at(-1)?.q || (br ? '返回专业对话' : '构思对话'))
+          : room?.messages.at(-1)?.q || (br ? stage === 'engine' ? '负责这个界面' : '返回专业对话' : stage === 'engine' ? '项目对话' : '构思对话'))
     back.style.setProperty('--rear-color', agentColors[br])
+    back.dataset.ink = benchInk(agentColors[br])
+    back.style.setProperty('--agent-color', agentColors[br])
     back.setAttribute('aria-label', '切换到' + roles[br] + '的对话')
     back.title = '切换到' + roles[br] + '，保留当前工作区'
     back.innerHTML =
       titleMark(br) +
       '<b>' +
-      senderName(br) +
+      (br && stage === 'engine' ? roomTitle(behind) : senderName(br)) +
       '</b><span class="peekText">' +
       esc(peek) +
       '</span>' +
@@ -297,8 +304,11 @@ function postTurn(m) {
     project = pid
   m.name = roles[r]
   m.speaker = r
+  if (rcLab.carried()) m.brief = rcLab.carried()
+  if (rcLab.passed() !== null) m.from = rcLab.passed()
+  if (m.from === 0 && !m.task) m.task = taskBrief(genSubjects(m.q)[0], m.q)
   if (m.cmd?.startsWith('proposal:')) m.proposal = {key:'sec',value:Number(m.cmd.split(':')[1])}
-  const jobStage = stages.indexOf(roleStage[r]) <= unlockedStage() ? roleStage[r] : stage
+  const jobStage = prd.active() ? 'canvas' : r && stage !== 'engine' ? roleStage[r] : stage
   const job = { project, stage: jobStage, tab: jobStage === 'engine' ? subTab[key] : null }
   pendingTurns.set(m, job)
   if (shouldCoordinate(key, m)) planTurn(m, key)
@@ -307,15 +317,19 @@ function postTurn(m) {
     m.cmd = ''
     delete m.proposal
   }
-  messages = [...messages, m].slice(-35)
-  countDemoTokens(m.q, m.a)
+  messages = [...messages, m].slice(S.liveBoard ? -boardDialogue.turns.length - 35 : -35)
+  usage.count(m.q, m.a)
   save()
   if (m.applied) updateAssistant(true)
   else chat()
   settlePortrait(start)
   // This offline prototype has an immediate local answer. Only presentation is timed.
   setTimeout(
-    () => {
+    async () => {
+      if (turnWork.has(m)) {
+        await turnWork.get(m).catch(() => {})
+        if (pid === project) save()
+      }
       pendingTurns.delete(m)
       const room = library[project]?.agentRooms?.[key]
       if (pid !== project) return

@@ -226,7 +226,7 @@ const cast = (()=>{
 
   // The prototype uses the same room number for design and system architecture.
   // Keep the asset index separate from the saved role and message identifiers.
-  const index = role => role === 1 && prd.inSystem() ? 2 : [0,1,3,4,6,8,5][role]
+  const index = role => role === 1 && inArch() ? 2 : [0,1,3,4,6,8,5][role]
   const fitted=team.map(([id],i)=>gearIds.has(id)?pose(i,idle(),false):null)
   const rest = i => fitted[i] || base[i].replace('height="96" rx="15"', 'height="96" rx="'+radius+'"')
   const jobs = new Map()
@@ -314,7 +314,7 @@ function portrait(role, type='small', working=false) {
   const tag = button ? 'button' : 'span'
   const title = button ? '和'+label+'打招呼' : label
   return '<'+tag+' class="portraitBox '+type+(working?' thinking':'')+'" data-person="'+role+
-    '" data-cast="'+i+'" style="--tilt:'+cast.team[i][3]+'deg" '+(button?'type="button"':'role="img"')+
+    '" data-cast="'+i+'" style="--agent-color:'+agentColors[role]+';--tilt:'+cast.team[i][3]+'deg" '+(button?'type="button"':'role="img"')+
     ' aria-label="'+title+'" title="'+title+'"><svg viewBox="0 0 128 128" aria-hidden="true">'+
     cast.rest(i)+'</svg></'+tag+'>'
 }

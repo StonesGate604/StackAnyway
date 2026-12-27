@@ -249,7 +249,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   function summary() {
     const rows = parts.map((p, i) => cost(i)),
-      amount = rows.reduce((sum, r) => sum + (r.total ?? 0), 0),
+      amount = rows.reduce((sum, r) => sum + (r.total ?? 0), 0) + (powerExtra()?.total || 0),
       pending = rows.filter((r) => r.missing).length
     return { amount, pending, project: amount * batch() + (data().setup ?? 0) }
   }
@@ -288,7 +288,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
       `<path d="M44 34Q58 45 61 31" stroke="#d87550" stroke-width="3" fill="none"/><rect x="13" y="10" width="36" height="32" rx="3" fill="#273342"/><path d="M6 15h50v5H6z" fill="#55616e"/><rect x="18" y="5" width="11" height="6" rx="1" fill="#d7ae61"/><rect x="18" y="23" width="26" height="13" rx="2" fill="#2776cf"/><path d="M21 27h19m-19 4h11" stroke="white" stroke-width="1.7"/>`,
       '',
       `<rect x="7" y="6" width="50" height="36" rx="5" fill="#146459"/>${vias}<path d="M11 18h15l10 10h17M11 23h12l10 10h12" fill="none" stroke="#69a596"/><rect x="23" y="14" width="17" height="17" rx="2" fill="#16262b"/><rect x="48" y="17" width="11" height="9" rx="1" fill="#b2bfc5"/><rect x="13" y="28" width="7" height="5" fill="#e5c382"/>`,
-      `<rect x="24" y="30" width="15" height="9" fill="#8e949f"/><rect x="14" y="38" width="36" height="5" rx="2" fill="#adb3bf"/><rect x="4" y="6" width="56" height="28" rx="9" fill="#c8ced5" stroke="#8994a1"/><rect x="9" y="10" width="46" height="20" rx="6" fill="#293445"/><path d="M15 23q5-10 10 0m14 0q5-10 10 0" stroke="#8cecff" fill="none" stroke-width="2.4"/><circle cx="32" cy="15" r="3" fill="#8994a1"/>`,
+      `<rect x="24" y="30" width="15" height="9" fill="#8e949f"/><rect x="14" y="38" width="36" height="5" rx="2" fill="#adb3bf"/><rect x="4" y="6" width="56" height="28" rx="9" fill="#c8ced5" stroke="#8994a1"/><rect x="9" y="10" width="46" height="20" rx="6" fill="#293445"/><path d="M15 23q5-10 10 0m14 0q5-10 10 0" stroke="#fff" fill="none" stroke-width="2.4"/><circle cx="32" cy="15" r="3" fill="#8994a1"/>`,
       `<path d="M31 25q16 0 16 8c0 12 14 8 11-7l-2-12" stroke="#707986" stroke-width="3" fill="none"/><path d="M13 4v9m12-9v9" stroke="#a8b0b6" stroke-width="4"/><rect x="5" y="12" width="29" height="28" rx="6" fill="#323b4a"/><path d="m20 16-6 11h6l-2 8 8-12h-6z" fill="#efbd62"/><rect x="51" y="7" width="10" height="11" rx="2" fill="#555f6a"/>`,
     ]
     return i === EYES ? boardArt(j) : `<svg viewBox="0 0 64 48" aria-hidden="true">${shapes[i]}</svg>`
@@ -303,11 +303,21 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
  <div><small>报价进度</small><b>${parts.length - pending} / ${parts.length} <span>项完整</span></b><div class="spProgress">${parts.map((_, i) => `<i class="${cost(i).partial ? 'partial' : cost(i).missing ? '' : 'priced'}"></i>`).join('')}</div></div>
  </div>`
   }
+  // The battery is a change to the whole device, not a module to choose, so it only reads.
+  const batteryNote = p => `${p.mAh} mAh，${p.count} 项用料${p.open ? `，${p.open} 项待询价` : ''}`
+  const batteryRow = () => {
+    const p = powerExtra()
+    return p ? `<div class="spRow spAdded"><span class="spPart">${p.name}</span><span>${batteryNote(p)}</span><span></span><span>1 套</span><span class="spCost">${money(p.total)}</span><span></span></div>` : ''
+  }
+  const batteryLine = n => {
+    const p = powerExtra()
+    return p ? `<div class="spLine"><div class="spBomRow"><span><b>${p.name}</b> · ${batteryNote(p)}</span><span>${money(p.total)}</span><span>${n} 套</span><b>${money(p.total * n)}</b></div><span></span></div>` : ''
+  }
   function overview() {
     return `<section class="spRoot">
  <div class="spHead"><h1>RoboCam <span>整机选型</span></h1>
  ${link('settings', I('SlidersHorizontal', 15) + '估算设置', 'axBorder')}
- ${link('bom', I('Layers', 15) + '初步 BOM' + I('ChevronRight', 14), 'axBorder')}</div>
+ ${link('bom', I('PartsList', 15) + '初步 BOM' + I('ChevronRight', 14), 'axBorder')}</div>
  ${stats()}
  <div class="spTable"><div class="spRow spLabels"><span>功能模块</span><span>当前方案</span><span>实现方式</span><span>单台用量</span><span>单台费用</span><span></span></div>
  ${parts
@@ -318,7 +328,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
     <span>${v.name}${i === 1 ? '<small>候选</small>' : i === 3 && !record() ? '<small>待确认</small>' : ''}</span>${tag(v.type)}
     <span>${v.qty} ${m.unit}</span><span class="spCost">${c.partial ? '<small>仅灯珠</small>' : ''}${c.total == null ? '<span>待询价</span>' : money(c.total)}</span>${I('ChevronRight', 16)}</button>`
    })
-   .join('')}</div>
+   .join('')}${batteryRow()}</div>
  <footer class="spNote"><span>按参考单价和手动报价估算，待询价部分未计入。${rate()} 元 / 美元</span>${link('sources', '数据来源' + I('ArrowUpRight', 14))}</footer></section>`
   }
   function crumbs(name) {
@@ -396,7 +406,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
  ${link('open:' + i, '对比方案' + I('ChevronRight', 14))}</div></details>
  ${link('price:' + i, q.custom ? '改价' : '填价', 'spEdit')}</div>`
    })
-   .join('')}
+   .join('')}${batteryLine(n)}
  </div><div class="spEnd"><span>已知物料小计 · 不含一次性费用</span><strong>${money(sum.amount * n)}</strong></div></section>`
   }
   function input(id, label, value, hint, min = '0', step = '0.01', max = 10000000) {
@@ -462,7 +472,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   function answer(q) {
     const s = summary(),
-      found = parts.findIndex((m) => q.includes(m.title) || q.includes(m.title.slice(0, 2)))
+      found = parts.findIndex((m) => q.includes(m.title) || (!inEnglish && q.includes(m.title.slice(0, 2))))
     const i = /舵机/.test(q)
       ? 2
       : /镜头/.test(q)
@@ -559,6 +569,7 @@ function createSelection({ act, draw, dialog, record, estimate, boardArt, lights
   }
   return {
     reset,
+    amount: () => summary().amount - (powerExtra()?.total || 0),
     command,
     open,
     sync,

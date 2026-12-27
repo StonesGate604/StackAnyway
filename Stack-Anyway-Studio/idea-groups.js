@@ -1,6 +1,7 @@
 // Topic counts describe what the assistant will use, independently of the number of canvas primitives.
 const ideaGroups = (() => {
   const topics = {
+    sheets: '设计稿与流程',
     problem: '问题与目标',
     cases: '使用场景',
     requirements: '核心需求',
@@ -32,6 +33,7 @@ const ideaGroups = (() => {
   function key(n) {
     if (n.journey) return 'journey'
     if (n.ideaTopic && Object.hasOwn(topics, n.ideaTopic)) return n.ideaTopic
+    if (n.sheetGroup) return 'sheets'
     if (n.guide) {
       if (ids.has(n.id)) return ids.get(n.id)
       if (/^V\d+$/.test(n.id)) return 'look'
@@ -40,7 +42,7 @@ const ideaGroups = (() => {
     }
     return n.type === 'picture' ? 'media' : n.type === 'model' ? 'models' : 'extra'
   }
-  const material = (n) => !n.heading && !(n.journey && n.type === 'textnode')
+  const material = (n) => n.sheetGroup !== 'atlas' && !n.heading && !(n.journey && n.type === 'textnode')
   function list(nodes) {
     const groups = new Map()
     for (const n of nodes) {
@@ -138,7 +140,7 @@ const ideaGroups = (() => {
           ' 项）\n' +
           snippets
             .slice(0, 2)
-            .map((s) => '· ' + (s.length > 72 ? s.slice(0, 71) + '…' : s))
+            .map((s) => '· ' + (s.length > atMost(72) ? s.slice(0, atMost(72) - 1) + '…' : s))
             .join('\n')
         )
       }),
@@ -229,12 +231,12 @@ const ideaGroups = (() => {
     for (const n of S.nodes) {
       const e = el(n.id),
         prior = old.get(n.id)
-      if (!n.guide || !e) continue
+      if ((!n.guide && t!=='dialogue') || !e) continue
       const flag = document.querySelector('#flags [data-flag="' + n.id + '"]')
       if (!prior) {
         const i = seq++
         const delay =
-          t === 'sheet'
+          t === 'dialogue' ? 730+i*Math.min(590,2770/Math.max(1,S.nodes.length-old.size-1)) : t === 'sheet'
             ? Math.min(1200, 360 + Math.floor(i / 6) * 93)
             : t === 7 || t === 8
               ? n.heading
@@ -249,6 +251,13 @@ const ideaGroups = (() => {
                   : 620 + i * 325
         const duration = t === 'sheet' || t === 7 || t === 8 ? 465 : 505
         times.set(n.id, delay)
+        if(t==='dialogue' && n.type==='stroke'){
+          const line=e.querySelector('polyline')
+          const length=line.getTotalLength()+1
+          line.animate([{strokeDashoffset:length,strokeDasharray:length+'px'},
+            {strokeDashoffset:0,strokeDasharray:length+'px'}],{delay,duration:460,fill:'backwards',easing:ease})
+          continue
+        }
         e.animate(
           [
             { opacity: 0, translate: '0 24px', scale: '.94' },

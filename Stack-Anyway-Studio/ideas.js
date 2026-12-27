@@ -52,6 +52,12 @@ function revealReply(m) {
   const y = reply.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop
   thread.scrollTop = Math.max(0, y - 12)
 }
+// A task just handed over is read from its first line.
+function revealTask() {
+  const card = [...thread.querySelectorAll('.taskSheet')].at(-1)?.closest('.outgoing')
+  if (!card) return scrollLatest()
+  thread.scrollTop = Math.max(0, card.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop - 12)
+}
 function updateJumpButton() {
   const gap = thread.scrollHeight - thread.scrollTop - thread.clientHeight
   $('.jump').hidden = gap < 100
@@ -68,7 +74,7 @@ function response(text, actions = '', speaker = 0) {
 }
 function seed() {
   if(isRobo())return roboSeed()
-  const desc = esc((by('a').text || label()).slice(0, 180))
+  const desc = esc((by('a').text || label()).slice(0, atMost(180)))
   return (
     `<div class="seedNote">${btn('locate:a', I('FileText', 14) + '需求笔记' + I('ArrowUpRight', 13), 'fromNote')}<div>${desc}</div></div>` +
     response(
@@ -85,17 +91,8 @@ function chatAction(message) {
   const command = message.cmd.split(':')[0]
   if (message.planId && plans[message.planId]?.iteration) return ''
   if (command === 'proposal' && inIteration()) return ''
-  if (command === 'design' && stage === 'canvas' && !unlockedStage()) {
-    return hasIdea() ? btn('startDesign', arrow('进入设计'), 'chatAct') : ''
-  }
-  if (command === 'check' && stage === 'design') {
-    return btn('brief:2', arrow('查看验收条件'), 'chatAct')
-  }
-  const engineering = ['graph', 'firmware', 'tab', 'signal', 'check'].includes(command)
-  const target = engineering ? 'engine' : command
-  const reason = lockedReason(target)
-  if (reason) return `<small class="quote">${I('LockKeyhole', 14)}${reason}</small>`
-  if (command === 'check' && stage === 'canvas') return btn('engine', arrow('进入工程验证'), 'chatAct')
+  if (['design','graph','firmware','tab','signal'].includes(command)) return btn('engine', arrow('打开工作台'), 'chatAct')
+  if (command === 'check' && stage === 'canvas') return btn('ship', arrow('查看交付'), 'chatAct')
   return (
     (command === 'proposal' && !message.planId ? trace(message.cmd) : '') +
     btn(message.cmd, arrow(esc(message.cta)), 'chatAct')
@@ -140,28 +137,36 @@ function updateAssistant(force = false, view = null) {
     const log = messages
       .map((m, i) => {
         if(m.prdIntro)return prd.intro(m)
+        if (m.board != null) return response(boardNotes(m), '', m.speaker)
         const plan = plans[m.planId]
         if (plan && m.assignment) return teamEntry(m, plan)
         const latest =
           i === messages.findLastIndex((t) => !t.assignment) && m.rev === S.rev && (!m.sec || m.sec === S.sec)
-        const action =
+        const cue = S.liveBoard && stage==='canvas' && m.canvasCue && boardDialogue.turns[m.canvasCue-1]
+        const locate = cue && boardDialogue.focusIds(m.canvasCue).some(by)
+          ? btn('guideLocate:'+m.canvasCue, I('Crosshair',14)+cue.label, 'cueLink') +
+            (cue.journey ? btn('guideMap:'+cue.journey,'展开旅程','cueLink cueSource') : '') +
+            (cue.source ? '<a class="cueLink cueSource" href="https://www.figma.com/design/vhU77dke7wgHF7MJdIfxqY/HUAWEi--Copy-?node-id='+cue.source.replace(':','-')+'" target="_blank" rel="noopener noreferrer">Figma 原稿'+I('ArrowUpRight',12)+'</a>' : '')
+          : ''
+        const action = locate +
           (plan ? planPanel(plan, plan.source === 'main') : '') + (latest && m.cmd && (!plan || !oldPlan(plan)) ? chatAction(m) : '')
         const speaker = m.speaker ?? Math.max(0, roles.indexOf(m.name))
         if (m.relay)
           return (
             `<div class="relayTitle">${I('ArrowUpRight', 14)}${esc(m.name)} · v${m.rev}</div><div class="relaySubject">${esc(m.q)}</div>` +
-            response(esc(m.a), '', speaker)
+            response(esc(spaced(m.a)), '', speaker)
           )
-        const snippet = m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
+        const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '<span>来自白板：' + esc(m.brief.text) + '</span>', 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
-          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + esc(m.q)) +
-          (pendingTurns.has(m) ? pendingReply(m) : response(esc(m.a), action, speaker))
+          outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + (m.task ? taskCard(m.task) : esc(m.q)), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
+          (pendingTurns.has(m) ? pendingReply(m) : response(esc(spaced(m.a)), action, speaker))
         )
       })
       .join('')
-    const example = !current && (S.example || pid === 'demo') && !freshChat && by('a') && by('c')
+    const example = stage === 'canvas' && !isRobo() && !current && (S.example || pid === 'demo') && !freshChat && by('a') && by('c')
     const empty = !example && !messages.length
-    if (!empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
+    if (thread.dataset.space !== (stage) || !empty || changed || !thread.classList.contains('greeting') || !thread.querySelector('.hello')) {
+      thread.dataset.space = stage
       thread.innerHTML = empty ? welcome() : (example ? seed() : '') + log
       mountRelays(thread)
     } else {
@@ -184,6 +189,7 @@ function updateAssistant(force = false, view = null) {
       if (chatCache !== key) return
       if (view && !view.pinned) thread.scrollTop = view.top || 0
       else if (view?.reveal) revealReply(view.reveal)
+      else if (messages.at(-1)?.task) revealTask()
       else if (messages.length) scrollLatest()
       else thread.scrollTop = 0
       updateJumpButton()
@@ -192,10 +198,10 @@ function updateAssistant(force = false, view = null) {
   guide.sync()
   const badge = stage === 'canvas' ? ideaScope() : contextName()
   $('#ask').innerHTML =
-    I(ix ? roleIcon[current] : 'Layers', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)
+    I(rcLab.active() && benchAt ? benchAt.icon : stage === 'ship' ? 'Carton' : ix ? roleIcon[current] : sel.length ? 'SquareDashedMousePointer' : 'Whiteboard', 15) + '<span>' + esc(badge) + '</span>' + I('ChevronDown', 13)
   $('#ask').title = '当前上下文 · ' + badge
   promptBox.disabled=false
-  if(!prd.active()||current!==1)$('#bar .pvRef')?.remove()
+  if(!prd.active()||current!==0)$('#bar .pvRef')?.remove()
   prd.sync()
   rcLab.syncCad()
   composer()
@@ -215,9 +221,9 @@ function newChat() {
 function listThreads() {
   pop(
     '项目对话',
-    item('chat', 'Sparkles', esc(messages[0]?.q.slice(0, 32) || '当前对话'), '正在使用', true, 'Check') +
+    item('chat', 'Sparkles', esc(messages[0]?.q.slice(0, atMost(32)) || '当前对话'), '正在使用', true, 'Check') +
       threads
-        .map((a, i) => item('thread:' + i, 'Sparkles', esc(a.messages[0].q.slice(0, 32)), a.time))
+        .map((a, i) => item('thread:' + i, 'Sparkles', esc(a.messages[0].q.slice(0, atMost(32))), a.time))
         .join('') +
       btn('newChat', I('Plus', 16) + '新建对话'),
   )
@@ -228,7 +234,7 @@ function shareChat() {
     .filter((m) => !pendingTurns.has(m))
     .flatMap((m) => [
       (m.assignment ? '协作任务' : m.relay ? '同步问题' : '我') + '\n' + m.q,
-      (m.name && m.name !== '产品经理' ? m.name : '项目 AI') + '\n' + m.a,
+      (m.name && m.name !== '产品经理' ? m.name : '项目 AI') + '\n' + spaced(m.a),
     ])
   const note = thread.querySelector('.seedNote > div')
   if (!turns.length && note) {
@@ -282,19 +288,20 @@ function contextPicker() {
   pop('对话上下文', item('agent', 'Sparkles', '切换 AI 助手', getRole() ? roles[getRole()] : '跟随项目阶段'))
 }
 function installAssistant() {
-  $('#bar').onsubmit = (e) => {
-    e.preventDefault()
+  // Some previews block form submission, so sending does not depend on it.
+  const send = () => {
     const v = promptBox.value.trim()
     if (!v || isWorking()) return
     promptBox.value = ''
     composer()
     ask(v)
   }
+  $('#bar .sendChat').onclick = send
   promptBox.oninput = composer
   promptBox.onkeydown = (e) => {
     if (!e.isComposing && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      $('#bar').requestSubmit()
+      send()
     }
   }
   thread.onscroll = () => {
@@ -346,9 +353,10 @@ function focusObject(id) {
   autoFit = false
   const { pad, top, bottom } = boardMargins()
   const height = B.clientHeight - top - bottom
-  z = cap(Math.min((B.clientWidth - 2 * pad) / a.w, height / Math.max(60, el(id).offsetHeight)), 0.15, 1.16)
-  ox = B.clientWidth / 2 - (a.x + a.w / 2) * z
-  oy = top + height / 2 - (a.y + el(id).offsetHeight / 2) * z
+  const {w,h}=ext(a)
+  z = cap(Math.min((B.clientWidth - 2 * pad) / w, height / Math.max(60, h)), 0.06, 1.16)
+  ox = B.clientWidth / 2 - (a.x + w / 2) * z
+  oy = top + height / 2 - (a.y + h / 2) * z
   layout()
   refresh()
 }
@@ -377,7 +385,7 @@ function ideasAction(c, id) {
         id: 'm' + uid++,
         type: 'sticky',
         simple: true,
-        title: message.q.slice(0, 24),
+        title: message.q.slice(0, atMost(24)),
         text: message.q,
         w: 240,
         x: p.x - 120 + (S.nodes.length % 4) * 28,
@@ -445,7 +453,7 @@ function ideasAction(c, id) {
       pop(
         '添加到对话',
         (stage === 'canvas'
-          ? item('chatContext', 'Layers', '引用画布内容') +
+          ? item('chatContext', 'Whiteboard', '引用画布内容') +
             item('attachPicture', 'ImagePlus', '添加图片', '放到画布并选中') +
             item('modelEntry', 'Box', '导入 3D 模型', '选择模型或零件作为参考')
           : '') +

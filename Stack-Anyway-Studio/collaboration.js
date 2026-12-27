@@ -144,7 +144,7 @@ function reviewPlan(source, message) {
   const tasks = review
     .filter(([key]) => roleOf(key) !== roleOf(source))
     .map(([key, label, result]) => ({ key, label, result }))
-  return { tasks, summary, report: report || message.a.slice(0, 220) }
+  return { tasks, summary, report: report || message.a.slice(0, atMost(220)) }
 }
 function planTurn(m, source) {
   const review = reviewPlan(source, m)
@@ -166,7 +166,7 @@ function planTurn(m, source) {
     iteration: true,
     proposal: m.proposal,
     applied: !!m.applied,
-    question: m.q.slice(0, 160),
+    question: m.q.slice(0, atMost(160)),
     start: Date.now(),
     rev: S.rev,
     pin: S.pin,
@@ -187,14 +187,14 @@ function planTurn(m, source) {
       if (old.phase === 'done' && !refs.has(old.id)) delete plans[old.id]
   }
 }
-const oldPlan = (f) => ['rev', 'sec', 'pin', 'wall'].some((k) => S[k] !== f[k])
+const oldPlan = (f) => !f.bench && ['rev', 'sec', 'pin', 'wall'].some((k) => S[k] !== f[k])
 const teamStatus = (f) =>
   ({
     reply: '正在接收反馈',
     report: '正在接收汇报',
     review: '正在判断影响范围',
     dispatch: '正在分配任务',
-    work: '复核中 · ' + f.count + '/' + f.tasks.length,
+    work: (f.bench ? '处理中 · ' : '复核中 · ') + f.count + '/' + f.tasks.length,
     collect: '正在汇总反馈',
     done: '已汇总 ' + f.count + ' 项反馈',
   })[f.phase]
@@ -209,9 +209,9 @@ function roomActivity(key) {
 function teamJobs() {
   const jobs = []
   for (const f of Object.values(plans)) {
-    if (['report', 'review', 'dispatch', 'collect'].includes(f.phase)) jobs.push({ stage: 'canvas' })
+    if (['report', 'review', 'dispatch', 'collect'].includes(f.phase)) jobs.push({ stage: f.bench ? 'engine' : 'canvas' })
     if (f.phase === 'work')
-      for (const t of f.tasks.slice(f.count)) {
+      for (const t of f.bench ? [] : f.tasks.slice(f.count)) {
         jobs.push({ stage: roleStage[roleOf(t.key)], tab: subTab[t.key] })
       }
   }
@@ -234,11 +234,13 @@ const relayTiming = {
 function nextStep(f) {
   if (f.phase === 'reply') return relayTiming.report
   const skip = f.source === 'main' ? relayTiming.review - relayTiming.report : 0
+  // Interfaces that a request still needs are made before the work in them starts.
+  const grown = f.grow || 0
   if (f.phase === 'report') return relayTiming.review
   if (f.phase === 'review') return relayTiming.dispatch - skip
-  if (f.phase === 'dispatch') return relayTiming.work - skip
-  if (f.phase === 'work') return relayTiming.returned(f.count) - skip
-  if (f.phase === 'collect') return relayTiming.done(f.tasks.length) - skip
+  if (f.phase === 'dispatch') return relayTiming.work - skip + grown
+  if (f.phase === 'work') return relayTiming.returned(f.count) - skip + grown
+  if (f.phase === 'collect') return relayTiming.done(f.tasks.length) - skip + grown
   return Infinity
 }
 function schedulePlan(project, f) {
@@ -264,6 +266,15 @@ function schedulePlan(project, f) {
   }
   planTimers.set(tag, setTimeout(tick, Math.max(0, f.start + nextStep(f) - Date.now())))
 }
+// The interfaces are ready, so the work starts now instead of at the latest time allowed.
+function startWork(project, f, wait = 260) {
+  const tag = project + ':' + f.id
+  if (f.phase !== 'dispatch') return
+  f.grow += Math.min(0, Date.now() + wait - f.start - nextStep(f))
+  clearTimeout(planTimers.get(tag))
+  planTimers.delete(tag)
+  schedulePlan(project, f)
+}
 function resumePlans() {
   for (const [project, p] of Object.entries(library)) {
     for (const f of Object.values(p.plans || {})) schedulePlan(project, f)
@@ -286,7 +297,7 @@ function publishPlan(project, p, f) {
       item = {
         planId: f.id,
         assignment: key,
-        name: roles[roleOf(key)],
+        name: roomTitle(key),
         speaker: roleOf(key),
         at: Date.now(),
         rev: f.rev,
@@ -305,22 +316,24 @@ function publishPlan(project, p, f) {
     emit(
       'main',
       f.question,
-      roles[roleOf(f.source)] +
+      roomTitle(f.source) +
         '反馈了「' +
         f.question +
         '」。' +
         (f.phase === 'done'
-          ? f.tasks.map((t) => roles[roleOf(t.key)] + ' · ' + t.result).join('\n') + '\n' + f.summary
+          ? f.tasks.map((t) => roomTitle(t.key) + ' · ' + t.result).join('\n') + '\n' + f.summary
           : teamStatus(f)),
       f.phase === 'done',
     )
-  if (['work', 'collect', 'done'].includes(f.phase)) {
+  // In the workbench the task card is there when its panel first opens.
+  if (['work', 'collect', 'done'].includes(f.phase) || f.bench && f.phase === 'dispatch') {
     f.tasks.forEach((t, i) =>
-      emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : '正在复核', i < f.count),
+      emit(t.key, t.label + ' · ' + f.question, i < f.count ? t.result : f.bench ? '正在处理' : '正在复核', i < f.count),
     )
   }
   writeLibrary()
   if (!live) return
+  if (f.bench) rcLab.onPlan(f)
   renderNextAction()
   if (advanceHandoff(f)) return
   if (relevant && messages.some((m) => m.planId === f.id)) {
@@ -351,20 +364,21 @@ function teamEntry(m, f) {
       ? '正在发送汇报…'
       : '「' + f.question + '」\n' + f.report
     : f.tasks[i].label + '\n' + '「' + f.question + '」'
+  const sheet = !main && f.tasks[i].task
   const copy = main
     ? {
         report: '正在接收' + roles[from] + '的汇报…',
-        review: '收到了。我来看看这次修改会影响哪些阶段。',
+        review: f.bench ? '收到了。我来看看还有哪些部分要跟着改。' : '收到了。我来看看这次修改会影响哪些阶段。',
         dispatch: '我正在把任务发给' + target + '。',
-        work: '已发给' + target + '，正在等他们复核。',
+        work: '已发给' + target + '，' + (f.bench ? '正在等他们改完。' : '正在等他们复核。'),
         collect: '已收到反馈，正在汇总。',
-        done: target + '已反馈。以下是复核结果。',
+        done: target + (f.bench ? '都改完了。' : '已反馈。以下是复核结果。'),
       }[f.phase]
     : busy
       ? '收到，正在' + f.tasks[i].label + '…'
       : f.tasks[i].result + '。'
   return (
-    outgoingMessage(esc(quote), from, label) +
+    outgoingMessage(sheet ? taskCard(sheet) : esc(quote), from, label) +
     `<div class="reply teamReply"><div class="speaker">${portrait(speaker, 'small', busy)}<strong>${senderName(speaker)}</strong></div><div class="response">${esc(copy)}</div>
     ${planPanel(f, main, !main)}</div>`
   )

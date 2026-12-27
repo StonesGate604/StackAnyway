@@ -1,0 +1,40 @@
+/* Project search: the entry in the page header and the panel it opens. */
+#finderOpen { width: clamp(180px, 20vw, 300px); height: 32px; padding: 0 6px 0 12px; gap: 8px; border: 1px solid #1b223326; border-radius: 16px; background: #fff; color: #636872; font-size: 13px; font-weight: 400; display: flex; align-items: center; justify-content: flex-start }
+#finderOpen:hover { border-color: #1b223355; color: #2a2e36 }
+#finderOpen:focus-visible { outline: 2px solid #14171b; outline-offset: 2px }
+#finderOpen kbd, #finder kbd { margin-left: auto; padding: 2px 8px; border-radius: 10px; background: #f1f2f5; color: #636872; font: inherit; font-size: 11px; white-space: nowrap }
+#finder { --ink: #1b1e25; --soft: #636872; --rule: #eceef2; --on: #f1f3f7; width: min(640px, 100vw - 24px); max-width: none; max-height: min(640px, 100vh - 132px); margin: 112px auto auto; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #fff; color: var(--ink); font-size: 14px; box-shadow: 0 0 0 1px #0000000f, 0 24px 60px #14182433 }
+#finder[open] { display: flex; flex-direction: column }
+#finder::backdrop { background: #1418241a }
+.fdTop { flex: none; display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 18px; border-bottom: 1px solid var(--rule) }
+#finder .fdTop input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: var(--ink); font-size: 17px }
+#finder .fdTop input::placeholder { color: var(--soft) }
+#finderList { overflow-y: auto; padding: 8px }
+.fdRow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 10px; border-radius: 12px; cursor: pointer }
+.fdRow[aria-selected='true'] { background: var(--on) }
+.fdIcon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #e4e7ed; color: #15171c }
+.fdText { flex: 1; min-width: 0 }
+.fdText :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.fdText b { font-weight: 600 }
+.fdText .fdCode { font-family: Consolas, 'SF Mono', monospace; font-size: 13px }
+.fdText small { margin-top: 2px; color: var(--soft); font-size: 12.5px }
+.fdRow em { flex: none; color: var(--soft); font-style: normal; font-size: 12.5px }
+.fdRow mark { background: #ffca3d66; color: inherit; border-radius: 3px }
+.fdNote { margin: 0; padding: 12px 10px 14px; color: var(--soft) }
+.fdMore { padding: 6px 10px 12px; font-size: 12.5px }
+.fdAsk:not(:first-child) { position: relative; margin-top: 13px }
+.fdAsk:not(:first-child)::before { content: ''; position: absolute; inset: -7px 0 auto; border-top: 1px solid var(--rule) }
+.fdFound { animation: fdFound 2.4s ease-out; border-radius: 8px }
+@keyframes fdFound { 0%, 55% { box-shadow: 0 0 0 3px #ffca3d; background-color: #ffca3d40 } 100% { box-shadow: 0 0 0 3px #ffca3d00 } }
+@media (max-width: 1180px) { #finderOpen { width: 36px; padding: 0; justify-content: center } #finderOpen :is(span, kbd) { display: none } }
+@media (max-width: 760px) { #finder { margin-top: 60px } }
+body[data-theme='dark'] {
+  & #finderOpen { background: #1d1e22; border-color: #ffffff26; color: #b4b8c2 }
+  & #finderOpen:hover { border-color: #ffffff4d; color: #f1f1f5 }
+  & #finderOpen:focus-visible { outline-color: #f1f1f5 }
+  & :is(#finderOpen, #finder) kbd { background: #ffffff17; color: #b9bbc6 }
+  & #finder { --ink: #f1f1f5; --soft: #a9adb8; --rule: #ffffff17; --on: #ffffff14; background: #2a2b31; box-shadow: 0 0 0 1px #ffffff1f, 0 24px 60px #00000080 }
+  & #finder .fdTop img { filter: brightness(0) invert(1) }
+  & .fdIcon:not([style*='background']) { background: #4a4c55; color: #f1f1f5 }
+  & .fdIcon:not([style*='background']) img { filter: brightness(0) invert(1) }
+}
