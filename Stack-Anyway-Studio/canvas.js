@@ -43,7 +43,7 @@ const $ = (s) => document.querySelector(s),
   btn = (a, s, c = 'main') =>
     '<button type="button" class="' + c + '" data-c="' + a + '">' + s + '</button>',
   stages = ['canvas', 'design', 'engine', 'ship']
-const storage = 'stack-anyway-studio-v2',
+const storage = inEnglish ? 'stack-anyway-studio-v2-en' : 'stack-anyway-studio-v2',
   sample = {
     title: '桌面机器人',
     sec: 2,
@@ -144,7 +144,7 @@ function refresh() {
   $('#empty').hidden = !!S.nodes.length || guide.active()
   $('.refs').innerHTML = (stage === 'canvas' ? sel.filter((k) => by(k) && included(by(k))) : [])
     .filter(by)
-    .map((id) => btn('unref:' + id, esc(by(id).title.slice(0, 14)) + I('X', 13), ''))
+    .map((id) => btn('unref:' + id, esc(by(id).title.slice(0, atMost(14))) + I('X', 13), ''))
     .join('')
   $$('.node').forEach((k) => k.classList.toggle('selected', sel.includes(k.dataset.id)))
   syncIdeas()
@@ -518,7 +518,7 @@ function listing() {
       [titleType(n),n.title,n.text,n.prdId?'PRD':'',n.type==='shot'?'故事板':'']
         .join(' ').toLowerCase().includes(q))
     results.innerHTML=found.map(n=>btn('focus:'+n.id,
-      '<span><small>'+esc(titleType(n)||'素材')+'</small>'+esc((n.title||n.text||'').slice(0,18))+'</span>'+I('Scan',18),'line')
+      '<span><small>'+esc(titleType(n)||'素材')+'</small>'+esc((n.title||n.text||'').slice(0,atMost(18)))+'</span>'+I('Scan',18),'line')
     ).join('') || '<p>没有找到匹配的画布对象</p>'
   }
   search.oninput=update
