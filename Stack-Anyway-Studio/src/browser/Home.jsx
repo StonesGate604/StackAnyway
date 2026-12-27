@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { engine } from '../bridge.js'
-import { Icon, Markup, cx } from '../lib/ui.jsx'
-import { pictures } from './pictures.js'
+import { Icon, Markup } from '../lib/ui.jsx'
+import { LessonCard, WorkCard, byUse } from './Community.jsx'
+import { lessons, works } from './works.js'
 import { Card } from './Projects.jsx'
 
 const list = () => engine.projectList
@@ -47,20 +48,20 @@ function News({ rows }) {
   </section>
 }
 
-const examples = [
-  ['robo', '一台做完的 RoboCam', '从想法到交付，每一步都能翻看', () => list().example()],
-  ['power', '给 RoboCam 加电池', '看一句话怎样改动整台机器', () => list().example('deck:battery')],
-  ['talk', '从第一句话开始', '看小栈怎样把困扰问清楚', () => list().start(list().opening)],
-]
-// For people who have little of their own yet. With more projects it folds to one line.
-function Examples({ own }) {
+// Learn it, then do it in the example. With more projects of one's own it folds to one line.
+function Learn({ own, onOpen }) {
   const [open, setOpen] = useState(own < 4)
-  return <section className="pbExamples">
-    <div className="pbBar"><h2>从示例开始</h2><button type="button" className="pbDo" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '收起' : '展开'}<Icon name="ChevronDown" size={15} /></button></div>
-    {open && <div className="pbThree">{examples.map(([picture, name, note, run]) => <button key={name} type="button" className="pbExample" onClick={run}>
-      <span className={cx('pbCover', picture)}>{picture === 'talk' ? <q>{list().opening}</q> : <img src={pictures[picture]} alt="" draggable="false" />}</span><b>{name}</b><small>{note}</small></button>)}</div>}
+  return <section>
+    <div className="pbBar"><h2>入门</h2><button type="button" className="pbDo" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '收起' : '展开'}<Icon name="ChevronDown" size={15} /></button></div>
+    {open && <div className="pbThree">{lessons.slice(0, 3).map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div>}
   </section>
 }
+
+// Only a look. Filters, kits and everything else are in the community itself.
+const Popular = ({ onOpen }) => <section>
+  <div className="pbBar"><h2>社区热门</h2><button type="button" className="pbDo" onClick={() => onOpen('community')}>更多<Icon name="ChevronRight" size={15} /></button></div>
+  <div className="pbHot">{works.filter(w => w.kind === 'whole').sort(byUse).slice(0, 4).map(w => <WorkCard key={w.id} work={w} onOpen={onOpen} tinted />)}</div>
+</section>
 
 export default function Home({ rows, onOpen }) {
   const recent = rows.filter(row => row.opened)
@@ -71,6 +72,7 @@ export default function Home({ rows, onOpen }) {
       <div className="pbBar"><h2>继续上次</h2><button type="button" className="pbDo" onClick={() => onOpen('all')}>全部项目<Icon name="ChevronRight" size={15} /></button></div>
       <div className="pbThree">{recent.slice(0, 3).map(row => <Card key={row.id} row={row} />)}</div>
     </section>}
-    <Examples own={rows.filter(row => !row.robo).length} />
+    <Learn own={rows.filter(row => !row.robo).length} onOpen={onOpen} />
+    <Popular onOpen={onOpen} />
   </div>
 }

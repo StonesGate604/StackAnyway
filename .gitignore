@@ -3,6 +3,7 @@
 !/Stack-Anyway-Studio/
 !/Stack-Anyway-Studio.html
 !/Stack-Anyway-Studio-White.html
+!/Stack-Anyway-Studio-EN.html
 node_modules/
 dist/
 .env*

@@ -1,7 +1,7 @@
 // The level above a single project: which page of it is open, and what can be done to a whole
 // project. The pages are drawn by src/browser/. Projects, versions and notes are the real ones.
 const projectList = (() => {
-  const pages = ['home', 'all', 'trash', 'community', 'work']
+  const pages = ['home', 'all', 'trash', 'community', 'work', 'lesson']
   const studioTitle = document.title
   let view = null, serial = 0
   // A preview frame may refuse to change the address. The pages work without it.
@@ -72,7 +72,7 @@ const projectList = (() => {
     }
     browsing = true
     document.body.dataset.browser = name
-    document.title = { home: '主页', all: '全部项目', trash: '回收站', community: '社区', work: '社区' }[name] + ' · Stack Anyway'
+    document.title = { home: '主页', all: '全部项目', trash: '回收站', community: '社区', work: '社区', lesson: '入门' }[name] + ' · Stack Anyway'
     view = { name, id }
     if (name === 'home') watchTask()
     address('#' + name + (id ? '/' + id : ''))
@@ -190,7 +190,7 @@ const projectList = (() => {
     const [name, id = ''] = decodeURIComponent(location.hash.slice(1)).split('/')
     if (name === 'project' && library[id]) return browsing || id !== pid ? enter(id) : undefined
     const next = pages.includes(name) ? name : 'home'
-    if (view?.name !== next || view.id !== id) open(next, next === 'work' ? id : '')
+    if (view?.name !== next || view.id !== id) open(next, next === 'work' || next === 'lesson' ? id : '')
   }
   window.addEventListener('hashchange', route)
   return {
@@ -199,6 +199,11 @@ const projectList = (() => {
     follow: () => { if (!browsing) address('#project/' + pid) },
     open, enter, decide, start, rename, duplicate, erase, put, rows, route,
     blank: () => create(blankProject()),
+    // A starter kit opens as an ordinary project with its parts and first steps on the whiteboard.
+    kit: ({ title, picture, cover, notes }) => create({ ...blankProject(title), cover, nodes: [
+      { id: 'shot', type: 'picture', title, src: picture, x: 0, y: 0, w: 380 },
+      ...notes.map((text, i) => ({ id: 'note' + i, type: 'sticky', simple: true, title: text.split('\n')[0], text, x: 420 + i * 300, y: 0, w: 270, color: hues[i] })),
+    ] }),
     importModel: () => { create(blankProject()); run('modelEntry') },
     // Two scenes of the finished example, each at the page where it happens.
     example: scene => {

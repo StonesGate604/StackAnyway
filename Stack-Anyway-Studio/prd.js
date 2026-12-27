@@ -1417,7 +1417,7 @@ const prd = (() => {
         : '描述你想做的调整…'
     if (storyboard) return storyboard.sync()
     const name = selectedText
-      ? '“' + selectedText.slice(0, 18) + '”'
+      ? '“' + selectedText.slice(0, atMost(18)) + '”'
       : region
         ? '圈选 · ' + region.pos
         : r.title
@@ -1508,7 +1508,7 @@ const prd = (() => {
     )
   }
   function intro(m) {
-    return (m.modelNote ? '' : receipt()) + response(esc(m.modelNote ? m.a : summary), '', 1)
+    return (m.modelNote ? '' : receipt()) + response(esc(spaced(m.modelNote ? m.a : summary)), '', 1)
   }
   function commit(change, description) {
     delete doc().patch
@@ -1624,7 +1624,7 @@ const prd = (() => {
     }
     const m = {
       q,
-      ctx: selectedText ? '选文 · ' + selectedText.slice(0, 38) : region ? '圈选 · ' + region.pos : r.title,
+      ctx: selectedText ? '选文 · ' + selectedText.slice(0, atMost(38)) : region ? '圈选 · ' + region.pos : r.title,
       ids: [r.id],
       rev: S.rev,
       at: Date.now(),
@@ -1775,7 +1775,7 @@ const prd = (() => {
         深蓝: '#223968',
         金: '#daaf63',
         青: '#57ddce',
-      }).find(([k]) => q.includes(k)) || tone
+      }).find(([k]) => q.toLowerCase().includes(k)) || tone
     if (part !== 'custom' && tint) {
       const [c, color] = tint
       const key = side

@@ -10,6 +10,7 @@ import Home from './Home.jsx'
 import { All, Trash } from './Projects.jsx'
 import { Community } from './Community.jsx'
 import Work from './Work.jsx'
+import Lesson from './Lesson.jsx'
 import Results from './Results.jsx'
 
 const Place = ({ name, icon, here, onOpen, children }) =>
@@ -24,6 +25,9 @@ export default function Browser({ avatar, theme }) {
   const [menu, setMenu] = useState(null)
   // Which project the community checks its modules against. Kept while moving between pages.
   const [into, setInto] = useState('')
+  // A lesson can be opened from two pages and goes back to the one it came from.
+  const from = useRef('home')
+  if (view.name === 'home' || view.name === 'community') from.current = view.name
   const search = useRef(null), page = useRef(null)
   const open = (name, id) => { setWords(''); projectList.open(name, id) }
 
@@ -45,9 +49,9 @@ export default function Browser({ avatar, theme }) {
     <aside className="pbSide">
       <img src={theme.theme === 'dark' ? wordmark : wordmarkInk} alt="Stack Anyway" className="pbLogo" />
       <div className="pbPlaces" role="navigation" aria-label="项目之外">
-        <Place name="home" icon="House" here={at === 'home'} onOpen={open}>主页</Place>
+        <Place name="home" icon="House" here={at === 'home' || at === 'lesson' && from.current === 'home'} onOpen={open}>主页</Place>
         <Place name="all" icon="FolderOpen" here={at === 'all' || at === 'trash'} onOpen={open}>全部项目</Place>
-        <Place name="community" icon="Blocks" here={at === 'community' || at === 'work'} onOpen={open}>社区</Place>
+        <Place name="community" icon="Blocks" here={at === 'community' || at === 'work' || at === 'lesson' && from.current === 'community'} onOpen={open}>社区</Place>
         {starred.length > 0 && <>
           <hr />
           <h2>星标</h2>
@@ -66,6 +70,7 @@ export default function Browser({ avatar, theme }) {
         : view.name === 'all' ? <All rows={rows} onOpen={open} />
         : view.name === 'trash' ? <Trash onOpen={open} />
         : view.name === 'work' ? <Work key={view.id} id={view.id} rows={rows} into={into} setInto={setInto} onOpen={open} />
+        : view.name === 'lesson' ? <Lesson key={view.id} id={view.id} from={from.current} onOpen={open} />
         : <Community rows={rows} into={into} setInto={setInto} onOpen={open} />}
     </main>
     {menu && <AppMenu type="profile" owner={menu} avatar={avatar} onClose={() => setMenu(null)} />}

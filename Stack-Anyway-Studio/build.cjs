@@ -52,22 +52,29 @@ fs.writeFileSync(
       (f) => 'data:image/svg+xml;base64,' + fs.readFileSync(f).toString('base64'),
     ),
 )
-async function app() {
-  // Vite builds the app. Its script and styles are then placed inside the page, so the
-  // result is one file that opens offline.
+// Vite builds the app. Its script and styles are then placed inside the page, so the
+// result is one file that opens offline.
+async function page(language, dir) {
+  process.env.STUDIO_LANG = language
   const { build } = await import('vite')
   await build({ configFile: 'vite.config.mjs', logLevel: 'warn' })
   const licence = '/*\n' + read('node_modules/three/LICENSE') + '*/\n'
-  const html = read('dist/index.html')
-    .replace(/<link rel="stylesheet"[^>]*href="(.*?)">/g, (_, f) => '<style>' + read('dist' + f) + '</style>')
+  const html = read(dir + '/index.html')
+    .replace(/<link rel="stylesheet"[^>]*href="(.*?)">/g, (_, f) => '<style>' + read(dir + f) + '</style>')
     .replace(/<script type="module"[^>]*src="(.*?)"><\/script>/g,
-      (_, f) => '<script type="module">' + licence + read('dist' + f).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + '</script>')
+      (_, f) => '<script type="module">' + licence + read(dir + f).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + '</script>')
   if (/(?:src|href)="\/assets/.test(html.slice(0, 4000))) throw Error('A file was left outside the page')
+  console.log(language, Math.round(html.length / 1024), 'KB')
+  return html
+}
+async function app() {
+  const html = await page('zh', 'dist')
   fs.writeFileSync('../Stack-Anyway-Studio.html', '\uFEFF' + html)
   fs.writeFileSync(
     '../Stack-Anyway-Studio-White.html',
     '\uFEFF' + html.replace('<body data-phase=', () => '<body data-start-light data-phase='),
   )
-  console.log(Math.round(html.length / 1024), 'KB')
+  // Last, because the Chinese build empties dist.
+  fs.writeFileSync('../Stack-Anyway-Studio-EN.html', '\uFEFF' + await page('en', 'dist/en'))
 }
 app().catch(e => { console.error(e); process.exit(1) })

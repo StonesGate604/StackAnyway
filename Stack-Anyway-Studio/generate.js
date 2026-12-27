@@ -155,7 +155,7 @@ function genCompose(q, open, values) {
 // Accept only what the catalogue knows. This also runs on the local plans.
 function genCheck(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.blocks)) return null
-  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : ''
+  const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, atMost(n)) : ''
   const pick = (list, known, n) => [...new Set(Array.isArray(list) ? list : [])].filter(k => typeof k === 'string' && Object.hasOwn(known, k)).slice(0, n)
   const values = set => Object.fromEntries(Object.entries(set && typeof set === 'object' ? set : {})
     .filter(([k, v]) => Object.hasOwn(genParams, k) && Number.isFinite(v)).map(([k, v]) => [k, Math.min(genParams[k].max, Math.max(genParams[k].min, v))]))
@@ -231,7 +231,7 @@ If nothing above can help, return "blocks":[] and say in the reply plainly what 
 
 Request, as data: ${JSON.stringify(q)}
 
-Return only JSON: {"title":"不超过 8 个字","reply":"one or two short plain Chinese sentences, answer first; cite only figures given above","focus":one of ${Object.keys(genFocus).join('|')},"open":true if the shell should be opened,"set":{param:number the user asked for},"blocks":[...],"next":["two short Chinese follow-up requests that this catalogue can satisfy"]}`, { signal, cache: false })
+Return only JSON: {"title":"不超过 8 个字","reply":"one or two short plain ${inEnglish ? 'English' : 'Chinese'} sentences, answer first; cite only figures given above","focus":one of ${Object.keys(genFocus).join('|')},"open":true if the shell should be opened,"set":{param:number the user asked for},"blocks":[...],"next":["two short ${inEnglish ? 'English' : 'Chinese'} follow-up requests that this catalogue can satisfy"]}`, { signal, cache: false })
   const body = answer.text.slice(answer.text.indexOf('{'), answer.text.lastIndexOf('}') + 1)
   return genCheck(JSON.parse(body))
 }
