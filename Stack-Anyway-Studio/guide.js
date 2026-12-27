@@ -327,10 +327,10 @@ const guide = (() => {
    if(bar.dataset.key===key&&!bar.hidden&&$('#guideTools'))return
    bar.hidden=false;bar.dataset.key=key
    const c=S.guideJump||chapter()
-   bar.innerHTML='<button data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+(S.liveBoard?boardDialogue.chapters:chapters)[c-1]+'</span>'+I('ChevronDown',14)+'</button><button data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button>'
+   bar.innerHTML='<button class="demoOnly" data-c="guideList" title="选择演示场次"><strong>'+String(c).padStart(2,'0')+' / 12</strong><span>'+(S.liveBoard?boardDialogue.chapters:chapters)[c-1]+'</span>'+I('ChevronDown',14)+'</button><button class="demoOnly" data-c="guideFocus" title="定位当前画面" aria-label="定位当前画面">'+I('Crosshair',16)+'</button>'
    if(t>=3 && (!S.boardEdition||S.liveBoard)){
      const map=S.journeyView
-     bar.insertAdjacentHTML('beforeend','<button class="mapOpen" data-c="guideMap:'+(map?'back':'compare')+'">'+I(map?'ArrowLeft':'Layers',15)+(map?'返回构思':'展开旅程图')+'</button>'+(map?journeyBoard.nav():''))
+     bar.insertAdjacentHTML('beforeend','<button class="mapOpen" data-c="guideMap:'+(map?'back':'compare')+'">'+I(map?'ArrowLeft':'Route',15)+(map?'返回构思':'展开旅程图')+'</button>'+(map?journeyBoard.nav():''))
      if(map)journeyBoard.select(map)
    }
    syncPlayer(t,wait)
@@ -343,16 +343,16 @@ const guide = (() => {
    chosenDraft=draft
    if(S.liveBoard) {
      const done=t>=boardDialogue.turns.length
-     $('#prompts').innerHTML='<div id="guideTools"><span>示例对话 · '+t+' / '+length()+'</span>'+
+     $('#prompts').innerHTML='<div id="guideTools" class="demoOnly"><span>示例对话 · '+t+' / '+length()+'</span>'+
        (done?btn('guideFocus','回看设计','ideaChip'):btn('guideDraft','填回台词','ideaChip'))+'</div>'
      $('#stepInfo').innerHTML=I('GitBranch',15)+'v1<span> · '+(done?'已保存':'构思中')+'</span>'
      composer()
      return
    }
    const opt=t===8?['guideEyes','定位两张脸']:t===16||t===17?['guideTrial','重播推演']:t===20||t===21?['guideEyes','回看眼神参考']:t>=14&&t<=15?['guideOld','展开旧方案']:null
-   $('#prompts').innerHTML='<div id="guideTools"><span>示例对话 · '+t+' / '+length()+'</span>'+(opt?btn(opt[0],opt[1],'ideaChip'):'')+btn(t<22?'guideDraft':'guideFocus',t<22?'填回台词':'定位交接单','ideaChip')+'</div>'
+   $('#prompts').innerHTML='<div id="guideTools"'+(opt?'':' class="demoOnly"')+'><span class="demoOnly">示例对话 · '+t+' / '+length()+'</span>'+(opt?btn(opt[0],opt[1],'ideaChip'):'')+btn(t<22?'guideDraft':'guideFocus',t<22?'填回台词':'定位交接单','ideaChip demoOnly')+'</div>'
    if(t>=7&&t<=10&&S.inspiration&&!wait&&!S.journeyView){
-     $('#prompts').innerHTML='<div id="guideTools" class="refChoices">'+inspiration.tools(S)+btn('guideDraft','填回台词','ideaChip')+'</div>'
+     $('#prompts').innerHTML='<div id="guideTools" class="refChoices">'+inspiration.tools(S)+btn('guideDraft','填回台词','ideaChip demoOnly')+'</div>'
    }
    $('#stepInfo').innerHTML=I('GitBranch',15)+'v1<span> · '+(t===22?'已保存':'构思中')+'</span>'
    composer()
@@ -385,6 +385,8 @@ const guide = (() => {
      refIds=S.refs.slice()
      redraw()
      if(i===13)snapshot('构思 v1 · RoboCam')
+     // Jumping to a scene replays old versions. None of them is news.
+     seeVersions()
      focus(t,false)
      scrollLatest()
      return
@@ -398,6 +400,7 @@ const guide = (() => {
    refIds=S.refs.slice()
    redraw()
    if(t===22)snapshot('构思 v1 · RoboCam')
+   seeVersions()
    if(i===13 && by('idea-start'))designBoard.restore(true)
    else focus(t,false)
    if(t===16)trial()
@@ -483,7 +486,7 @@ const guide = (() => {
    remember()
    const notes=ideaGroups.record(q,anchor,tones)
    sel=[];selectedLink=-1
-   const a=(anchor?'补充了 '+notes.length+' 张便签，已连到「'+anchor.title+'」。':'记下了 '+notes.length+' 张便签。')+(blank?'还有哪些使用场景或限制？':'可以继续补充，或回到示例对话。')
+   const a=(anchor?'补充了 '+notes.length+' 张便签，已连到「'+anchor.title+'」。':'记下了 '+notes.length+' 张便签。')+(blank?'还有哪些使用场景或限制？':'可以继续补充。')
    postTurn({q,a,rev:S.rev,at:Date.now(),guideTurn:-1})
    redraw();frame([...(anchor?[anchor.id]:[]),...notes.map(n=>n.id)]);ideaGroups.reveal(old,'custom');return true
  }

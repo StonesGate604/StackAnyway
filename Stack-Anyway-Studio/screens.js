@@ -4,13 +4,13 @@
 // Two levels. A place is where you are and which specialist you talk to. A tool is one
 // thing you can do there, and opens a panel (or, for the price list, a full page).
 const benchScreens = {
-  home: { name: '整机', about: '看整体，跑一遍', icon: 'Box', eng: 3, role: 0, room: 'main' },
+  home: { name: '整机', about: '看整体，跑一遍', icon: 'Device', eng: 3, role: 0, room: 'main' },
   ...Object.fromEntries(Object.entries(benchRecipes).map(([k, r]) => [k, benchDraw(r)])),
-  check: { name: '验证', icon: 'Activity', eng: 3, role: 0, room: 'main', host: 'home' },
-  cost: { name: '选型', icon: 'Package', eng: 5, role: 1, room: 'arch', host: 'home' },
-  stress: { name: '应力', icon: 'Activity', eng: 3, role: 4, room: 'structure', host: 'structure' },
-  clash: { name: '干涉', icon: 'Layers', eng: 3, role: 4, room: 'structure', host: 'structure' },
-  walls: { name: '壁厚', icon: 'Box', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  check: { name: '验证', icon: 'Flask', eng: 3, role: 0, room: 'main', host: 'home' },
+  cost: { name: '选型', icon: 'PartsList', eng: 5, role: 1, room: 'arch', host: 'home' },
+  stress: { name: '应力', icon: 'Gauge', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  clash: { name: '干涉', icon: 'Overlap', eng: 3, role: 4, room: 'structure', host: 'structure' },
+  walls: { name: '壁厚', icon: 'WallThick', eng: 3, role: 4, room: 'structure', host: 'structure' },
   feed: { name: '供电路径', icon: 'Workflow', eng: 1, role: 2, room: 'hardware', host: 'circuit' },
   mood: { name: '表情', icon: 'Grid2X2', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
   timing: { name: '提醒时机', icon: 'Timer', eng: 4, role: 6, room: 'desktop', host: 'desktop' },
@@ -75,6 +75,7 @@ const benchIdeas = [
   { at: 'circuit', title: '找线路', about: '高亮一条线，看它接到哪', q: '主控板上的供电线在哪？', topic: 'board' },
   { at: 'circuit', title: '估算待机', about: '待机电流对续航的影响', q: '待机电流会影响续航吗？', topic: 'runtime' },
   { at: 'firmware', title: '调眼睛亮度', about: '晚上放在桌边会不会太亮', q: '晚上眼睛太亮了', topic: 'light' },
+  { at: 'firmware', title: '换灯色', about: '固件和电流会跟着变', q: '灯改成暖白色', topic: 'tone' },
   { at: 'firmware', title: '找参数', about: '亮度、角度和接口在哪一行', q: '这些参数在固件哪里？', topic: 'code' },
   { at: 'desktop', title: '改表情', about: '换一个笑脸，或者自己画', q: '笑脸不好看，换一个', screen: 'mood' },
   { at: 'desktop', title: '改提醒时机', about: '看提醒为什么来晚了', q: '提醒为什么晚了两秒？', screen: 'timing' },
@@ -158,24 +159,25 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     const d = desk(), known = k => d.asked.includes(k) || d.open.includes(k)
     return benchIdeas.filter(i => i.at === place() && (i.screen ? !d.open.includes(i.screen) && !d.made.includes(i.screen) : !d.asked.includes(i.topic) && !(i.topic === 'battery' && S.power)) && (!i.after || i.after.some(known))).slice(0, 5)
   }
-  const mark = icon => `<svg class="wbMark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--tab-hue)"/><g transform="translate(5 5) scale(.583)" fill="none" style="stroke:var(--mark-ink,#15171c)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[icon]}</g></svg>`
   const hue = k => k === 'home' ? 'var(--wb-plain)' : bound(k)
-  const tone = k => `--tab-hue:${hue(k)};--mark-ink:${benchInk(hue(k)) === 'light' ? '#fff' : '#15171c'}`
+  const tone = k => ({ '--tab-hue': hue(k), '--mark-ink': benchInk(hue(k)) === 'light' ? '#fff' : '#15171c' })
   const news = k => k !== place() && benchScreens[k].role && agentRooms[benchScreens[k].room]?.unread
   const sayOrder = ['desktop', 'produce', 'circuit', 'structure', 'firmware']
-  function strip() {
-    const u = ui(), now = current(), here = place(), at = benchScreens[here], d = desk(), gen = u.gen?.spec && u.gen.host === now ? u.gen.id : ''
-    const working = u.work?.on || u.power && places().some(busy)
-    const tab = (command, label, icon, on, cls = '', extra = '') => `<button type="button" data-c="lab-${command}" class="wbTab ${on ? 'chosen' : ''} ${cls}" ${on ? 'aria-current="true"' : ''} ${extra}>${I(icon, 16)}<span>${esc(label)}</span></button>`
-    const shut = (command, name) => `<button type="button" class="wbShut" data-c="lab-${command}" aria-label="收起${esc(name)}" title="收起${esc(name)}">${I('X', 13)}</button>`
+  // Everything the switcher and the row of functions show. workbench/Switcher.jsx draws it.
+  function nav() {
+    const u = ui(), now = current(), here = place(), d = desk(), gen = u.gen?.spec && u.gen.host === now ? u.gen.id : ''
     // The row holds the functions generated for this interface and nothing else, also while a
     // change is pending. What the change touches is marked in the switcher's list.
     const isOn = k => now === k && !gen && !(u.power && benchScreens[k].host && !benchShared.includes(k))
-    const tools = d.open.filter(k => benchPlace(k) === here).map(k => {
-      const wait = u.power && k === 'cost' && busy(k)
-      return tab('screen:' + k, benchScreens[k].name, benchScreens[k].icon, isOn(k), (u.arriving?.has(k) ? 'wbNew ' : '') + (wait ? 'wbBusy' : ''), `data-room="${benchScreens[k].room}"`) + (isOn(k) && !u.power ? shut('shut:' + k, benchScreens[k].name) : '')
-    }).join('')
-      + generated().filter(g => benchPlace(g.host) === here).map(g => tab('gnkit:' + g.id, g.spec.title, 'SlidersHorizontal', g.id === gen) + (g.id === gen ? shut('gnclose', g.spec.title) : '')).join('')
+    const tools = [
+      ...d.open.filter(k => benchPlace(k) === here).map(k => ({
+        run: 'screen:' + k, name: benchScreens[k].name, icon: benchScreens[k].icon, room: benchScreens[k].room, on: isOn(k),
+        fresh: !!u.arriving?.has(k), busy: !!u.power && k === 'cost' && busy(k), shut: isOn(k) && !u.power ? 'shut:' + k : '',
+      })),
+      ...generated().filter(g => benchPlace(g.host) === here).map(g => ({
+        run: 'gnkit:' + g.id, name: g.spec.title, icon: 'SlidersHorizontal', on: g.id === gen, shut: g.id === gen ? 'gnclose' : '',
+      })),
+    ]
     const touched = u.power && !u.power.before ? touches() : {}
     // 整机 takes part through the price list, so it is marked once that function exists.
     if (!d.open.includes('cost')) delete touched.home
@@ -183,21 +185,20 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     if (touched[share] && !touched[share].busy && (here !== 'home' || now === 'cost')) (u.power.seen ||= new Set()).add(share)
     // The selection page belongs to the whole product, so its share of a change is marked there.
     const about = k => touched[k] && !touched[k].busy ? (k === 'home' ? '选型 · ' : '') + touched[k].note : benchScreens[k].about
-    const badge = k => touched[k] ? touched[k].busy ? '<em class="wbNews wbWait">修改中</em>' : `<em class="wbNews">${I('Check', 13)}有改动</em>`
-      : u.reached?.includes(k) ? '<em class="wbNews">有更新</em>' : news(k) ? '<i class="wbDot"></i>' : ''
+    const badge = k => touched[k] ? touched[k].busy ? 'busy' : 'changed' : u.reached?.includes(k) ? 'reached' : news(k) ? 'news' : ''
     u.arriving = null
-    const next = u.menu ? ideas() : []
-    return `<div class="wbNav" role="navigation" aria-label="工作台界面" style="${tone(here)}"><div class="wbWhere">
-        <button type="button" class="wbPlace ${working ? 'wbBusy' : ''}" data-c="lab-places" data-room="${at.room}" aria-haspopup="true" aria-expanded="${!!u.places}" title="切换界面">${mark(at.icon)}<b>${esc(at.name)}</b>${I('ChevronDown', 15)}${places().some(k => news(k) || u.reached?.includes(k)) && !u.power || Object.keys(touched).some(k => k !== here && !touched[k].busy && !u.power.seen?.has(k)) ? '<i class="wbDot"></i>' : ''}</button>
-        ${u.places ? `<div class="wbList wbPlaces" role="group" aria-label="切换界面">${places().map(k => `<div class="${k === here ? 'chosen' : ''}" style="${tone(k)}"><button type="button" data-c="lab-screen:${k}" ${k === here ? 'aria-current="true"' : ''}>${mark(benchScreens[k].icon)}<b>${esc(benchScreens[k].name)}</b><small>${esc(about(k))}</small>${badge(k)}</button>${k === 'home' || u.power ? '' : `<button type="button" class="wbShut" data-c="lab-unmake:${k}" title="移除这个界面" aria-label="移除${esc(benchScreens[k].name)}界面">${I('X', 13)}</button>`}</div>`).join('')}
-          ${u.power ? '' : `<p>需要别的界面，说一声就会生成</p><div class="wbSay">${Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => `<button type="button" data-c="lab-say:${k}">${benchRecipes[k].say}</button>`).join('')}</div>`}</div>` : ''}</div>
-      ${tools || !u.power ? '<i class="wbCut"></i>' : ''}<div class="wbTabs">${tools}</div>
-      ${u.power ? '' : `<div class="wbAdd"><button type="button" class="wbMenu" data-c="lab-menu" aria-haspopup="true" aria-expanded="${!!u.menu}" aria-label="添加功能" title="添加功能">${I('Plus', 17)}${tools ? '' : '<span>添加功能</span>'}</button>
-      ${u.menu ? `<div class="wbList" role="group" aria-label="${at.name}里可以做">${next.map(i => `<button type="button" data-c="lab-idea:${benchIdeas.indexOf(i)}"><b>${i.title}</b><small>${i.about}</small></button>`).join('')}
-        <p>${next.length ? '想要别的，直接在对话里说。' : '这里能做的都加上了。想要别的，直接在对话里说。'}</p></div>` : ''}</div>`}</div>`
+    const card = k => ({ key: k, name: benchScreens[k].name, icon: benchScreens[k].icon, room: benchScreens[k].room, style: tone(k) })
+    return {
+      here: card(here), tools, pending: !!u.power,
+      working: !!(u.work?.on || u.power && places().some(busy)),
+      dot: places().some(k => news(k) || u.reached?.includes(k)) && !u.power || Object.keys(touched).some(k => k !== here && !touched[k].busy && !u.power.seen?.has(k)),
+      places: u.places ? places().map(k => ({ ...card(k), about: about(k), badge: badge(k), removable: k !== 'home' && !u.power })) : null,
+      sayings: Object.keys(benchRecipes).filter(k => benchRecipes[k].say && !d.made.includes(k)).sort((a, b) => sayOrder.indexOf(a) - sayOrder.indexOf(b)).slice(0, 3).map(k => ({ key: k, text: benchRecipes[k].say })),
+      ideas: u.menu ? ideas().map(i => ({ at: benchIdeas.indexOf(i), title: i.title, about: i.about })) : null,
+    }
   }
   // What an applied change reaches: only interfaces that read the same value, minus this one.
-  const readers = { hold: ['home', 'desktop', 'energy'], rows: ['home', 'desktop'], pixels: ['home', 'desktop'], bore: ['home', 'structure'] }
+  const readers = { hold: ['home', 'desktop', 'energy'], rows: ['home', 'desktop'], pixels: ['home', 'desktop'], bore: ['home', 'structure'], tone: ['home', 'firmware', 'circuit', 'desktop', 'energy'], light: ['firmware', 'circuit', 'energy'] }
   function ripple(values) {
     const u = ui(), reached = [...new Set(values.flatMap(v => readers[v] || []))].filter(k => k !== place() && places().includes(k))
     if (!reached.length) return
@@ -212,10 +213,11 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     const tone = place() === 'home' ? '' : bound(place())
     // Two interfaces can share a colleague, who then wears the colour of the open one.
     if (r && tone) agentColors[r] = tone
+    document.body.style.setProperty('--lamp', genTones[genTone(S)].hex)
     document.body.style.setProperty('--place-hue', tone || 'transparent')
     document.body.style.setProperty('--bench-hue', tone || '#ffffff')
     document.body.dataset.ink = benchInk(tone)
     markBench({ key: place(), name: benchScreens[place()].name, icon: benchScreens[place()].icon, tone })
   }
-  return { bound, desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, strip, tint, ripple }
+  return { bound, desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, nav, tint, ripple }
 }

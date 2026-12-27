@@ -1,12 +1,4 @@
 // Intent and relationships belong to the idea board, not downstream engineering data.
-Object.assign(glyphs, {
-  RefAim:
-    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
-  SwapDir: '<path d="M4 8h16l-4-4m4 12H4l4 4"/>',
-  AxisLink:
-    '<path d="M7 12h10m-3-3 3 3-3 3"/><circle cx="4" cy="12" r="2.5"/><circle cx="20" cy="12" r="2.5"/>',
-  MeshGrid: '<path d="M12 2 2 8v9l10 5 10-5V8L12 2Zm0 20V12L2 8m10 4 10-4M7 5l10 5v9M17 5 7 10v9"/>',
-})
 const uses = [
   ['直接采用', '作为方案的一部分', 'Check'],
   ['参考借鉴', '只提取指定特征', 'RefAim'],

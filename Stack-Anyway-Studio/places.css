@@ -7,9 +7,8 @@ body[data-phase='engine'] {
   /* The whole product has no colour of its own, so its white tab runs straight into the frame. */
   &[data-place='home']::before { background: transparent }
   & #workspace.engine { background: none }
-  & .wbScreen > .wbNav { margin-top: 6px }
 }
-.wbScreen > .wbNav { height: 60px; padding: 0 14px; border: 0; gap: 10px; background: none; --on: #15171c; color: var(--on) }
+.wbScreen > .wbNav { align-self: flex-start; box-sizing: border-box; height: 46px; max-width: calc(100% - 32px); margin: 16px 16px 8px; padding: 0 5px; border: 1px solid transparent; border-radius: 14px; gap: 8px; background: none; --on: #15171c; color: var(--on) }
 .wbBody { flex: 1; min-height: 0; display: flex; margin: 0 var(--gutter) var(--gutter) }
 .wbMain { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; container-type: inline-size }
 .wbMain > * { flex: 1; min-height: 0; height: auto }
@@ -19,20 +18,21 @@ body[data-phase='engine'] {
 .wbSide .gnPanel { position: static; border: 0; box-shadow: none; border-radius: 0; max-height: none; background: none; animation: none }
 .wbSide .gnHead { padding-top: 15px } .wbSide .gnPanel h3 { font-size: 18px }
 
-.wbNav button { color: var(--on) }
+.wbNav button { color: var(--on) } .wbNav .wbTabs:empty { display: none }
 .wbWhere { position: relative; flex: none }
-.wbNav .wbPlace { position: relative; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 12px 0 8px; border-radius: 12px; background: var(--place-hue); color: #15171c; font-size: 17px }
+.wbNav .wbPlace { position: relative; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px 0 6px; border-radius: 10px; background: var(--place-hue); color: #15171c; font-size: 15px }
 .wbNav .wbPlace[aria-expanded='true'] { background: var(--place-hue) !important }
-.wbPlace b { font-weight: 680 } .wbPlace .wbMark { width: 27px; height: 27px }
+.wbPlace b { font-weight: 680 } .wbPlace .wbMark { width: 23px; height: 23px }
 body[data-place='home'] .wbNav .wbPlace { background: #e3e6eb } .wbNav .wbPlace:hover { box-shadow: 0 0 0 2px #15171c26 }
 .wbCut { width: 1px; height: 24px; background: currentColor; opacity: .22; flex: none }
-.wbNav .wbTab { height: 38px; padding: 0 13px 0 11px; font-weight: 500 }
+.wbNav :is(.wbTab, .wbMenu) { height: 34px }
+.wbNav .wbTab { padding: 0 13px 0 11px; font-weight: 500 }
 .wbNav .wbTab:hover, .wbNav .wbMenu:hover, .wbNav .wbShut:hover { background: color-mix(in srgb, var(--on) 9%, transparent); color: var(--on) }
 body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, var(--on) 9%, transparent) ; color: var(--on); font-weight: 650 }
-.wbNav .wbShut { margin: 6px 2px 0 -2px; color: var(--on) }
+.wbNav .wbShut { margin: 4px 2px 0 -2px; color: var(--on) }
 .wbDot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 2px #fff } .wbPlace .wbDot { position: absolute; top: -2px; right: -2px }
 .wbTab.wbBusy .glyph, .wbTab.wbBusy > :first-child, .wbPlace.wbBusy .wbMark { animation: wbPulse 1.3s ease-in-out infinite }
-.wbNav .wbList button { color: var(--ink) } .wbWhere .wbList { top: 48px }
+.wbNav .wbList button { color: var(--ink) } .wbWhere .wbList { top: 42px }
 .wbPlaces > div { display: flex; align-items: center; border-radius: 10px } .wbPlaces > div.chosen { background: color-mix(in srgb, var(--tab-hue) 26%, transparent) }
 .wbNav .wbPlaces > div > button:first-child { flex: 1; display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; row-gap: 0; align-items: center; justify-items: start; padding: 8px 12px 8px 9px } .wbPlaces .wbMark { grid-row: 1/3; width: 36px; height: 36px }
 .wbPlaces small { grid-column: 2 } .wbPlaces .wbDot { grid-column: 3; grid-row: 1/3 } .wbNav .wbPlaces b { font-size: 15px }
@@ -43,16 +43,17 @@ body[data-phase='engine'] .wbNav .wbTab.chosen { background: color-mix(in srgb, 
 .elCad .pwSaved { top: 16px; left: 18px }
 body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 
-/* Resources, document, debug and status are separate panels on the frame. */
-.wbMain > :not(.elRoot), .wbMain > .elRoot:not(:has(> aside)) { border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+/* Panels sit straight on the frame, with no tray around them. Only the document, the thing
+   being worked on, has an outline. Resources and debug are flat tints, the status bar is text. */
+.wbMain > :not(.elRoot), .wbMain > .elRoot:not(:has(> aside)) { border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
 .wbMain > .elRoot:has(> aside) { gap: var(--gutter); background: none;
-  & > aside, & > .elStatus, & .elMain > :is(.elScope, .elConsole) { border: 1px solid var(--rule); border-radius: 12px; background: var(--rail) }
-  & > .elStatus { border-radius: 9px }
+  & > aside, & .elMain > :is(.elScope, .elConsole) { border: 0; border-radius: 14px; background: var(--rail) }
+  & > .elStatus { border: 0; background: none }
   & .elMain > :is(.elScope, .elConsole) { margin-top: var(--gutter); overflow: hidden }
   & .elMain > :not(.elScope, .elConsole) { background-color: var(--paper); border-inline: 1px solid var(--rule) }
   & .elMain > .elBoard { background-color: var(--rail) }
-  & .elMain > :first-child { border-top: 1px solid var(--rule); border-radius: 12px 12px 0 0 }
-  & .elMain > .elInfo { border-bottom: 1px solid var(--rule); border-radius: 0 0 12px 12px }
+  & .elMain > :first-child { border-top: 1px solid var(--rule); border-radius: 14px 14px 0 0 }
+  & .elMain > .elInfo { border-bottom: 1px solid var(--rule); border-radius: 0 0 14px 14px }
 }
 
 /* Structure functions */
@@ -64,3 +65,50 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
 .stParts i { position: absolute; left: 0; bottom: -1px; height: 3px; width: var(--w); background: color-mix(in srgb, var(--high) 30%, transparent) } .stParts .thin i { background: #ed3324 } .stParts b { font-weight: 600; font-variant-numeric: tabular-nums } .stParts .thin b { color: #d6402b } body[data-theme='dark'] .stParts .thin b { color: #ff8770 }
 @media (prefers-reduced-motion: reduce) { .wbSide.elRoot { transition: none } }
 
+
+/* 整机 and 结构: the 3D canvas is the page. It runs from the page tabs to the window's edges
+   and on behind the chat, and the row of functions, the tools and the panels float over it.
+   The row stays in the same spot in the other interfaces, where panels start below it. */
+body[data-phase='engine']:has(.wbMain > .cadWorkspace) {
+  --canvas: #fafaf9;
+  &[data-theme='dark'] { --canvas: #222328 }
+  &[data-place='home'] header #phases { --sheet: var(--canvas) }
+  & #workspace.engine { overflow: visible; clip-path: inset(0 -100vw 0 0) }
+  & #workspace.engine::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 100vw; background: var(--canvas); pointer-events: none }
+  & .wbScreen > .wbNav { position: absolute; z-index: 6; top: 16px; left: 16px; margin: 0; background: var(--phase-surface, #fff); border-color: var(--rim); box-shadow: var(--float) }
+  & .wbScreen:has(> .wbBody > .wbSide.on) > .wbNav { max-width: calc(100% - var(--gen) - 34px) }
+  & .wbBody { margin: 0 }
+  & .wbMain > .cadWorkspace { border: 0; border-radius: 0; background: none }
+  & :is(.wbMain > .cadWorkspace, .wbMain .elMain, .wbMain .elCad, .wbMain .elViewport, .cadFloor) { overflow: visible }
+  & .wbMain .elCad { background: none }
+  /* The floor carries on behind the chat; its fade would otherwise cut it off at its own box. */
+  & .wbMain .elCad .cadFloor { width: calc(100% + 100vw) }
+  & .wbMain .elCad:has(.pwDock, .cadReview) .cadFloor { height: calc(100% + 80px) }
+  & .wbSide.on { z-index: 1; margin: 16px 0 16px 8px; border-color: var(--rim); border-radius: 14px; box-shadow: var(--float) }
+  & .wbMain :is(.cadFloat, .cadTip) { border-color: var(--rim); box-shadow: var(--float) }
+  & .wbMain .cadTop { top: 16px; right: 4px }
+  & .wbMain .cadPanel { top: 72px; right: 4px; max-height: calc(100% - 88px) }
+  & .wbMain .cadAxis { top: 72px; right: 8px }
+  & .wbMain .elCad:has(.cadTop[hidden]) .cadAxis { top: 16px }
+  & .wbMain .elCad:has(.cadPanel:not([hidden])) .cadAxis { right: calc(var(--panel) + 20px) }
+  & .wbMain .elCad:has(.cadViews, .cadRange:not([hidden])) .cadAxis { top: 126px }
+  & .wbMain :is(.cadTip, .pwSaved) { top: 72px }
+  & .wbMain .cadBottom { bottom: 16px }
+  /* The bar that applies a change floats too, and the model keeps clear of it. */
+  & .wbMain .cadOverlay > .cadBottom:is(.pwDock, .cadReview) { inset: auto 4px 16px 16px; border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--float) }
+  & .wbMain .elCad:has(.pwDock, .cadReview) :is(.elViewport, .elInk, .cadMeasure) { height: calc(100% - 80px) }
+  & .wbMain .elCad:has(.pwDock, .cadReview) .cadPanel { max-height: calc(100% - 168px) }
+}
+/* Where the row and the view tools no longer fit side by side, the tools take a second row. */
+@container (min-width: 1041px) { body[data-phase='engine'] .wbScreen:has(.wbMain > .cadWorkspace):not(:has(> .wbBody > .wbSide.on)) > .wbNav { max-width: calc(100% - 370px) } }
+@container (max-width: 1040px) {
+  body[data-phase='engine'] .wbMain .elCad.elCad {
+    & .cadTop { top: 72px } & .cadAxis { top: 126px } & .cadPanel { top: 126px; max-height: calc(100% - 142px) }
+    &:has(.cadTop[hidden]) .cadAxis { top: 72px }
+  }
+}
+/* On a narrow window the chat is a button in the bottom left corner, so the tools sit above it. */
+@media (max-width: 900px) { body[data-phase='engine'] .wbMain .elCad.elCad .cadOverlay > .cadBottom.cadBottom { bottom: 72px } }
+/* Without the chat beside it the canvas ends at the window, so the right margin matches the left. */
+body[data-phase='engine'].chatHidden .wbScreen:has(.wbMain > .cadWorkspace) > .wbBody.wbBody { margin-right: 12px }
+@media (max-width: 900px) { body[data-phase='engine'] .wbScreen:has(.wbMain > .cadWorkspace) > .wbBody.wbBody { margin-right: 12px } }

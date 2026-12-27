@@ -18,7 +18,7 @@ const outputs = (() => {
     wrap.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px;visibility:hidden`
     wrap.innerHTML = '<div class="elViewport"><svg class="elInk"><path/></svg><div class="elMark" hidden></div><svg class="cadFloor"></svg></div><svg class="cadMeasure"></svg>'
     document.body.append(wrap)
-    const u = { ...rcLab.cadInitial(), part: 0, explode: 0, tilt: 0, isolated: null, view: 0, depth: 50, points: [], section: false, noEdges: false }
+    const u = { ...rcLab.cadInitial(), part: 0, explode: 0, tilt: 0, isolated: null, view: 0, depth: 50, points: [], section: false, noEdges: false, lampHue: () => genTones[genTone(S)].hex }
     const viewer = window.mountEngineeringCad(wrap.firstChild, u, () => {}, () => {}, () => edits, () => u.pack === undefined ? power : u.pack)
     const shot = wrap.querySelector('canvas')
     // The drawing buffer is only valid until the browser paints, so copy it at once.

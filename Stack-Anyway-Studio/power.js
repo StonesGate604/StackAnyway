@@ -120,7 +120,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     if (!j && !late && !wants(q)) return false
     if (!j && plan && !late && !/电池|背夹|头部/.test(q)) return false
     if (j && /多久|续航|几个小时|几小时/.test(q))
-      return reply(q, `约 ${powerHours(plan).toFixed(1)} 小时。按 ${powerPlans[plan].mAh} mAh、转换效率 85%、待机平均 100 mA 估算，舵机频繁动作时会更短。待机电流需要拿实物测。`)
+      return reply(q, `约 ${powerHours(plan).toFixed(1)} 小时。按 ${powerPlans[plan].mAh} mAh、转换效率 85%、待机平均 ${genIdle(proofValues()).toFixed(0)} mA 估算，舵机频繁动作时会更短。待机电流需要拿实物测。`)
     if (!j && plan) {
       if (late || /背夹|夹子|头部|去掉|拿掉|挪|移/.test(q)) reopen()
       else return reply(q, `电池已经加在${powerPlans[plan].name}里了。点模型左上角的「已加电池」可以重新查看或修改。`)

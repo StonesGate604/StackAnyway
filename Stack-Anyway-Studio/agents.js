@@ -163,29 +163,20 @@ function pendingReply(m) {
     activeRoom !== 'main' && messages.at(-1)?.planId ? '收到，正在向小栈汇报' : jobText[activeRoom])
   return `<div class="reply working"><div class="speaker">${portrait(getRole(), 'small', true)}</div><div class="activityText" role="status">${status}<span aria-hidden="true"><i></i><i></i><i></i></span></div></div>`
 }
+// Which pages have colleagues at work, or a message nobody has read yet.
+let activity = {}
+const showWorking = page => { activity = { ...activity, [page]: { ...activity[page], active: true } }; emit() }
 function refreshActivity() {
   const jobs = [...pendingTurns.values()].filter((job) => job.project === pid)
   jobs.push(...teamJobs())
-  for (const b of $$('#phases button, #engineeringNav button[data-c]')) {
-    const active = jobs.some((j) => (b.dataset.c === j.stage && !(j.stage==='design'&&inArch())) || (j.stage==='design'&&inArch()&&b.dataset.c==='pd-system') || b.dataset.c === 'tab:' + j.tab)
-    // Reading a pending handoff and navigating to the stage have separate rules.
-    b.classList.toggle('agentRunning', active)
-    if (active) b.setAttribute('aria-busy', 'true')
-    else b.removeAttribute('aria-busy')
-    const pending = Object.entries(agentRooms).some(
-      ([room, data]) =>
-        data.unread &&
-        data.messages.some((m) => m.assignment) &&
-        (b.dataset.c === roleStage[roleOf(room)] || b.dataset.c === 'tab:' + subTab[room]),
-    )
-    b.classList.toggle('hasMail', pending && !(stage === 'engine' && b.dataset.c === 'engine'))
-    b.setAttribute(
-      'aria-label',
-      (b.dataset.c.startsWith('tab:')
-        ? tabs[Number(b.dataset.c.slice(4))]
-        : (b.dataset.c==='pd-system'?'系统架构':workspaceNames[stages.indexOf(b.dataset.c)])) + (b.dataset.c === 'engine' && b.title ? '，' + b.title.slice(3) : '') + (active ? '，正在处理' : pending ? '，有未读协作消息' : ''),
-    )
-  }
+  // Reading a pending handoff and navigating to the page have separate rules.
+  const mail = page => Object.entries(agentRooms).some(([room, data]) =>
+    data.unread && data.messages.some((m) => m.assignment) && roleStage[roleOf(room)] === page)
+  activity = Object.fromEntries(['canvas', 'engine', 'ship'].map(page => [page, {
+    active: jobs.some(j => j.stage === page && !(j.stage === 'design' && inArch())),
+    pending: mail(page) && !(stage === 'engine' && page === 'engine'),
+  }]))
+  emit()
   $('#assistant').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
   $('#quickChat').classList.toggle('hasJob', isWorking() || !!roomActivity(activeRoom))
 }
@@ -327,7 +318,7 @@ function postTurn(m) {
     delete m.proposal
   }
   messages = [...messages, m].slice(S.liveBoard ? -boardDialogue.turns.length - 35 : -35)
-  countDemoTokens(m.q, m.a)
+  usage.count(m.q, m.a)
   save()
   if (m.applied) updateAssistant(true)
   else chat()

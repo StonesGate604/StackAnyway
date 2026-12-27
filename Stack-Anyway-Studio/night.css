@@ -1,14 +1,14 @@
 /* The dark theme. The frame, the tab that runs into it and the row of page controls are
    dark too. Four steps, each a little lighter: page header, panels, container, frame. */
-body[data-theme='dark'][data-phase] { --frame: #34353c }
+body[data-theme='dark'][data-phase] { --frame: #34353c; --float: 0 4px 14px #0000004d; --raise: 0 10px 30px #00000073; --rim: #ffffff1f }
 body[data-theme='dark'] {
-  & .wbBody { background: #2a2b31; border-color: #ffffff14 }
 
   /* Page tabs */
   & header #phases { --sheet: #34353c; --back: #232429; --line: #ffffff1f }
   & header #phases .phaseMark, & header #phases small { color: #f1f1f5 !important; fill: #f1f1f5 !important }
   & header #phases button.here::before { box-shadow: none }
   & header #phases button:not(.here):not(:hover) .phaseMark { opacity: .72 }
+  & header #phases#phases button .phaseMark g rect { fill: none !important }
   & header #phases .synced { --back: color-mix(in srgb, var(--sync) 34%, #232429) }
   & header #phases .synced.here:not([data-ink='light']) :is(.phaseMark, small) { color: #15171c !important; fill: #15171c !important }
   & header #phases button:focus-visible .phaseMark { outline-color: #f1f1f5 }
@@ -35,7 +35,6 @@ body[data-theme='dark'] {
     &[data-theme] .hoPage .hoRow .hoTab:not(.open):hover { background: #ffffff14 }
     & .hoPage .hoRow .hoTab.open { background: #4a4c55 }
     & .hoRow :is(.hoTab, .hoTrust) img { filter: brightness(0) invert(1) }
-    & #workspace.ship .hoSheet { border-color: #ffffff14 }
     /* Panels need an edge of light, a shadow alone is lost on a dark frame. */
     &[data-phase] #assistant :is(#chatCard, .departingSheet), &[data-phase] #assistant.hasStack #chatCard { box-shadow: 0 0 0 1px #ffffff1f, 0 6px 18px #0000004d }
   }

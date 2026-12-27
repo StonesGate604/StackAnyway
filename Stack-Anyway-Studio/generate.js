@@ -2,7 +2,26 @@
 // catalogue below, never markup. The plan comes from Claude when the page is opened
 // where that is available, and from the local topic rules otherwise. Every number is
 // computed here from project data, so a plan can choose what to show but not invent it.
+// Lamp colours this prototype can write into the firmware. `mix` is how bright red, green and
+// blue are for one step of brightness, so it also sets the current. The original firmware
+// is cyan. The product is white, so an untouched project carries that change as a draft.
+const genTones = [
+  { key: 'white', name: '白色', hex: '#ffffff', mix: [1, 1, 1], grb: 'intensity[i],intensity[i],intensity[i]', say: 'white, each channel out of 255' },
+  { key: 'warm', name: '暖白', hex: '#ffdcae', mix: [1, .75, .5], grb: 'uint8_t((intensity[i]*3+2)/4),intensity[i],uint8_t((intensity[i]+1)/2)', say: 'warm white, maximum red channel out of 255' },
+  { key: 'cyan', name: '青蓝', hex: '#59ecff', mix: [0, .75, 1], grb: 'uint8_t((intensity[i]*3+2)/4),0,intensity[i]', say: 'cyan, maximum blue channel out of 255' },
+]
+const genFirst = 2
+const genTone = s => Math.max(0, genTones.findIndex(t => t.key === s.tune?.color))
+const genLoad = v => genTones[v.tone].mix.reduce((a, b) => a + b, 0) * 5 * v.light / 255
+const toneAsked = q => /(灯(?!板)|眼睛|双眼).{0,8}(颜色|[白青蓝黄红绿橙紫粉](?![天线])|暖)|(颜色|[白青蓝黄红绿橙紫粉]色|暖白).{0,3}(灯(?!板)|眼睛)/.test(q)
+const toneNamed = q => /暖|黄/.test(q) ? 1 : /青|蓝|原来/.test(q) ? 2 : /白/.test(q) ? 0 : -1
+// The idle face, two 4 × 4 squares of the 8 × 8 source, covers 18 lamps after scaling. It is
+// always on, so its colour changes the standby current. An assumed standby is for the
+// original lamps; a measured one is for the lamps it was measured with.
+const genRest = v => 18 * genLoad(v)
+const genIdle = v => v.standby + genRest(v) - genRest(measured('standby') ? { tone: genTone(S), light: S.tune?.light ?? 14 } : { tone: genFirst, light: 14 })
 const genParams = {
+  tone: { label: '灯色', unit: '', min: 0, max: genTones.length - 1, step: 1, base: genTone, keep: true, names: genTones.map(t => t.name) },
   light: { label: '眼睛亮度', unit: '', min: 1, max: 80, step: 1, base: s => s.tune?.light ?? 14, keep: true, hint: '固件里的 EYE_LEVEL，满值 255' },
   hold: { label: '微笑时长', unit: '秒', min: .5, max: 5, step: .5, base: s => s.sec, keep: true },
   bore: { label: '镜头孔直径', unit: 'mm', min: 5.8, max: 7.4, step: .1, base: s => +(6.6 + (s.cadEdits?.bore || 0)).toFixed(2), keep: true },
@@ -11,17 +30,17 @@ const genParams = {
   moving: { label: '同时动作的舵机', unit: '颗', min: 0, max: 3, step: 1, base: s => oneByOne(s) ? 1 : 3 },
   supply: { label: '供电上限', unit: 'A', min: 1, max: 10, step: .1, base: s => s.power ? 2.1 : measured('supply', s)?.value ?? 3, hint: '没有实测时按 3 A 假设' },
   capacity: { label: '电池容量', unit: 'mAh', min: 300, max: 3000, step: 100, base: s => powerRecord(s)?.mAh ?? 1000 },
-  standby: { label: '待机电流', unit: 'mA', min: 10, max: 500, step: 1, base: s => measured('standby', s)?.value ?? 100, hint: '假设值，待实测' },
+  standby: { label: '待机电流', unit: 'mA', min: 10, max: 500, step: 1, base: s => measured('standby', s)?.value ?? 100, hint: '按原来的灯色假设，待实测' },
   alerts: { label: '每小时提醒', unit: '次', min: 0, max: 60, step: 1, base: () => 6 },
   qty: { label: '制作数量', unit: '台', min: 1, max: 200, step: 1, base: () => 1 },
 }
 const genLit = v => v.pixels.reduce((sum, n) => sum + n, 0) * 2
 const genMetrics = {
-  ledCurrent: { label: '双眼灯板电流', unit: 'mA', digits: 0, value: v => genLit(v) * v.light / 255 * 1.75 * 5 + 72 * .5, note: '按每通道 5 mA、每颗静态 0.5 mA' },
+  ledCurrent: { label: '双眼灯板电流', unit: 'mA', digits: 0, value: v => genLit(v) * genLoad(v) + 72 * .5, note: '按每通道 5 mA、每颗静态 0.5 mA' },
   servoCurrent: { label: '舵机最大电流', unit: 'A', digits: 1, value: v => v.moving, note: 'SC09 堵转 1.0 A / 颗' },
   peak: { label: '整机峰值', unit: 'A', digits: 2, value: v => v.moving + genMetrics.ledCurrent.value(v) / 1000 + .35, note: '主控按 0.35 A 估算，不含摄像头' },
   margin: { label: '供电余量', unit: 'A', digits: 2, value: v => v.supply - genMetrics.peak.value(v), signed: true },
-  average: { label: '平均电流', unit: 'mA', digits: 0, value: v => v.standby + v.alerts / 3600 * (v.hold * genMetrics.ledCurrent.value(v) + 2 * 150 * v.moving), note: '每次动作按 2 秒估算' },
+  average: { label: '平均电流', unit: 'mA', digits: 0, value: v => genIdle(v) + v.alerts / 3600 * (v.hold * genMetrics.ledCurrent.value(v) + 2 * 150 * v.moving), note: '每次动作按 2 秒估算' },
   runtime: { label: '预计续航', unit: '小时', digits: 1, value: v => v.capacity * 3.7 * .85 / (5 * genMetrics.average.value(v)), note: '转换效率按 85%' },
   unit: { label: '单台已知物料', unit: '元', digits: 2, value: () => genParts.reduce((sum, p) => sum + (p[2] || 0), 0), note: '不含待询价部分' },
   total: { label: '物料小计', unit: '元', digits: 0, value: v => genMetrics.unit.value(v) * v.qty, note: '按单台价平推，没算批量折扣' },
@@ -44,6 +63,14 @@ const genExamples = ['加电池，不连电脑也能用', '晚上眼睛太亮了
 
 // ── Turning a request into a plan ──
 const genTopics = {
+  tone: { test: { test: toneAsked }, title: '灯色', say: v => {
+      const from = { ...proofValues(), tone: genTone(S) }, name = genTones[v.tone].name
+      if (from.tone === v.tone) return `眼睛现在就是${name}，固件里的改动也写好了，还没有编译。想换颜色可以在这里选。`
+      const more = genRest(v) - genRest(from), hours = x => genMetrics.runtime.value(x).toFixed(1)
+      return `可以，外壳和电路板都不用动。但灯色写死在固件里，要改一行代码。\n眼睛平时也亮着，换成${name}后待机${more > 0 ? '多' : '少'}用约 ${Math.abs(more).toFixed(0)} mA` +
+        (S.power ? `，续航从约 ${hours(from)} 小时变成 ${hours({ ...from, tone: v.tone, light: v.light })} 小时` : '') + `。${more > 0 ? '亮度可以保持，也可以调低来抵消。' : ''}你看过再应用。`
+    }, focus: 'none',
+    blocks: [{ type: 'eyes' }, { type: 'controls', params: ['tone'] }, { type: 'impact' }, { type: 'code', refs: ['display', 'light'] }], next: [] },
   light: { test: /亮|暗|刺眼|晃眼|夜|晚上/, title: '眼睛亮度', say: v => v.light === 5 ? '先调到夜间亮度，还没有写进项目。看着合适就点「应用到项目」，也可以接着拖动。' : '拖动亮度，灯板预览和电流会一起变。', focus: 'leds',
     blocks: [{ type: 'eyes' }, { type: 'controls', params: ['light'] }, { type: 'presets', items: [['白天', { light: 14 }], ['夜间', { light: 5 }], ['最暗', { light: 1 }]] }, { type: 'metrics', ids: ['ledCurrent'] }],
     next: ['把固件改动也加上', '微笑久一点会多费电吗？'] },
@@ -73,13 +100,18 @@ const genTopics = {
   code: { test: /固件|代码|程序|参数在哪/, title: '固件', say: '这些是真实固件里的位置，改动会标出来。', focus: 'mainboard',
     blocks: [{ type: 'code', refs: ['light', 'range', 'bus'] }], next: ['电路连接也加上'] },
 }
+// The firmware line that sends the lamps their colour, rewritten for another one.
+const genPaint = (line, tone) => line.replace(/\{.*\}/, '{' + genTones[tone].grb + '}')
 const genKey = b => b.type + (b.params || b.ids || b.refs || (b.ref ? [b.ref] : [])).join()
 
 function genCompose(q, open, values) {
-  const say = (t, set) => typeof t.say === 'function' ? t.say({ ...values, ...set }) : t.say
+  // Only a panel that keeps some of its parts keeps the values being tried in it.
+  const say = (t, set) => typeof t.say === 'function' ? t.say({ ...(open && t.blocks.some(b => open.blocks.some(o => genKey(o) === genKey(b))) ? values : proofValues()), ...set }) : t.say
   const adding = open && /加上|也要|再加|还要|顺便|放进来|补上|一起看|也看看|也加/.test(q)
   const removing = open && /去掉|不要|删掉|隐藏|移除|不用看/.test(q)
   let hits = Object.keys(genTopics).filter(k => genTopics[k].test.test(q))
+  // A colour brings its own brightness choice and firmware lines.
+  if (hits.includes('tone')) hits = ['tone']
   // A more specific phrase wins over the broad word it contains.
   if (hits.includes('code') && /舵机|亮度/.test(q)) hits = hits.filter(k => k !== 'power' && k !== 'light')
   if (hits.includes('board')) hits = hits.filter(k => k !== 'power')
@@ -106,6 +138,11 @@ function genCompose(q, open, values) {
   if (hits.includes('cost') && amount) set.qty = +amount[1]
   // A clear direction gets a first proposal. The slider and undo stay with the user.
   if (hits.includes('light') && /太亮|暗一|调暗|刺眼|晃眼/.test(q)) set.light = 5
+  if (hits[0] === 'tone') {
+    const tone = toneNamed(q)
+    if (tone >= 0) set.tone = tone
+    else if (/[红绿橙紫粉]/.test(q)) return { title: '灯色', reply: `这个原型只准备了${genTones.map(t => t.name).join('、')}三种灯色，先从这几种里选。`, focus: 'none', blocks, set, next: [] }
+  }
   if (adding) {
     const seen = new Set(open.blocks.map(genKey))
     const fresh = blocks.filter(b => !seen.has(genKey(b)))
@@ -139,7 +176,7 @@ function genCheck(raw) {
       if (refs.length) out = { type: b.type, refs }
     } else if (b.type === 'board' && Object.hasOwn(genBoards, b.ref)) out = { type: b.type, ref: b.ref }
     else if (b.type === 'eyes') out = { type: b.type, edit: !!b.edit }
-    else if (b.type === 'bars' || b.type === 'bom') out = { type: b.type }
+    else if (b.type === 'bars' || b.type === 'bom' || b.type === 'impact') out = { type: b.type }
     else if (b.type === 'locate') {
       const items = pick(b.items, genFocus, 5).filter(k => k !== 'none')
       if (items.length) out = { type: b.type, items }
@@ -156,13 +193,13 @@ function genCheck(raw) {
     open: !!raw.open, blocks, set: values(raw.set), next: (Array.isArray(raw.next) ? raw.next : []).map(s => text(s, 22)).filter(Boolean).slice(0, 2) }
 }
 // Which colleagues can take a topic, and where its owner works.
-const genRemit = { light: [3, 2], face: [6, 3], power: [2], runtime: [2], cost: [1], tilt: [4, 3], bore: [4], inside: [4], code: [3], board: [2] }
+const genRemit = { tone: [3, 2], light: [3, 2], face: [6, 3], power: [2], runtime: [2], cost: [1], tilt: [4, 3], bore: [4], inside: [4], code: [3], board: [2] }
 const genPlaces = { 2: 'circuit', 3: 'firmware', 4: 'structure', 6: 'desktop' }
 const genSubjects = q => Object.keys(genTopics).filter(k => genRemit[k] && genTopics[k].test.test(q))
 // Which specialist answers for a panel.
 function genOwner({ blocks }) {
   const has = t => blocks.some(b => b.type === t), uses = k => blocks.some(b => b.params?.includes(k))
-  return has('bom') ? 1 : uses('light') ? 3 : has('eyes') ? 6 : has('bars') || has('board') || uses('standby') || uses('capacity') ? 2 : has('code') && !uses('tilt') ? 3 : 4
+  return has('bom') ? 1 : uses('light') || uses('tone') ? 3 : has('eyes') ? 6 : has('bars') || has('board') || uses('standby') || uses('capacity') ? 2 : has('code') && !uses('tilt') ? 3 : 4
 }
 let genSample
 const genReady = window.claude?.use ? window.claude.use('sample').then(s => genSample = s, () => null) : Promise.resolve(null)
@@ -173,12 +210,13 @@ async function genAsk(q, open, state, signal) {
 Pick only the components that help with this request, usually 2 to 4, in reading order. Never write numbers of your own: the app computes them.
 
 Components (JSON):
-{"type":"controls","params":[...]} sliders. Params: ${list(genParams, p => `${p.label} ${p.min}-${p.max}${p.unit}`)}
+{"type":"controls","params":[...]} sliders. Params: ${list(genParams, p => p.names ? `${p.label} ${p.names.map((n, i) => i + '=' + n).join(' ')}` : `${p.label} ${p.min}-${p.max}${p.unit}`)}
 {"type":"metrics","ids":[...]} live results. Ids: ${list(genMetrics, m => m.label)}
 {"type":"curve","x":param,"y":metric} how a result changes with a slider
 {"type":"bars"} peak current of each consumer against the supply limit
 {"type":"eyes","edit":bool} LED eyes preview, edit lets the user draw
 {"type":"presets","items":[["名称",{param:number}]]} one-tap settings
+{"type":"impact"} what a change of lamp colour does to firmware, current and battery life; always include it, with the tone control and code display, when the lamp colour changes
 {"type":"bom"} parts and prices
 {"type":"board","ref":x} real PCB with one line highlighted: ${list(genBoards, b => b[2])}
 {"type":"code","refs":[...]} real firmware lines: ${list(genCode, c => c[2])}
@@ -198,9 +236,9 @@ Return only JSON: {"title":"不超过 8 个字","reply":"one or two short plain 
   return genCheck(JSON.parse(body))
 }
 
-function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refreshModel, show, ripple, eyes, pcb, firmware }) {
+function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refreshModel, seeLine, show, ripple, eyes, pcb, firmware }) {
   const say = (n, m) => (m.signed && n > 0 ? '+' : '') + n.toFixed(m.digits).replace(/\B(?=(\d{3})+(?!\d))/g, m.digits === 0 ? ',' : '')
-  const shown = (k, v) => +(+v).toFixed(2)
+  const shown = (k, v) => genParams[k].names?.[v] ?? +(+v).toFixed(2)
   const start = (u, set = {}) => ({ ...Object.fromEntries(Object.entries(genParams).map(([k, p]) => [k, p.base(S)])), pixels: (S.tune?.pixels || eyes()).slice(), ...set })
   const changed = g => Object.keys(genParams).filter(k => genParams[k].keep && Math.abs(g.v[k] - genParams[k].base(S)) > .001)
   const redrawn = g => JSON.stringify(g.v.pixels) !== JSON.stringify(S.tune?.pixels || eyes())
@@ -304,6 +342,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
   // ── Components ──
   const row = k => {
     const p = genParams[k], v = ui().gen.v[k]
+    if (p.names) return `<div class="gnSlider"><span>${p.label}</span><output data-out="${k}">${shown(k, v)}</output><div class="gnChips gnTones">${genTones.map((t, i) => `<button type="button" data-tone="${i}" class="${i === v ? 'chosen' : ''}" aria-pressed="${i === v}"><i style="background:${t.hex}"></i>${t.name}</button>`).join('')}</div></div>`
     return `<label class="gnSlider"><span>${p.label}${p.hint ? `<small>${p.hint}</small>` : ''}</span><output data-out="${k}">${shown(k, v)} ${p.unit}</output>
       <input type="range" data-param="${k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" aria-label="${p.label}"></label>`
   }
@@ -333,21 +372,39 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     eyes(b, v) {
       const glow = .22 + .78 * Math.min(1, Math.sqrt(v.light / 80))
       const eye = () => `<div class="gnEye">${v.pixels.map((n, i) => b.edit ? `<button type="button" data-pixel="${i}" class="${n ? 'on' : ''}" style="--v:${n * glow}" aria-label="第 ${Math.floor(i / 6) + 1} 行第 ${i % 6 + 1} 列" aria-pressed="${n > 0}"></button>` : `<i class="${n ? 'on' : ''}" style="--v:${n * glow}"></i>`).join('')}</div>`
-      return `<div class="gnFace">${eye()}<span></span>${eye()}</div>${b.edit ? `<div class="gnChips">${['微笑', '眨眼', '注视'].map((t, i) => `<button type="button" data-face="${i}">${t}</button>`).join('')}<button type="button" data-face="-1">清空</button></div>` : ''}`
+      return `<div class="gnFace" style="--lamp:${genTones[v.tone].hex}">${eye()}<span></span>${eye()}</div>${b.edit ? `<div class="gnChips">${['微笑', '眨眼', '注视'].map((t, i) => `<button type="button" data-face="${i}">${t}</button>`).join('')}<button type="button" data-face="-1">清空</button></div>` : ''}`
+    },
+    // What the colour reaches outside the model, before and after.
+    impact(b, v) {
+      const g = ui().gen, from = { ...v, ...(g.was || { tone: genTone(S), light: S.tune?.light ?? 14 }) }, a = genTones[from.tone], z = genTones[v.tone]
+      if (from.tone === v.tone && from.light === v.light) return '<h5>连带影响</h5><p class="gnSame">和现在一样，没有别的要改。</p>'
+      const line = (name, note, value, low) => `<div><span>${name}<small>${note}</small></span><b class="${low ? 'low' : ''}">${value}</b></div>`
+      const step = (m, unit, digits = 0) => { const [p, q] = [from, v].map(m), [x, y] = [p, q].map(n => n.toFixed(digits)); return x === y || Math.abs(q / p - 1) < .01 ? `${x} ${unit}，基本不变` : `${x} → ${y} ${unit}` }
+      const sum = t => t.mix.reduce((p, q) => p + q, 0), even = Math.max(1, Math.round(from.light * sum(a) / sum(z))), wrote = g.was && !dirty(g)
+      const lines = (a !== z) + (from.light !== v.light)
+      return `${a !== z && even !== from.light ? `<h5>亮度怎么取</h5><div class="gnChips">${[[from.light, '亮度值不变'], [even, sum(z) > sum(a) ? '抵消多出的耗电' : '耗电和原来一样']].map(([n, why]) => `<button type="button" data-light="${n}" class="${v.light === n ? 'chosen' : ''}" aria-pressed="${v.light === n}">${n}，${why}</button>`).join('')}</div>` : ''}<h5 class="gnPickHead">连带影响<small>电流和续航是估算，没有实测</small></h5><div class="gnRows gnImpact">
+        ${line('固件', wrote ? '改动写进草稿了，还没有编译' : a === z ? '改亮度上限' : a.mix[0] ? '灯色写死在代码里' : '红灯在代码里写死为 0', wrote ? `已改 ${lines} 行` : `要改 ${lines} 行`)}
+        ${line('待机电流', '眼睛平时也亮着', step(genIdle, 'mA'))}
+        ${line('灯板电流', '微笑提醒的时候', step(genMetrics.ledCurrent.value, 'mA'))}
+        ${S.power ? line('续航', `${v.capacity} mAh 电池`, step(genMetrics.runtime.value, '小时', 1)) : ''}
+        ${line('灯板和走线', '每颗灯珠里本来就有红绿蓝三种灯', '不用改', true)}
+        ${sum(z) * v.light > sum(a) * from.light ? line('晚上刺不刺眼', '比原来亮，要拿实物看', '待检查', true) : ''}</div>
+        ${wrote && a !== z ? cmd('gnsee', '在固件里看这一行', 'gnSee') : ''}`
     },
     bom: (b, v) => `<div class="gnRows">${genParts.map(([name, note, price]) => `<div><span>${name}<small>${note}</small></span><b class="${price == null ? 'low' : ''}">${price == null ? '待询价' : '¥' + say(price * v.qty, { digits: v.qty > 1 ? 0 : 2 })}</b></div>`).join('')}</div>`,
     code: (b, v) => b.refs.map(ref => {
       const [file, line, name, n = 1] = genCode[ref]
       const text = firmware[file].split('\n').slice(line - 1, line - 1 + n).map(s => n > 1 ? s : s.trim())
-      const lit = ref === 'light' && v.light !== 14
+      const lit = ref === 'light' && v.light !== 14, hue = ref === 'display' && v.tone !== genFirst
       const line1 = (s, no, c = '') => `<code class="${c}"><i>${no}</i>${esc(s.replace(/\s*\/\/.*/, ''))}</code>`
+      if (hue) return `<div class="gnCode gnWrap"><h5>${name}<small>${file}</small></h5><pre>${line1(text[0], '-', 'del')}${line1(genPaint(text[0], v.tone), '+', 'add')}</pre></div>`
       return `<div class="gnCode"><h5>${name}<small>${file}</small></h5><pre>${text.map((s, i) => lit && !i ? line1(s, '-', 'del') + line1(s.replace(/= *\d+/, '= ' + v.light), '+', 'add') : line1(s, line + i)).join('')}</pre></div>`
     }).join(''),
     board: b => `<div class="gnBoard"><canvas data-board="${b.ref}" role="img" aria-label="${genBoards[b.ref][2]}线路"></canvas><div class="gnChips">${Object.entries(genBoards).map(([k, x]) => `<button type="button" data-net="${k}" class="${k === b.ref ? 'chosen' : ''}">${x[2]}</button>`).join('')}</div></div>`,
     locate: b => `<div class="gnChips">${b.items.map(k => `<button type="button" data-focus="${k}" class="${ui().gen.spec.focus === k ? 'chosen' : ''}">${{ lens: '前面板', shell: '外壳', clip: '背夹', tilt: '俯仰舵机', leds: '灯板', mainboard: '主控板', sides: '侧面舵机', base: '背夹舵机', camera: '摄像头' }[k]}</button>`).join('')}</div>`,
     checks: b => `<h5>实物上要核对</h5><div class="gnChecks">${b.items.map((s, i) => `<label><input type="checkbox" data-tick="${i}" ${ui().gen.ticks?.includes(s) ? 'checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>`,
   }
-  const names = { controls: '调节项', metrics: '数值', presets: '预设', bars: '供电对比', curve: '曲线', eyes: '灯板预览', bom: '用料清单', code: '固件', board: '电路板', locate: '定位', checks: '核对项' }
+  const names = { controls: '调节项', metrics: '数值', presets: '预设', impact: '连带影响', bars: '供电对比', curve: '曲线', eyes: '灯板预览', bom: '用料清单', code: '固件', board: '电路板', locate: '定位', checks: '核对项' }
   function overlay(u) {
     const g = u.gen
     if (!g || screen() !== g.host) return ''
@@ -401,8 +458,9 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       if (!b || ['checks', 'board', 'locate'].includes(b.type)) return
       if (b.type === 'controls') for (const k of b.params) {
         el.querySelector(`[data-out="${k}"]`).textContent = shown(k, g.v[k]) + ' ' + genParams[k].unit
+        el.querySelectorAll('[data-tone]').forEach(t => { const on = +t.dataset.tone === g.v.tone; t.classList.toggle('chosen', on); t.setAttribute('aria-pressed', on) })
         const input = el.querySelector(`[data-param="${k}"]`)
-        if (input !== skip) input.value = g.v[k]
+        if (input && input !== skip) input.value = g.v[k]
       } else {
         const at = document.activeElement?.closest('.gnLive') === live ? [...live.querySelectorAll('button')].indexOf(document.activeElement) : -1
         live.innerHTML = draw[b.type](b, g.v)
@@ -435,8 +493,10 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
     panel.addEventListener('click', e => {
       const t = e.target.closest('button')
       if (!t || t.dataset.c) return
-      const b = g.spec.blocks[+t.closest('.gnBlock')?.dataset.block], { preset, pixel, face, net, focus } = t.dataset
+      const b = g.spec.blocks[+t.closest('.gnBlock')?.dataset.block], { preset, pixel, face, net, focus, tone, light } = t.dataset
       if (preset != null) Object.assign(g.v, b.items[+preset][1])
+      else if (tone != null) g.v.tone = +tone
+      else if (light != null) g.v.light = +light
       else if (pixel != null) g.v.pixels[+pixel] = g.v.pixels[+pixel] ? 0 : 1
       else if (face != null) g.v.pixels = +face < 0 ? Array(36).fill(0) : eyes(+face)
       else if (net) { b.ref = net; paint(); return }
@@ -484,6 +544,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       }
       save()
     }
+    if (k === 'gnsee') { seeLine(genCode.display); return true }
     if (k === 'gnreset') g.v = { ...g.v, ...Object.fromEntries(Object.keys(genParams).filter(p => genParams[p].keep).map(p => [p, genParams[p].base(S)])), pixels: (S.tune?.pixels || eyes()).slice() }
     if (k === 'gnapply') {
       const done = [...changed(g).map(p => `${genParams[p].label} ${shown(p, genParams[p].base(S))} → ${shown(p, g.v[p])} ${genParams[p].unit}`.trim()), ...(redrawn(g) ? ['重画表情'] : [])]
@@ -491,8 +552,9 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       const touched = changed(g), drew = redrawn(g), pixels = drew ? g.v.pixels.slice() : S.tune?.pixels
       remember()
       invalidate()
+      g.was = { tone: genTone(S), light: S.tune?.light ?? 14 }
       S.sec = g.v.hold
-      S.tune = { ...S.tune, light: g.v.light, ...(pixels && { pixels }) }
+      S.tune = { ...S.tune, light: g.v.light, color: g.v.tone ? genTones[g.v.tone].key : undefined, ...(pixels && { pixels }) }
       // The software keeps its own 8 × 8 source; a drawing made on the lamps replaces it.
       if (drew) S.soft = { ...S.soft, rows: undefined }
       if (Math.abs(g.v.bore - genParams.bore.base(S)) > .001) S.cadEdits = { ...S.cadEdits, bore: +(g.v.bore - 6.6).toFixed(2) }
@@ -518,5 +580,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
   const ask2 = q => q && window.dispatchEvent(new CustomEvent('workbench-ask', { detail: q }))
   const prompts = (u, most) => u.gen.wait ? '' : (u.gen.spec.next || []).slice(0, most).map((s, i) => cmd('gnnext:' + i, esc(s), 'ideaChip')).join('')
   const edits = (u, base) => u.gen?.v && !u.gen.wait ? { ...base, bore: +(u.gen.v.bore - 6.6).toFixed(2) } : base
-  return { list, curve: draw.curve, dirty: u => !!u.gen?.v && (!!u.gen.wait || changed(u.gen).length > 0 || redrawn(u.gen)), can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
+  // The lamp colour on the model: the one being tried, or the project's.
+  const hue = u => genTones[u.gen?.v?.tone ?? genTone(S)].hex
+  return { list, hue, curve: draw.curve, dirty: u => !!u.gen?.v && (!!u.gen.wait || changed(u.gen).length > 0 || redrawn(u.gen)), can: q => !!genSample || !!genCompose(q, null, start(ui())), ask, sync, overlay, bind, command, prompts, edits, close }
 }

@@ -287,7 +287,8 @@ function createBoardWork({ ui, cmd, room, refresh }) {
     $('.bwLine i').style.width = w.t / p.end * 100 + '%'
     const hold = $('.bwHold')
     if (hold.dataset.on !== String(w.on)) { hold.dataset.on = String(w.on); hold.innerHTML = I(w.on || !w.m ? 'Pause' : 'Play', 14) + `<span>${w.on || !w.m ? '暂停' : '继续'}</span>`; hold.disabled = !w.m }
-    $('.wbPlace')?.classList.toggle('wbBusy', w.on)
+    // The switcher breathes while the board is being drawn.
+    if (rcLab.nav && rcLab.nav.working !== w.on) queueMicrotask(() => { if (rcLab.active()) rcLab.syncNav() })
     put($('.elBoard small'), w.phase < 1 ? boardSizes[w.board] + ' mm' : `${w.placed} / ${b.chips.length} 个元件　${lines} / ${b.tracks.length} 段走线`)
     // The parts list fills as parts reach the board.
     if (Number($('.elChips').dataset.n) !== w.placed) {

@@ -1,0 +1,148 @@
+/* The pages above a single project. They take the studio's place, so nothing of it is drawn. */
+body[data-browser] #root > :not(#browser, dialog, .hint, input) { display: none !important }
+body[data-browser]::before { display: none !important }
+#browser {
+  --bg: #fff; --side: #f1f2f5; --ink: #181b22; --soft: #626873; --line: #e2e4e9; --fill: #f1f2f5; --on: #e1e4ea; --main: #181b22; --main-ink: #fff; --pop: 0 10px 30px #1a1f2b26, 0 0 0 1px #1a1f2b14;
+  position: fixed; inset: 0; display: grid; grid-template: 60px 1fr / 224px 1fr; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5;
+}
+body[data-theme='dark'] #browser { --bg: #1b1c20; --side: #232429; --ink: #f1f1f5; --soft: #a9abb6; --line: #ffffff1c; --fill: #292a30; --on: #3a3c44; --main: #f1f1f5; --main-ink: #15171c; --pop: 0 10px 30px #0008, 0 0 0 1px #ffffff1f }
+#browser :is(h1, h2, p, dl, dd, ul, fieldset) { margin: 0; padding: 0; border: 0 }
+#browser :is(ul, li) { list-style: none }
+#browser button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+#browser :is(button, input, select, textarea):focus-visible { outline: 2px solid #055aff; outline-offset: 2px }
+body[data-theme='dark'] #browser :is(button, input, select, textarea):focus-visible { outline-color: #8fb4ff }
+#browser h2 { font-size: 16px; font-weight: 650 }
+#browser small { font-size: 12.5px; color: var(--soft) }
+#browser .glyph { filter: brightness(0); opacity: .75 }
+body[data-theme='dark'] #browser .glyph, #browser :is(.main, .go, .bad) .glyph { filter: brightness(0) invert(1); opacity: 1 }
+body[data-theme='dark'] #browser :is(.main, .go) .glyph { filter: brightness(0) }
+
+/* Places */
+.pbSide { grid-row: 1 / 3; padding: 19px 12px; background: var(--side); overflow-y: auto }
+.pbLogo { display: block; height: 22px; margin: 0 8px 22px }
+.pbSide hr { height: 1px; border: 0; margin: 14px 8px; background: var(--line) }
+#browser .pbSide h2 { margin: 0 10px 6px; font-size: 12.5px; font-weight: 500; color: var(--soft) }
+#browser .pbPlace { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; margin-bottom: 2px; border-radius: 9px; text-align: left }
+.pbPlace > svg { flex: none } .pbPlace span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#browser .pbPlace:hover { background: color-mix(in srgb, var(--on) 55%, transparent) }
+#browser .pbPlace.here { background: var(--on); font-weight: 650 }
+
+/* Search and account */
+.pbHead { display: flex; align-items: center; gap: 14px; padding: 0 28px }
+.pbFind { display: flex; align-items: center; gap: 8px; width: min(420px, 100%); height: 36px; margin-right: auto; padding: 0 12px; border-radius: 10px; background: var(--fill); color: var(--soft) }
+#browser .pbFind input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink) }
+.pbFind:focus-within { box-shadow: 0 0 0 2px #055aff } .pbFind input::placeholder, .pbBox textarea::placeholder { color: var(--soft); opacity: 1 }
+.pbFind kbd { font: inherit; font-size: 12px }
+#browser .appearance { flex: none; display: flex; padding: 3px; margin: 0; border-radius: 10px; background: var(--fill) }
+#browser .appearance button { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--soft) } #browser .appearance [aria-pressed='true'] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px #0002 }
+#browser .pbMe { flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden }
+.pbMe :is(svg, img) { display: block; width: 100%; height: 100%; object-fit: cover }
+
+.pbPage { overflow-y: auto; padding: 12px 28px 64px; animation: pbIn .2s ease-out }
+@keyframes pbIn { from { opacity: 0; transform: translateY(6px) } }
+.pbTop { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-bottom: 14px }
+#browser .pbTop h1 { font-size: 24px; font-weight: 680; margin-right: auto; text-wrap: balance }
+.pbBar { display: flex; align-items: center; gap: 12px; min-height: 34px; margin-bottom: 12px }
+#browser .pbBar :is(h2:not(:has(+ small)), h2 + small) { margin-right: auto }
+#browser .pbDo { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; font-weight: 500; white-space: nowrap }
+#browser .pbDo:hover { background: var(--fill) }
+#browser .pbDo.main { background: var(--main); color: var(--main-ink) } #browser .pbDo.bad { background: #d92d3a; color: #fff }
+.pbDo[aria-expanded='true'] > :is(img, svg) { rotate: 180deg }
+#browser .pbBack { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: 9px; color: var(--soft) } #browser .pbBack:hover { background: var(--fill) }
+.pbNone { padding: 60px 0; text-align: center; color: var(--soft) }
+.pbFine { margin-top: 32px !important; font-size: 12.5px; color: var(--soft) }
+
+/* Cards */
+.pbGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px 20px }
+.pbList + .pbList { margin-top: 40px }
+.pbCard { position: relative; min-width: 0 }
+#browser .pbOpen { display: block; width: 100%; border-radius: 14px }
+.pbCover { position: relative; display: grid; place-items: center; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 14px; background: var(--fill); transition: background .15s }
+.pbOpen:hover .pbCover, .pbExample:hover .pbCover { background: var(--on) }
+.pbCover > img { position: absolute; inset: 10% 13%; width: 74%; height: 80%; object-fit: contain }
+.pbBoard { width: 100%; height: 100% } .pbNote { height: 100%; box-sizing: border-box; padding: 22px; font-size: 21px; line-height: 1.4; color: #181b22; overflow: hidden; border-radius: 4px; white-space: pre-line }
+.pbBlank { color: var(--soft) }
+.pbFoot { display: flex; align-items: center; gap: 10px; padding: 10px 2px 0 }
+.pbFoot > i { flex: none; display: flex } .pbFoot > div { flex: 1; min-width: 0 }
+.pbFoot :is(b, div > small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .pbFoot b { font-weight: 620 }
+#browser .pbFoot input { width: 100%; box-sizing: border-box; height: 22px; padding: 0 4px; margin-left: -5px; border: 1px solid #055aff; border-radius: 5px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 620 }
+.pbFoot em { flex: none; font-style: normal; font-size: 12.5px; color: var(--soft) } .pbFoot em[style] { color: var(--ink) }
+.pbFoot em[style]::before, .pbHits small[style]::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c) }
+.pbWork.no .pbCover > img { opacity: .45 }
+#browser :is(.pbStar, .pbMore > button) { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px } #browser :is(.pbStar, .pbMore > button):hover { background: var(--fill) }
+.pbStar { opacity: 0 } .pbStar.on { opacity: 1 } .pbStar.on svg { fill: currentColor } .pbCard:is(:hover, :focus-within) .pbStar { opacity: 1 }
+@media (hover: none) { .pbStar { opacity: 1 } }
+.pbMore { position: relative; margin-left: -8px }
+.pbMenu { position: absolute; z-index: 5; right: 0; top: 34px; width: 168px; padding: 6px; border-radius: 12px; background: var(--bg); box-shadow: var(--pop) }
+.pbCard.open { z-index: 6 } .pbMenu hr { height: 1px; border: 0; margin: 6px 8px; background: var(--line) }
+#browser .pbMenu button { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border-radius: 8px } #browser .pbMenu button:hover { background: var(--fill) }
+.pbView { display: flex; padding: 3px; border-radius: 10px; background: var(--fill) }
+#browser .pbView button { display: grid; place-items: center; width: 30px; height: 28px; border-radius: 8px } #browser .pbView [aria-pressed='true'] { background: var(--bg); box-shadow: 0 1px 3px #0002 }
+.pbPick { display: flex; align-items: center; gap: 8px; color: var(--soft) }
+#browser .pbPick select { height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit }
+
+/* The same cards as a list */
+.pbRows > .pbCard { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--line) } .pbRows > .pbCard:last-child { border-bottom: 1px solid var(--line) }
+.pbRows .pbCover { border-radius: 9px } .pbRows .pbFoot { padding: 0 }
+
+/* 主页 */
+.pbHome { max-width: 960px; margin: 0 auto } .pbHome > section + section { margin-top: 40px }
+.pbAsk { max-width: 680px; margin: 0 auto; padding-top: 5vh; text-align: center }
+#browser .pbAsk h1 { margin-bottom: 20px; font-size: 32px; font-weight: 700; line-height: 1.25 }
+.pbBox { padding: 16px 12px 12px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); box-shadow: 0 6px 22px #1a1f2b12; text-align: left } .pbBox:focus-within { border-color: #8f97a6 }
+body[data-theme='dark'] .pbBox { background: var(--fill); box-shadow: none }
+#browser .pbBox textarea { display: block; width: 100%; max-height: 200px; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.6 }
+.pbBox > div { display: flex; align-items: center; gap: 4px; margin: 8px 0 0 -8px }
+#browser .pbBox > div button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 9px; color: var(--soft) } #browser .pbBox > div button:hover { background: var(--fill) }
+#browser .pbBox > div .go { justify-content: center; width: 36px; height: 36px; padding: 0; margin-left: auto; border-radius: 50%; background: var(--main); color: var(--main-ink) }
+.pbAsk p { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px !important }
+#browser .pbAsk p button { height: 32px; padding: 0 14px; border-radius: 16px; background: var(--fill); font-size: 13px } #browser .pbAsk p button:hover { background: var(--on) }
+.pbThree { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 20px }
+
+.pbNews li { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 0; box-sizing: border-box; border-top: 1px solid var(--line) } .pbNews li:last-child { border-bottom: 1px solid var(--line) }
+.pbFace { flex: none; width: 34px; height: 34px } .pbFace > * { width: 34px !important; height: 34px !important }
+.pbNews li > div { flex: 1; min-width: 0 } .pbNews b { font-weight: 620 } .pbNews p { color: var(--soft) }
+.pbNews em { flex: none; display: flex; align-items: center; gap: 7px; font-style: normal; font-size: 13px; color: var(--soft) }
+.pbNews em::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #aeb4bf }
+.pbNews .ask em { color: var(--ink); font-weight: 620 } .pbNews .ask em::before { background: #ff794d } .pbNews .done em::before { background: #3bd27c } .pbNews .work em::before { background: #055aff; animation: pbPulse 1.6s ease-in-out infinite }
+@keyframes pbPulse { 50% { opacity: .25 } }
+.pbActs { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 6px }
+#browser .pbActs button { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; font-weight: 500 } #browser .pbActs button:hover { background: var(--fill) } #browser .pbActs .quiet { border-color: transparent; padding: 0 8px; color: var(--soft) }
+#browser .pbExample { display: block; width: 100%; text-align: left; border-radius: 14px } .pbExample b { display: block; margin-top: 10px; font-weight: 620 }
+.pbCover q { quotes: none; white-space: normal; line-height: 1.6; padding: 0 22px; font-size: 14px; color: var(--ink); text-align: left }
+.pbExample .pbCover.talk { background: #ffdf75 } body .pbExample .pbCover.talk q { color: #181b22 }
+
+/* Search results and project choices */
+.pbHits { display: grid; gap: 4px } #browser .pbHits button { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px; border-radius: 12px; text-align: left } #browser .pbHits button:hover { background: var(--fill) }
+.pbHits .pbCover { flex: none; width: 88px; border-radius: 9px } .pbHits b, .pbHits small { display: block }
+
+/* 社区 */
+.pbChips { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 24px } .pbChips > div { display: flex; gap: 6px } .pbChips .into { margin-left: auto } #browser .pbChips .into select { max-width: 220px; font-weight: 620 }
+#browser .pbChips > div button { height: 34px; padding: 0 14px; border-radius: 9px } #browser .pbChips > div button:hover { background: var(--fill) } #browser .pbChips > div [aria-pressed='true'] { background: var(--on); font-weight: 620 }
+
+/* One work */
+.pbPage:has(.pbDetail) { display: flex; flex-direction: column; padding-bottom: 28px } .pbDetail { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 360px; gap: 32px }
+.pbStage { position: relative; min-height: 420px; display: grid; place-items: center; border-radius: 18px; background: var(--fill) }
+.pbModel { position: relative; display: grid; place-items: center; max-width: 72%; } .pbModel > img:first-child { display: block; max-width: 100%; max-height: min(66vh, 660px) }
+.pbModel.dim > img:first-child { opacity: .22; transition: opacity .2s } .pbModel .lit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#browser .pbSpot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #181b22, 0 0 0 5px #fff8 }
+.pbSpot::before { content: ''; position: absolute; inset: -14px }
+.pbSpot span { position: absolute; left: 26px; top: 50%; translate: 0 -50%; padding: 4px 10px; border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 13px; white-space: nowrap; box-shadow: 0 2px 8px #1a1f2b1f } .pbSpot.left span { left: auto; right: 26px }
+#browser .pbSpot:is(:hover, [aria-pressed='true']) span { background: #181b22; color: #fff } body[data-theme='dark'] #browser .pbSpot:is(:hover, [aria-pressed='true']) span { background: #f1f1f5; color: #15171c }
+.pbSwap { position: absolute; bottom: 20px; left: 50%; translate: -50% 0; display: flex; padding: 4px; border-radius: 12px; background: var(--bg); box-shadow: 0 2px 10px #1a1f2b1f } #browser .pbSwap button { height: 34px; padding: 0 16px; border-radius: 9px } #browser .pbSwap [aria-pressed='true'] { background: var(--on); font-weight: 620 }
+.pbInfo { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; overflow-y: auto } #browser .pbInfo h1 { font-size: 24px; font-weight: 680; line-height: 1.3; text-wrap: balance } .pbInfo > em { margin-top: -10px; font-style: normal; color: var(--soft) }
+.pbInfo dl > div { display: flex; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line) } .pbInfo dt { flex: none; width: 72px; color: var(--soft) }
+.pbInfo legend { padding: 0; margin-bottom: 8px; font-weight: 620 } .pbInfo fieldset { display: grid; gap: 6px } #browser .pbInfo fieldset button { display: block; min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; text-align: left } #browser .pbInfo fieldset button:hover { background: var(--fill) } #browser .pbInfo fieldset [aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
+.pbChecks li { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0 } .pbChecks li > * { flex: none; margin-top: 3px }
+.pbInfo footer { display: grid; gap: 8px; margin-top: auto } #browser .pbInfo footer button { height: 42px; border-radius: 11px; background: var(--fill); font-weight: 600 } #browser .pbInfo footer .main { background: var(--main); color: var(--main-ink) } .pbInfo footer small { text-align: center }
+
+@media (max-width: 900px) {
+  #browser { grid-template: auto 56px 1fr / minmax(0, 1fr) } .pbSide { grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 8px 14px } .pbLogo { margin: 0 } .pbPlaces { display: flex; gap: 2px; margin-left: auto } .pbPlaces > :is(hr, h2, hr ~ *) { display: none } #browser .pbPlace { width: auto; margin: 0; padding: 0 9px; gap: 6px }
+  .pbHead { padding: 0 14px } #browser .pbFind { flex: 1; width: auto; min-width: 0 } .pbFind kbd, #browser .appearance span { display: none } .pbPage { padding: 8px 14px 48px }
+  .pbDetail { grid-template-columns: 1fr } .pbPage:has(.pbDetail) { display: block } .pbInfo { overflow: visible; margin-top: 20px }
+}
+@media (max-width: 640px) {
+  .pbLogo { width: 21px; height: 22px; object-fit: cover; object-position: left } .pbPlace > svg { display: none }
+  .pbThree { grid-template-columns: 1fr } .pbNews li { flex-wrap: wrap } .pbNews li > div { flex-basis: 60% } .pbActs { width: 100%; justify-content: flex-start; padding-left: 48px; flex-wrap: wrap } .pbStage { min-height: 340px } .pbSpot span { display: none } .pbChips .into { margin-left: 0 }
+}
+@media (prefers-reduced-motion: reduce) { .pbPage, .pbNews .work em::before { animation: none } }

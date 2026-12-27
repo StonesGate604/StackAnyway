@@ -4,6 +4,7 @@
 !/Stack-Anyway-Studio.html
 !/Stack-Anyway-Studio-White.html
 node_modules/
+dist/
 .env*
 *.log
 .DS_Store

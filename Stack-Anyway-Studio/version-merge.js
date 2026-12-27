@@ -64,85 +64,47 @@ const versionMerge = (() => {
     dst.confirmed = false
     return dst
   }
-  function open(seq) {
-    const list = choices(), base = currentSnapshot()
-    const source = list.find(s => s.seq === seq) || list[0]
-    if (!base || !source) return history()
-    const left = S, right = source.data
-    const before = JSON.stringify(left)
-    const dirty = !same(left,base.data)
-    const a = split(left), b = split(right)
-    const keys = Object.keys(labels)
-    const differences = keys.filter(k => !same(a[k],b[k]))
-    const column = (k,s,other,side) => {
-      const detail = describe(k,s,other).filter(Boolean).map(t => '<span>' + esc(t) + '</span>').join('')
-      return `<label class="vmOption"><input type="radio" name="vm-${k}" value="${side}" ${side ? '' : 'checked'}
-        aria-label="${labels[k]} · ${esc(side ? source.name : base.name)}"><span>${detail}</span></label>`
-    }
-    const row = k => `<div class="vmRow" role="group" aria-label="${labels[k]}">
-      <strong>${labels[k]}</strong>${differences.includes(k)
-        ? column(k,left,right,0)+column(k,right,left,1)
-        : '<small>两边相同</small>'}</div>`
-    pop('合并分支', `
-      <div class="vmGrid">
-        <div class="vmRow vmHead"><strong>模块</strong>
-          <div><small>合并到当前分支</small><b>${esc(base.name)}${dirty ? ' · 草稿' : ' · #' + base.seq}</b></div>
-          <div><small>来源分支</small><select aria-label="来源分支" id="vmSource">${list.map(s =>
-            `<option value="${s.seq}" ${s === source ? 'selected' : ''}>${esc(s.name)} · #${s.seq}</option>`).join('')}</select></div>
-        </div>
-        ${keys.map(row).join('')}
-      </div>
-      <div class="vmNotice" role="status"></div>
-      <div class="vmButtons">${btn('history','取消','wide')}<button type="button" class="main" id="vmSubmit">合并为新版本</button></div>`, 'versionPanel versionMerge')
-    const take = () => differences.filter(k => panel.querySelector('input[name="vm-'+k+'"]:checked').value === '1')
-    const submit = $('#vmSubmit')
-    const update = () => {
-      const selected = take()
-      submit.disabled = !selected.length
-      const notice = panel.querySelector('.vmNotice')
-      if (!selected.length) {
-        notice.textContent = differences.length ? '逐行选择要保留的方案。默认沿用当前分支。' : '这两个分支的可合并内容相同。'
-        return
-      }
-      const frame = selected.includes('structure') ? right : left
-      const boards = selected.includes('hardware') ? right : left
-      const size = s => hardwareCatalog[eye].list[pick(s,eye)]?.size
-      const check = frame === boards ? '合并后需重新验证。'
-        : (isRobo() && size(frame) !== size(boards)
-          ? '灯板从 ' + size(frame) + ' 变为 ' + size(boards) + '，请复核外壳空间和孔位。'
-          : '请复核板件尺寸、安装孔位和线材间隙。')
-      notice.innerHTML = '<b>从「' + esc(source.name) + '」采用' + selected.map(k=>labels[k]).join('、') + '</b>' +
-        '<span>' + (dirty ? '先保存当前草稿。' : '') + '在「' + esc(base.name) + '」生成新版本，来源分支保持不变。' +
-        esc(check) + '</span>'
-    }
-    $('#vmSource').onchange = e => open(Number(e.target.value))
-    panel.querySelector('.vmGrid').onchange = e => { if (e.target.type === 'radio') update() }
-    submit.onclick = () => {
-      const selected = take()
-      if (!selected.length) return
-      if (currentSnapshot() !== base || !choices().includes(source) || before !== JSON.stringify(S)) {
-        open(source.seq)
-        panel.querySelector('.vmNotice').textContent = '版本已更新，请重新核对各模块。'
-        return
-      }
-      const next = compose(left,right,selected)
-      const merge = {from:source.seq, name:source.name, taken:selected.map(k=>labels[k]),
-        kept:differences.filter(k=>!selected.includes(k)).map(k=>labels[k])}
-      closeIdeas()
-      if (dirty) snapshot('合并前自动保存','',source.seq)
-      remember()
-      checkoutHistory.set(hist.at(-1),versionHead)
-      S = next
-      S.reason = '合并「' + source.name + '」的' + merge.taken.join('、')
-      refIds = S.refs.slice()
-      sel = []
-      selectedLink = -1
-      snapshot('合并 · ' + source.name,'',source.seq,merge)
-      closePanel()
-      redraw(true)
-      history()
-    }
-    update()
+  // Everything the dialog shows. Merge.jsx draws it.
+  function plan(seq) {
+    const sources = choices(), base = currentSnapshot()
+    const source = sources.find(s => s.seq === seq) || sources[0]
+    if (!base || !source) return null
+    const left = S, right = source.data, a = split(left), b = split(right)
+    return { base, source, sources, left, right, before: JSON.stringify(left), dirty: !same(left,base.data),
+      modules: Object.keys(labels).map(key => ({ key, name: labels[key], differs: !same(a[key],b[key]),
+        ours: describe(key,left,right).filter(Boolean), theirs: describe(key,right,left).filter(Boolean) })) }
   }
-  return {open, choices}
+  function advice({ left, right }, taken) {
+    const frame = taken.includes('structure') ? right : left
+    const boards = taken.includes('hardware') ? right : left
+    const size = s => hardwareCatalog[eye].list[pick(s,eye)]?.size
+    return frame === boards ? '合并后需重新验证。'
+      : isRobo() && size(frame) !== size(boards)
+        ? '灯板从 ' + size(frame) + ' 变为 ' + size(boards) + '，请复核外壳空间和孔位。'
+        : '请复核板件尺寸、安装孔位和线材间隙。'
+  }
+  // Returns false when the project changed while the dialog was open.
+  function apply({ base, source, left, right, before, dirty, modules }, taken) {
+    if (currentSnapshot() !== base || !choices().includes(source) || before !== JSON.stringify(S)) return false
+    const names = keep => modules.filter(m => m.differs && taken.includes(m.key) === keep).map(m => m.name)
+    const next = compose(left,right,taken)
+    const merge = {from:source.seq, name:source.name, taken:names(true), kept:names(false)}
+    closeIdeas()
+    if (dirty) snapshot('合并前自动保存','',source.seq)
+    remember()
+    checkoutHistory.set(hist.at(-1),versionHead)
+    S = next
+    S.reason = '合并「' + source.name + '」的' + merge.taken.join('、')
+    refIds = S.refs.slice()
+    sel = []
+    selectedLink = -1
+    snapshot('合并 · ' + source.name,'',source.seq,merge)
+    closePanel()
+    redraw(true)
+    history()
+    return true
+  }
+  const open = seq => choices().length && currentSnapshot() ? popView('merge', { seq }, 'versionPanel versionMerge') : history()
+
+  return {open, plan, advice, apply, choices}
 })()

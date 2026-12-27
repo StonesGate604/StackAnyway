@@ -43,40 +43,6 @@ const $ = (s) => document.querySelector(s),
   btn = (a, s, c = 'main') =>
     '<button type="button" class="' + c + '" data-c="' + a + '">' + s + '</button>',
   stages = ['canvas', 'design', 'engine', 'ship']
-$$('[data-i]').forEach((n) => (n.innerHTML = I(n.dataset.i, n.tagName === 'BUTTON' ? 19 : 16)))
-Object.assign(glyphs, {
-  Lasso:
-    '<path d="M7.5 16.5C1 14-.5 6 7.6 3.4c8-2.6 15.1 1.1 14.1 7.4-.6 4.2-5.6 7.3-10.1 6.8M10 20q1 2 4 2"/><circle cx="9" cy="17.5" r="2.6"/>',
-  Shapes:
-    '<rect x="3" y="3" width="12" height="12" rx="2"/><circle cx="15.4" cy="15.4" r="5.9" fill="var(--surface)"/>',
-  ArrowPath: '<path d="M4 18C4 5 19 19 19 4m-5 4 5-5 3 6"/><circle cx="4" cy="19" r="2"/>',
-  BoxShape: '<rect x="3" y="4.5" width="18" height="15" rx="2"/>',
-  RoundShape: '<circle cx="12" cy="12" r="9"/>',
-  Rhombus: '<path d="M2 12 12 2l10 10-10 10z"/>',
-  Pen: '<path d="m5 14 11-11q1-1 2 0l3 3q1 1 0 2L10 19l-7 2zM15 4l5 5M5 14l5 5"/>',
-  Group:
-    '<rect x="2" y="2" width="20" height="20" rx="3" stroke-dasharray="3 3"/><rect x="6" y="6" width="7" height="7"/><path d="M15 11h3v7h-7v-3"/>',
-  Note: '<path d="M4 2.8h16q1.2 0 1.2 1.2v10L14 21.2H4q-1.2 0-1.2-1.2V4q0-1.2 1.2-1.2z"/><path d="M14 21v-6q0-1 1-1h6"/>',
-  ChatBubble: '<path d="M20 11a8.5 8.5 0 0 1-11 8L3 21l1.8-5A8.6 8.6 0 1 1 20 11Z"/>',
-})
-$('.tools').innerHTML = [
-  ['select', 'MousePointer2', '选择 / 框选 (V)'],
-  ['hand', 'Hand', '平移 (H / 空格)'],
-  null,
-  ['add', 'Note', '便签 (N)'],
-  ['text', 'Type', '文字 (T)'],
-  ['shapes', 'Shapes', '图形 (R / O)'],
-  ['link', 'ArrowPath', '连线 (L)'],
-  ['ink', 'Pen', '画笔 (P)'],
-  ['lasso', 'Lasso', '圈选参考区域 (A)'],
-  ['pic', 'Image', '插入图片或 3D 模型'],
-  ['addShot', 'Play', '插入分镜'],
-  ['modelEntry', 'Box', '导入 3D 模型'],
-  null,
-  ['list', 'Layers', '画布对象'],
-]
-  .map((v) => (v ? bt(...v, 'icon', 20) : '<hr>'))
-  .join('')
 const storage = 'stack-anyway-studio-v2',
   sample = {
     title: '桌面机器人',
@@ -175,17 +141,12 @@ function remember() {
   refresh()
 }
 function refresh() {
-  $('#undo').disabled = !hist.length
-  $('#redo').disabled = !future.length
-  $('#project span').textContent = S.title
-  $('#project').title = S.title + ' · 项目设置'
   $('#empty').hidden = !!S.nodes.length || guide.active()
   $('.refs').innerHTML = (stage === 'canvas' ? sel.filter((k) => by(k) && included(by(k))) : [])
     .filter(by)
     .map((id) => btn('unref:' + id, esc(by(id).title.slice(0, 14)) + I('X', 13), ''))
     .join('')
   $$('.node').forEach((k) => k.classList.toggle('selected', sel.includes(k.dataset.id)))
-  $$('.tools button').forEach((b) => b.classList.toggle('active', b.dataset.c === mode))
   syncIdeas()
   syncChrome()
   B.style.cursor =
@@ -197,7 +158,7 @@ function refresh() {
           ? 'text'
           : 'crosshair'
   B.dataset.tool = mode
-  $('.tools [data-c=shapes]').classList.toggle('active', mode === 'shape')
+  emit()
 }
 function contours(phase = -1) {
   let s = '',

@@ -280,7 +280,7 @@ function morphSwitch(from) {
 // An applied change travels from its button to the switcher, once per interface it reaches.
 function lightTrail(from, tones) {
   const place = $('.wbPlace')
-  const land = () => { const at = $('.wbPlace'); if (at && !at.querySelector('.wbDot')) at.insertAdjacentHTML('beforeend', '<i class="wbDot"></i>') }
+  const land = () => { if (rcLab.active()) rcLab.syncNav() }
   if (!place || calm() || !from.width) return land()
   const layer = flightLayer(), start = { x: from.left + from.width / 2, y: from.top + from.height / 2 }, box = place.getBoundingClientRect()
   tones.forEach((tone, i) => lightSquare(layer, start, { x: box.right - 8, y: box.top + 8 }, { tone, size: 12, delay: i * 110, duration: 640 }))

@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
+import { engine } from './src/bridge.js'
 
 // Archive coordinates are in cm with Z up. Keep occurrence transforms intact.
 // The browser only changes the viewing transform and temporary exploded offsets.
 const palette = {
-  green: 0xa5c58c,
+  green: 0xff794d, // the archive's name for the shell material; the product is orange
   black: 0x393c41,
   inside: 0x464a55,
   servo: 0x635e5b,
@@ -126,7 +127,7 @@ function cadLasso(host, u, canvas, hit, draw, done) {
       dy = Math.max(...ys) - y
     const fail = (msg) => {
       clear()
-      notify(msg)
+      engine.notify(msg)
     }
     if (stroke.length < 4 || dx < 10 || dy < 10) return fail('请拖动鼠标，圈出稍大一点的区域')
     path.setAttribute('d', 'M' + stroke.join('L') + 'Z')
@@ -335,12 +336,12 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     off.refresh = () => {}
     return off
   }
-  const { root, groups, selected, destroy, outline } = loadAssembly(rcFusionArchive)
+  const { root, groups, selected, destroy, outline } = loadAssembly(engine.rcFusionArchive)
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-9, 9, 9, -9, 0.01, 600)
   scene.add(root)
   // Battery proposal. It follows its host group, so exploding or tilting stays correct.
-  const packs = Object.fromEntries(Object.entries(powerPlans).map(([key, plan]) => {
+  const packs = Object.fromEntries(Object.entries(engine.powerPlans).map(([key, plan]) => {
     const pack = new T.Group(), cell = new T.Group()
     const geo = new T.BoxGeometry(...plan.box)
     faceTones(geo, new T.Matrix4())
@@ -358,7 +359,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     root.add(pack)
     return [key, pack]
   }))
-  const ghost = new T.MeshBasicMaterial({ color: palette.green, vertexColors: true, side: T.DoubleSide,
+  // See-through parts are grey, so they don't tint what is inside or read as heat.
+  const ghost = new T.MeshBasicMaterial({ color: 0xaab2bd, vertexColors: true, side: T.DoubleSide,
     transparent: true, opacity: 0.2, depthWrite: false })
   // The 72 lamps sit behind the front panel. Pitch and offsets come from the LED board.
   const lamps = new T.Group(), lampGeo = new T.PlaneGeometry(0.4, 0.4)
@@ -367,7 +369,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     const world = new T.Box3().setFromObject(groups[7]), mid = root.worldToLocal(world.getCenter(new T.Vector3()))
     const front = root.worldToLocal(new T.Box3().setFromObject(groups[1]).max.clone()).y
     for (const eye of [-1, 1]) for (let i = 0; i < 36; i++) {
-      const lamp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: 0x59ecff, transparent: true, opacity: 0 }))
+      const lamp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }))
       lamp.position.set(mid.x + eye * 2.63 + (i % 6 - 2.5) * 0.5, front - 0.03, mid.z + 0.41 - (Math.floor(i / 6) - 2.5) * 0.5)
       lamp.rotation.x = Math.PI / 2
       lamp.userData.pixel = i
@@ -376,11 +378,12 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     root.add(lamps)
   }
   function glow() {
-    const eye = u.act?.eye
+    const eye = u.act ? u.act.eye : u.face3d?.()
     lamps.visible = !!eye && groups[1].visible
     lamps.position.copy(groups[1].position)
     lamps.rotation.copy(groups[1].rotation)
-    if (eye) for (const lamp of lamps.children) lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0
+    const hue = u.lampHue?.() || '#ffffff'
+    if (eye) for (const lamp of lamps.children) lamp.material.color.set(hue), lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0
   }
   // r8 is the rear cover of the clip, the only shell part this change moves.
   const cover = groups[5].children[1], coverHome = cover.matrix.clone()
@@ -395,7 +398,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       pack.userData.wire.visible = !!u.power
       if (key === 'head') pack.userData.wire.material.color.set(u.power?.flaw ? 0xdf5336 : 0x2f7fd6)
     }
-    const shift = plan ? powerPlans[plan].cover : 0
+    const shift = plan ? engine.powerPlans[plan].cover : 0
     cover.matrix.copy(coverHome).premultiply(new T.Matrix4().makeTranslation(0, 0.966 * shift, -0.259 * shift))
   }
   const canvas = renderer.domElement
@@ -771,7 +774,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     if (flight || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4) return
     const picked = hit(e.offsetX, e.offsetY)
     if (u.measure) {
-      if (!picked) return notify('请点击可见零件的表面')
+      if (!picked) return engine.notify('请点击可见零件的表面')
       if (u.points.length === 2) u.points = []
       u.points.push(picked.point.clone())
       draw()
