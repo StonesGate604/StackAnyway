@@ -119,6 +119,15 @@
 - `npm run dev` 启动本地预览，保存代码后页面自动更新。
 - `npm run build` 重新生成上一级的两个独立 HTML 文件。
 
+### 英文版
+
+`npm run build` 同时生成 `../Stack-Anyway-Studio-EN.html`。中文源码是唯一的来源，构建时由 `english/translate.mjs` 换成英文，两个版本的功能和数字始终一致。
+
+- `english/text.json` 是全部文字的中英对照，`english/patterns.json` 是识别用户输入的规则，`english/english.css` 只处理英文放不下的地方。
+- 新增或改动中文后，缺少英文的内容会让构建停下，并列出文件、行号和原文。把英文补进上面两个文件即可。
+- 英文版单独保存项目，不会读到中文版的数据。
+- 白板资料里的旧截图和设计稿是图片，保留中文原样。
+
 ### 代码结构
 
 - `src/shell/` 是顶栏、菜单、页面标签、白板和对话的外框。

@@ -1,4 +1,5 @@
 import { emit } from '../bridge.js'
+import { inEnglish } from './language.js'
 
 // This offline prototype has no account API. Demo usage is kept apart from projects and undo.
 const key = 'stack-anyway:demo-tokens'
@@ -8,7 +9,7 @@ try {
   const value = localStorage.getItem(key)
   if (value !== null && Number.isSafeInteger(+value) && +value >= 0) used = +value
 } catch {}
-const fmt = n => n.toLocaleString('zh-CN')
+const fmt = n => n.toLocaleString(inEnglish ? 'en-US' : 'zh-CN')
 
 export const usage = {
   get percent() { return Math.min(100, Math.round((used * 1000) / limit) / 10) },

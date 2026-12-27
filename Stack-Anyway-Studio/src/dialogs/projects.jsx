@@ -5,7 +5,7 @@ export function Projects() {
   const { library, pid, state } = useStudio()
   const latest = Object.entries(library).sort(([, a], [, b]) => (b.savedAt || 0) - (a.savedAt || 0))
   return <>
-    {latest.map(([id, p]) => <Entry key={id} run={'open:' + id} icon="FolderOpen" note={p.updated + ' · ' + state(p.data)} on={id === pid} marker={id === pid ? 'Check' : 'ChevronRight'}>{p.data.title}</Entry>)}
+    {latest.map(([id, p]) => <Entry key={id} run={'open:' + id} icon="FolderOpen" note={[p.updated, state(p.data)].filter(Boolean).join(' · ')} on={id === pid} marker={id === pid ? 'Check' : 'ChevronRight'}>{p.data.title}</Entry>)}
     <Command run="new" className="main">新建项目<Icon name="Plus" size={16} /></Command>
     <Command run="demo" className="wide">新建 RoboCam 示例</Command>
   </>

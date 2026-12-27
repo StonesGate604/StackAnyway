@@ -4,10 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { engineFiles } from './src/engine/files.js'
+import { english, requireAll } from './english/translate.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const file = name => path.join(root, name)
 const read = name => readFileSync(file(name), 'utf8').replace(/^\uFEFF/, '')
+// STUDIO_LANG=en makes the English edition. See english/translate.mjs.
+const isEnglish = process.env.STUDIO_LANG === 'en'
+const script = name => isEnglish ? english(read(name), name) : read(name)
 const dataUri = name => 'data:image/svg+xml;base64,' + readFileSync(file(name)).toString('base64')
 // The finished page is one file that opens offline, so every picture travels inside it.
 const withPictures = code => code.replace(/assets\/([a-zA-Z-0-9]+\.svg)/g, name => dataUri(name))
@@ -15,7 +19,7 @@ const withPictures = code => code.replace(/assets\/([a-zA-Z-0-9]+\.svg)/g, name 
 function studio() {
   const modules = {
     // The files share one scope. Its live values reach the components through api.js.
-    'virtual:engine': () => [read('src/engine/imports.js'), ...['src/engine/api.js', ...engineFiles].map(name => `// ── ${name} ──\n${withPictures(read(name))}`)].join('\n;\n'),
+    'virtual:engine': () => [read('src/engine/imports.js'), ...['src/engine/api.js', ...engineFiles].map(name => `// ── ${name} ──\n${withPictures(script(name))}`)].join('\n;\n'),
     'virtual:pictures': () => {
       const names = readdirSync(file('assets')).filter(name => name.endsWith('.svg'))
       return 'export default ' + JSON.stringify(Object.fromEntries(names.map(name => [name.replace('.svg', ''), dataUri('assets/' + name)])))
@@ -37,6 +41,16 @@ function studio() {
       if (id === '\0virtual:engine') watched.forEach(name => this.addWatchFile(name))
       return modules[id.slice(1)]()
     },
+    transform: {
+      order: 'pre',
+      handler(code, id) {
+        const name = path.relative(root, id.split('?')[0]).replaceAll('\\', '/')
+        if (isEnglish && /^(?!node_modules|\.\.).*\.jsx?$/.test(name)) return { code: english(code, name), map: null }
+      },
+    },
+    transformIndexHtml: { order: 'pre', handler: html => isEnglish ? html.replace('lang="zh-CN"', 'lang="en" data-edition="en"').replace(/<title>.*?<\/title>/, '<title>Stack Anyway V2 · Workbench</title>')
+      .replace('</head>', () => '<style>' + read('english/english.css') + '</style>\n</head>') : html },
+    buildEnd(error) { if (isEnglish && !error) requireAll() },
     handleHotUpdate({ file: changed, server }) {
       if (!watched.has(changed)) return
       server.moduleGraph.invalidateAll()
@@ -49,5 +63,5 @@ function studio() {
 export default defineConfig({
   root,
   plugins: [react(), studio()],
-  build: { outDir: 'dist', target: 'es2022', assetsInlineLimit: Infinity, cssCodeSplit: false, modulePreload: false, chunkSizeWarningLimit: 40000, license: false },
+  build: { outDir: isEnglish ? 'dist/en' : 'dist', target: 'es2022', assetsInlineLimit: Infinity, cssCodeSplit: false, modulePreload: false, chunkSizeWarningLimit: 40000, license: false },
 })
