@@ -60,7 +60,7 @@ function Learn({ own, onOpen }) {
 // Only a look. Filters, kits and everything else are in the community itself.
 const Popular = ({ onOpen }) => <section>
   <div className="pbBar"><h2>社区热门</h2><button type="button" className="pbDo" onClick={() => onOpen('community')}>更多<Icon name="ChevronRight" size={15} /></button></div>
-  <div className="pbHot">{works.filter(w => w.kind === 'whole').sort(byUse).slice(0, 4).map(w => <WorkCard key={w.id} work={w} onOpen={onOpen} tinted />)}</div>
+  <div className="pbHot">{works.filter(w => w.kind === 'whole').sort(byUse).slice(0, 4).map(w => <WorkCard key={w.id} work={w} onOpen={onOpen} />)}</div>
 </section>
 
 export default function Home({ rows, onOpen }) {

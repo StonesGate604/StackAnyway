@@ -17,17 +17,24 @@ const dots = ['#055aff', '#8b5cd6', '#0c8f6f', '#c2502b']
 // Who made it, and how many projects have taken it.
 export const By = ({ work }) => <small className="pbBy"><i style={{ background: work.by === 'Stack Anyway' ? '#181b22' : dots[work.by.charCodeAt(0) % dots.length] }}>{work.by[0]}</i>{work.by}<span>{work.used} 次使用</span></small>
 
-export function WorkCard({ work, into, onOpen, tinted }) {
+// A work without a good enough picture shows a grey frame of the same size. kind picks a version
+// that leaves room for words, or one for a wide frame.
+export const Picture = ({ id, kind, alt = '' }) => {
+  const src = pictures[id + '-' + kind] || pictures[id]
+  return src ? <img src={src} alt={alt} draggable="false" /> : <span className="pbNoPicture"><Icon name="Image" size={22} /></span>
+}
+
+export function WorkCard({ work, into, onOpen, wide }) {
   const fit = into && work.kind === 'module' ? fitOf(work.key, into) : null
   return <article className={cx('pbCard', 'pbWork', fit?.[0] === 2 && 'no')}>
-    <button type="button" className="pbOpen" onClick={() => onOpen('work', work.id)} aria-label={work.name}><span className={cx('pbCover', tinted && work.tint && 'tint')} style={tinted && work.tint ? { background: work.tint } : undefined}><img src={pictures[work.id]} alt="" draggable="false" /></span></button>
+    <button type="button" className="pbOpen" onClick={() => onOpen('work', work.id)} aria-label={work.name}><span className="pbCover"><Picture id={work.id} kind={wide && 'wide'} /></span></button>
     <div className="pbFoot"><div><b>{work.name}</b><By work={work} /></div>{fit ? <em style={{ '--c': fit[2] }}>{fit[1]}</em> : work.kind !== 'kit' && <em>{states[work.state]}</em>}</div>
   </article>
 }
 
 // A cover with its words inside. size: big (two by two), wide, or nothing.
-const Poster = ({ work, size, onOpen }) => <button type="button" className={cx('pbPoster', size, ['#232733', '#2b3354'].includes(work.tint) && 'dark')} style={{ background: work.tint }} onClick={() => onOpen('work', work.id)}>
-  <img src={pictures[work.id]} alt="" draggable="false" />
+const Poster = ({ work, size, onOpen }) => <button type="button" className={cx('pbPoster', size)} onClick={() => onOpen('work', work.id)}>
+  <Picture id={work.id} kind={size || 'poster'} />
   <span><b>{work.line}</b><small>{work.name}</small></span><By work={work} />
 </button>
 
@@ -68,7 +75,7 @@ export function Community({ rows, into, setInto, onOpen }) {
     {kits.length > 0 && <section className="pbList"><div className="pbBar"><h2>入门套件</h2><small>清单和第一步都备好了，照着就能亮起来</small></div>
       <div className={cx('pbKits', open && 'two')}>{kits.map(w => <Poster key={w.id} work={w} size="wide" onOpen={onOpen} />)}</div></section>}
     {whole.length > 0 && <section className="pbList"><div className="pbBar"><h2>整机</h2><small>打开后，可以只拿走其中一个模块</small>{open && more('whole')}</div>
-      <div className={open ? 'pbMix' : 'pbGrid'}>{(open ? whole.slice(0, 3) : whole).map(w => <WorkCard key={w.id} work={w} onOpen={onOpen} tinted />)}</div></section>}
+      <div className={open ? 'pbMix' : 'pbGrid'}>{(open ? whole.slice(0, 3) : whole).map((w, i) => <WorkCard key={w.id} work={w} onOpen={onOpen} wide={open && !i} />)}</div></section>}
     {taught && <section className="pbList"><div className="pbBar"><h2>教程</h2></div>
       <div className="pbLearn"><LessonCard lesson={lessons[3]} onOpen={onOpen} /><div>{lessons.slice(0, 3).map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} small />)}</div></div></section>}
     {!parts.length && !kits.length && !whole.length && !taught && <p className="pbNone">没有找到。去掉一个条件试试。</p>}
