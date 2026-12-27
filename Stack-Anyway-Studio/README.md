@@ -112,6 +112,17 @@ Stack Anyway 把一个硬件想法一步步做成可以交付的产品。你在�
 - **样式有先后顺序。** 加载顺序在 `src/styles.js`，后面的文件会覆盖前面的。
 - **AI 只能用已有的组件。** 模型返回的是界面描述，应用检查后再绘制，不执行返回的代码。数值由应用自己计算。
 
+## Logo 文件
+
+都在 `assets/`，带 `-ink` 的用在浅色背景上。每个文件都是手工维护的源文件，构建不会改写它们。
+
+- `stack-anyway.svg`：主 Logo，侧面，带字标。界面顶部用它。
+- `stack-anyway-mark.svg`：主 Logo 的图形，不带字标。
+- `stack-anyway-front.svg`：正面，带字标。
+- `stack-anyway-icon.svg`：正面的小图标，用在 32 像素及以下。
+
+全部用纯色，不加发光。橙和黄压在中间的轴上面，外面有一圈镂空的留白；蓝、绿、紫、红在轴下面。
+
 ## V1
 
 V1 按构思、设计、工程、交付分阶段推进，已经由 V2 取代。需要时可以查看 [V1 的操作说明](https://github.com/StonesGate604/StackAnyway/blob/d3534944dcc00c0d909992bd8aa2acc9e5b859a3/Stack-Anyway-Studio/README.md)。
