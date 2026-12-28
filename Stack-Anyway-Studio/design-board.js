@@ -276,8 +276,11 @@ const designBoard = (() => {
   const originals = new Map()
   async function loadArt(img) {
     const id = Number(img.dataset.atlas)
+    const art = boardAtlas[id][1]
+    // The published page keeps each sheet as a file, the offline file packs it.
+    if (art.endsWith('.svg')) { img.src = art; return }
     if (!originals.has(id)) {
-      const bytes = Uint8Array.from(atob(boardAtlas[id][1]), c=>c.charCodeAt(0))
+      const bytes = Uint8Array.from(atob(art), c=>c.charCodeAt(0))
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
       originals.set(id,new Response(stream).arrayBuffer().then(buffer=>
         URL.createObjectURL(new Blob([buffer],{type:'image/svg+xml'}))))

@@ -12,6 +12,7 @@ const outputs = (() => {
 
   // ── Pictures of the model, taken off screen ──
   async function studio(w, h, edits, power, work) {
+    await loadModel()
     const wrap = document.createElement('div')
     wrap.className = 'hoStage'
     wrap.setAttribute('aria-hidden', 'true')

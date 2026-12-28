@@ -8,17 +8,17 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
-function stepGeometry(buffer) {
+async function stepGeometry(buffer) {
+  const [js, wasm] = await window.stepPayload()
   return new Promise((ok, fail) => {
-    const [js, wasm] = window.stepPayload
     const work = URL.createObjectURL(
       new Blob(
         [
-          atob(js),
+          js,
           `
  self.onmessage=async ({data})=>{
  try {
- const api=await occtimportjs({wasmBinary:Uint8Array.from(atob(data.wasm),c=>c.charCodeAt(0))})
+ const api=await occtimportjs({wasmBinary:data.wasm})
  const out=api.ReadStepFile(new Uint8Array(data.buffer),{linearUnit:"millimeter",linearDeflectionType:"bounding_box_ratio",linearDeflection:0.001,angularDeflection:0.4})
  if(!out.success || !out.meshes.length)throw new Error()
  const arr=out.meshes.map(({name,color,attributes,index})=>({name,color,positions:new Float32Array(attributes.position.array),normals:attributes.normal && new Float32Array(attributes.normal.array),indices:new Uint32Array(index.array)}))

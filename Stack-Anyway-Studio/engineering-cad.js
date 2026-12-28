@@ -209,7 +209,7 @@ function cadLasso(host, u, canvas, hit, draw, done) {
   }
 }
 function loadAssembly(data) {
-  const bytes = gunzipSync(Uint8Array.from(atob(data.mesh), (c) => c.charCodeAt(0)))
+  const bytes = gunzipSync(data.bytes || Uint8Array.from(atob(data.mesh), (c) => c.charCodeAt(0)))
   const geometries = new Map(),
     materials = new Map()
   const root = new T.Group()
