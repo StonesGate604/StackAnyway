@@ -12,20 +12,46 @@ const projectList = (() => {
   const erasedKey = 'stack-anyway-v2:erased-samples'
   let erased = []
   try { erased = JSON.parse(localStorage.getItem(erasedKey)) || [] } catch {}
-  function seed(id, title, hours, notes, news) {
-    if (library['sample-' + id] || erased.includes(id)) return
-    library['sample-' + id] = {
-      data: { ...blankProject(title), sample: true, cover: id, nodes: [
-        { id: 'shot', type: 'picture', title: title + ' · 示意图', src: pictures[id] || pictures.blank, x: 0, y: 0, w: 380 },
-        ...notes.map((text, i) => ({ id: 'note' + i, type: 'sticky', simple: true, title: text.split('\n')[0].slice(0, 24), text, x: 420 + i % 2 * 270, y: 20 + (i >> 1) * 250, w: 240, color: hues[i % hues.length] })),
-      ] }, snaps: [], messages: [], updated: '示例', savedAt: Date.now() - hours * 3600000, news,
+  function seed(id, title, hours, question, notes, links, news) {
+    if (erased.includes(id)) return
+    const old = library['sample-' + id]
+    const board = {
+      nodes: [
+        { id: 'question', type: 'textnode', heading: true, size: 1.42, title: question, text: question, x: 0, y: -96, w: 860 },
+        ...notes.map(([text, hue, down = 0], i) => ({ id: 'note' + i, type: 'sticky', simple: true, title: text.split('\n')[0], text, x: i % 3 * 300, y: Math.floor(i / 3) * 230 + down, w: 260, color: hues[hue] })),
+      ],
+      links: links.map(([a, b, from, to]) => ['note' + a, 'note' + b, from, to, '关联', '']),
+    }
+    // Earlier copies began with a drawing. The ones nobody has opened get the new whiteboard.
+    if (old?.updated === '示例' && old.data.nodes[0]?.id === 'shot') Object.assign(old.data, board)
+    if (!old) library['sample-' + id] = {
+      data: { ...blankProject(title), sample: true, ...board }, snaps: [], messages: [], updated: '示例', savedAt: Date.now() - hours * 3600000, news,
     }
   }
-  seed('pill', '七日药盒', 2, ['给独居老人用。到点没打开，就提醒家人。', '平放在桌上，一格一天。'],
+  const across = [[0, 1, 1, 3], [1, 2, 1, 3]]
+  seed('pill', '七日药盒', 2, '到点没吃药，谁能知道？', [
+    ['奶奶一个人住\n早晚各吃一次药，常常记不清吃没吃。', 0],
+    ['闹钟响了就关\n响过以后，没人知道药有没有吃。', 3],
+    ['到点没打开\n先亮灯，过半小时再告诉家人。', 1],
+    ['平放在桌上\n一格一天，抬手就能打开。', 2],
+    ['要能不插电\n餐桌旁边没有插座。', 2],
+    ['还没想好\n电池放在哪里？', 4]], [...across, [4, 5, 1, 3]],
     { state: 'ask', who: 4, text: '底部放不下电池，想让你选一种做法。', options: [['底壳加厚', '厚 8 mm'], ['电池移到右侧', '宽 12 mm']] })
-  seed('weather', '桌面气象站', 26, ['抬头就能看到温度和湿度。', '放在书桌边，一直开着。', '第一版用料\n主控、屏幕、温湿度探头、旋钮、外壳'],
+  seed('weather', '桌面气象站', 26, '房间闷不闷，看一眼就知道', [
+    ['坐久了才觉得闷\n要不要开窗，全凭感觉。', 1],
+    ['手机里的天气帮不上\n它说的是外面，不是这间房。', 6],
+    ['放在书桌边\n抬头就能看到温度和湿度，一直开着。', 1, 90],
+    ['旋钮只做一件事\n转一下，看前几天的记录。', 0],
+    ['第一版用料\n主控、屏幕、温湿度探头、旋钮、外壳', 2],
+    ['还没想好\n晚上屏幕要不要变暗？', 6, 90]], [...across, [2, 5, 2, 0]],
     { state: 'done', who: 5, text: '第一版用料整理好了，共 5 样。' })
-  seed('arm', '桌面夹取臂', 120, ['夹起桌面上的小零件，放到指定位置。', '先做三个关节。'],
+  seed('arm', '桌面夹取臂', 120, '桌上的小零件，谁来夹？', [
+    ['螺丝总是掉\n零件太小，手一抖就找不到。', 3],
+    ['夹起来，放过去\n一次一个，放进分好的格子。', 0, 70],
+    ['先做三个关节\n能转、能抬、能伸，够得到半张桌子。', 4],
+    ['先不做\n不用自己认零件，位置由我来点。', 6],
+    ['底座要稳\n伸到最远也不能翻。', 4, 70],
+    ['还没想好\n底座和夹爪用哪种舵机？', 1]], [...across, [4, 5, 1, 3]],
     { state: 'work', who: 2, text: '正在比较底座和夹爪用的舵机。', then: '舵机比较好了，底座和夹爪用不同大小。', note: '舵机选择\n底座用力矩大的，夹爪用小而轻的' })
 
   // The sample task that is running finishes while the home page is open.
@@ -146,7 +172,7 @@ const projectList = (() => {
   // A demo conversation nobody has started is not a project yet.
   const real = p => !(p.data.liveBoard && !p.data.guideStep && !p.data.nodes.length)
   const rows = () => Object.entries(library).filter(([, p]) => real(p)).map(([id, p]) => ({
-    id, title: p.data.title, nodes: p.data.nodes, page: lastPage(p), savedAt: p.savedAt || 0,
+    id, title: p.data.title, nodes: p.data.nodes, links: p.data.links || [], page: lastPage(p), savedAt: p.savedAt || 0,
     cover: p.data.cover || (p.data.caseId === 'robocam-v1' && !p.data.liveBoard ? 'robo' : ''),
     robo: p.data.caseId === 'robocam-v1', opened: !!p.savedAt, starred: !!p.starred, trashedAt: p.trashedAt || 0,
     news: { ask: { state: 'ask', who: 0, text: '这次改动做好了，等你看过再应用。' }, work: { state: 'work', who: 0, text: '正在改，做好了告诉你。' } }[rcLab.pending(id)] || p.news,

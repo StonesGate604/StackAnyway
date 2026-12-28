@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { engine } from '../bridge.js'
 import { Icon, cx } from '../lib/ui.jsx'
 import { Picture } from './Picture.jsx'
+import { pictures } from './pictures.js'
 
-const pages = { canvas: ['Whiteboard', '白板'], engine: ['Bench', '工作台'], ship: ['Carton', '交付'] }
+export const pages = { canvas: ['Whiteboard', '白板'], engine: ['Bench', '工作台'], ship: ['Carton', '交付'] }
 const list = () => engine.projectList
 
 function ago(time) {
@@ -15,20 +16,25 @@ function ago(time) {
   return minutes < 43200 ? `${Math.floor(minutes / 1440)} 天前` : `${Math.floor(minutes / 43200)} 个月前`
 }
 
-// A small copy of the real whiteboard, with every note where it lies.
-function BoardCopy({ nodes }) {
+// A small copy of the real whiteboard, with every note where it lies. Empty picture frames are left out.
+function BoardCopy({ nodes: all, links }) {
+  const nodes = all.filter(n => n.src !== pictures.blank)
   if (!nodes.length) return <span className="pbBlank">空白画布</span>
-  const wide = n => n.w || 240, high = n => n.h || (n.type === 'picture' ? wide(n) * .7 : 190)
+  const wide = n => n.w || 240, high = n => n.h || (n.type === 'picture' ? wide(n) * .7 : n.heading ? 60 : 190)
   const x = Math.min(...nodes.map(n => n.x)), y = Math.min(...nodes.map(n => n.y))
   const w = Math.max(...nodes.map(n => n.x + wide(n))) - x, h = Math.max(...nodes.map(n => n.y + high(n))) - y
   return <svg className="pbBoard" viewBox={`${x - 30} ${y - 30} ${w + 60} ${h + 60}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    {links.map(([a, b, from, to]) => {
+      const [p, q] = [[a, from], [b, to]].map(([id, side]) => { const n = nodes.find(n => n.id === id); return n && [n.x + wide(n) * [.5, 1, .5, 0][side], n.y + high(n) * [0, .5, 1, .5][side]] })
+      return p && q && <path key={a + b} d={`M${p}L${q}`} />
+    })}
     {nodes.map(n => n.type === 'picture' && n.src
       ? <image key={n.id} href={n.src} x={n.x} y={n.y} width={wide(n)} height={high(n)} />
-      : <foreignObject key={n.id} x={n.x} y={n.y} width={wide(n)} height={high(n)}><div className="pbNote" style={n.type === 'textnode' || !n.color ? { background: 'none', color: 'inherit' } : { background: n.color }}>{n.text || n.title}</div></foreignObject>)}
+      : <foreignObject key={n.id} x={n.x} y={n.y} width={wide(n)} height={high(n)}><div className={cx('pbNote', n.heading && 'head')} style={n.type === 'textnode' || !n.color ? { background: 'none', color: 'inherit' } : { background: n.color }}>{n.text || n.title}</div></foreignObject>)}
   </svg>
 }
 
-export const Cover = ({ row }) => <span className="pbCover">{row.cover ? <Picture id={row.cover} /> : <BoardCopy nodes={row.nodes} />}</span>
+export const Cover = ({ row }) => <span className="pbCover">{pictures[row.cover] ? <Picture id={row.cover} /> : <BoardCopy nodes={row.nodes} links={row.links} />}</span>
 
 // What can be done to a whole project. Opening is the card itself.
 function Menu({ row, onRename, onClose }) {

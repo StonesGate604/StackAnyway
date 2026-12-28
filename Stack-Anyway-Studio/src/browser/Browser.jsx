@@ -7,7 +7,7 @@ import AppMenu from '../shell/AppMenu.jsx'
 import DefaultPortrait from '../shell/DefaultPortrait.jsx'
 import { Appearance } from '../shell/Appearance.jsx'
 import Home from './Home.jsx'
-import { All, Trash } from './Projects.jsx'
+import { All, Trash, pages } from './Projects.jsx'
 import { Community } from './Community.jsx'
 import Work from './Work.jsx'
 import Lesson from './Lesson.jsx'
@@ -44,6 +44,7 @@ export default function Browser({ avatar, theme }) {
 
   const rows = projectList.rows().filter(row => !row.trashedAt)
   const starred = rows.filter(row => row.starred)
+  const recent = rows.filter(row => row.opened && !row.starred).slice(0, 5)
   const at = words ? '' : view.name
   return <div id="browser">
     <aside className="pbSide">
@@ -56,6 +57,11 @@ export default function Browser({ avatar, theme }) {
           <hr />
           <h2>星标</h2>
           {starred.map(row => <button key={row.id} type="button" className="pbPlace" onClick={() => projectList.enter(row.id)}><Icon name="Star" size={17} /><span>{row.title}</span></button>)}
+        </>}
+        {recent.length > 0 && <>
+          <hr />
+          <h2>最近</h2>
+          {recent.map(row => <button key={row.id} type="button" className="pbPlace" title={`上次停在${pages[row.page][1]}`} onClick={() => projectList.enter(row.id)}><Icon name={pages[row.page][0]} size={17} /><span>{row.title}</span></button>)}
         </>}
       </div>
     </aside>
