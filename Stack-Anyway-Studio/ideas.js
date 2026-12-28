@@ -146,7 +146,7 @@ function updateAssistant(force = false, view = null) {
         const locate = cue && boardDialogue.focusIds(m.canvasCue).some(by)
           ? btn('guideLocate:'+m.canvasCue, I('Crosshair',14)+cue.label, 'cueLink') +
             (cue.journey ? btn('guideMap:'+cue.journey,'展开旅程','cueLink cueSource') : '') +
-            (cue.source ? '<a class="cueLink cueSource" href="https://www.figma.com/design/vhU77dke7wgHF7MJdIfxqY/HUAWEi--Copy-?node-id='+cue.source.replace(':','-')+'" target="_blank" rel="noopener noreferrer">Figma 原稿'+I('ArrowUpRight',12)+'</a>' : '')
+            (cue.source && !__WEB__ ? '<a class="cueLink cueSource" href="https://www.figma.com/design/vhU77dke7wgHF7MJdIfxqY/HUAWEi--Copy-?node-id='+cue.source.replace(':','-')+'" target="_blank" rel="noopener noreferrer">Figma 原稿'+I('ArrowUpRight',12)+'</a>' : '')
           : ''
         const action = locate +
           (plan ? planPanel(plan, plan.source === 'main') : '') + (latest && m.cmd && (!plan || !oldPlan(plan)) ? chatAction(m) : '')

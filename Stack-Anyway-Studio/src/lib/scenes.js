@@ -6,4 +6,4 @@ import '../../prd-model.js'
 import '../../story-scene.js'
 import '../../mesh-reader.js'
 
-window.stepPayload = steps
+window.stepPayload = steps // () => [converter script, wasm bytes]

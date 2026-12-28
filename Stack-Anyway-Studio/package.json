@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "build:web": "node build-web.cjs"
   },
   "dependencies": {
     "occt-import-js": "0.0.23",

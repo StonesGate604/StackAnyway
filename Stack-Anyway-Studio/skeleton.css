@@ -44,3 +44,6 @@ body[data-phase='canvas'] { --frame: var(--phase-bg); & header #phases { --sheet
 }
 @media (min-width: 901px) and (max-width: 1240px) { .hoRow .hoTrust button { padding: 0 7px } .hoPage .hoRow .hoTab svg, .hoPage .hoRow .hoTab img { display: none } }
 @media (max-width: 900px) { .hoRow { display: flex; flex-direction: column-reverse; gap: 12px } .hoRow .hoTabs { width: 100% } }
+
+/* The published page fetches the 3D model after the first screen. */
+.modelWait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 14px; color: #5d636e }

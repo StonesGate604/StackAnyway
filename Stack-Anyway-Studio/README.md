@@ -4,6 +4,8 @@ Stack Anyway 把一个硬件想法一步步做成可以交付的产品。你在�
 
 ## 打开
 
+在线版不用下载：[中文版](https://stonesgate604.github.io/StackAnyway/)、[英文版](https://stonesgate604.github.io/StackAnyway/en/)。需要离线演示时，打开下面的文件。
+
 用 Chrome 或 Edge 打开上一级目录里的文件，不需要安装任何东西。打开后先看到全部项目。
 
 | 文件 | 用途 |
@@ -97,6 +99,9 @@ Stack Anyway 把一个硬件想法一步步做成可以交付的产品。你在�
 
 - `npm run dev` 启动本地预览，保存代码后自动更新。
 - `npm run build` 重新生成上一级目录的三个 HTML 文件。
+- `npm run build:web` 生成在线版，放在 `dist/web`。
+
+在线版由 `.github/workflows/pages.yml` 发布到 GitHub Pages，main 里的源码一更新就会自动重新发布，通常几分钟内生效。它和离线文件用同一份源码，区别写在 `web.mjs`：大图、3D 模型和 STEP 转换器是单独的文件，界面先显示，它们随后加载；白板上的「Figma 原稿」链接不出现。
 
 ### 代码在哪里
 

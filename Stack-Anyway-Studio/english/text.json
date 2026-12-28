@@ -4900,5 +4900,7 @@
 "CE、RoHS": "CE, RoHS",
 "数据线 1 根": "1 data cable",
 "{0}改造": "{0} remake",
-"起点：{0}": "Starting point: {0}"
+"起点：{0}": "Starting point: {0}",
+"正在载入 3D 模型…": "Loading the 3D model…",
+"3D 模型没有载入，点这里重试": "The 3D model did not load. Click to try again."
 }
