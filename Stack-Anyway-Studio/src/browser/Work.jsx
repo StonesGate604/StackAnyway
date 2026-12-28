@@ -4,7 +4,8 @@ import { Icon, cx } from '../lib/ui.jsx'
 import { modules, spots, states, works } from './works.js'
 import { pictures } from './pictures.js'
 import { Cover } from './Projects.jsx'
-import { By, Picture, fitOf, kindOf, targets } from './Community.jsx'
+import { Picture } from './Picture.jsx'
+import { By, fitOf, kindOf, targets } from './Community.jsx'
 
 const later = '先记成待办'
 const robo = [['验证', '模拟通过'], ['已知物料', '¥445.95，还有 3 项没报价'], ['主控', 'XIAO ESP32-S3'], ['资料', '用料、7 步装配、固件源码'], ['还缺', '电路板生产文件、外壳打印文件']]
@@ -33,7 +34,7 @@ function Whole({ work, onOpen }) {
         {kit && <><section><h2>套件里有</h2><ul className="pbChecks">{work.list.map(text => <li key={text}><Icon name="Check" size={16} />{text}</li>)}</ul></section>
           <section><h2>前三步</h2><ol>{work.first.map(text => <li key={text}>{text}</li>)}</ol></section></>}
         <section><h2>{kit ? '用到的模块' : '可以拿走的模块'}</h2><div className="pbHits">{work.parts.map(id => works.find(w => w.id === id)).map(w => <button key={w.id} type="button" onClick={() => onOpen('work', w.id)}><span className="pbCover"><Picture id={w.id} /></span><span><b>{w.name}</b><small>{states[w.state]}</small></span></button>)}</div></section>
-        {kit && <footer><button type="button" className="main" onClick={() => engine.projectList.kit({ title: work.name, picture: pictures[work.id], cover: work.id, notes: ['套件清单\n' + work.list.join('\n'), '前三步\n' + work.first.map((text, i) => `${i + 1}. ${text}`).join('\n')] })}>用这个套件开始</button></footer>}
+        {kit && <footer><button type="button" className="main" onClick={() => engine.projectList.kit({ title: work.name, picture: pictures[work.id] || pictures.blank, cover: work.id, notes: ['套件清单\n' + work.list.join('\n'), '前三步\n' + work.first.map((text, i) => `${i + 1}. ${text}`).join('\n')] })}>用这个套件开始</button></footer>}
       </aside>
     </div>
   </>
@@ -60,7 +61,7 @@ function Take({ id, rows, into, setInto, onOpen }) {
   const inside = ['check', 'done'].includes(step) && fit && !fit.no
   const composed = kindOf(into) + '-' + picked
   function put() {
-    const back = engine.projectList.put(into, { module: m.name, source, picture: pictures[m.image || 'expl'], cover: pictures[composed] ? composed : '', did, todo, checked: !!fit })
+    const back = engine.projectList.put(into, { module: m.name, source, picture: pictures[m.image || 'expl'] || pictures.blank, cover: pictures[composed] ? composed : '', did, todo, checked: !!fit })
     setUndo(() => back)
     setStep('done')
   }

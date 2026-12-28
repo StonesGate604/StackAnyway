@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { engine } from '../bridge.js'
 import { Icon, cx } from '../lib/ui.jsx'
-import { pictures } from './pictures.js'
+import { Picture } from './Picture.jsx'
 
 const pages = { canvas: ['Whiteboard', '白板'], engine: ['Bench', '工作台'], ship: ['Carton', '交付'] }
 const list = () => engine.projectList
@@ -28,7 +28,7 @@ function BoardCopy({ nodes }) {
   </svg>
 }
 
-export const Cover = ({ row }) => <span className="pbCover">{row.cover ? <img src={pictures[row.cover]} alt="" draggable="false" /> : <BoardCopy nodes={row.nodes} />}</span>
+export const Cover = ({ row }) => <span className="pbCover">{row.cover ? <Picture id={row.cover} /> : <BoardCopy nodes={row.nodes} />}</span>
 
 // What can be done to a whole project. Opening is the card itself.
 function Menu({ row, onRename, onClose }) {

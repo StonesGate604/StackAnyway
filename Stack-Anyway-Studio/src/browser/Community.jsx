@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon, cx } from '../lib/ui.jsx'
 import { boards, lessons, modules, states, works } from './works.js'
 import { pictures } from './pictures.js'
+import { Picture } from './Picture.jsx'
 
 // Modules go into the person's own designs. RoboCam is where most of them come from.
 export const targets = rows => rows.filter(row => !row.robo)
@@ -16,13 +17,6 @@ export const byUse = (a, b) => b.used - a.used
 const dots = ['#055aff', '#8b5cd6', '#0c8f6f', '#c2502b']
 // Who made it, and how many projects have taken it.
 export const By = ({ work }) => <small className="pbBy"><i style={{ background: work.by === 'Stack Anyway' ? '#181b22' : dots[work.by.charCodeAt(0) % dots.length] }}>{work.by[0]}</i>{work.by}<span>{work.used} 次使用</span></small>
-
-// A work without a good enough picture shows a grey frame of the same size. kind picks a version
-// that leaves room for words, or one for a wide frame.
-export const Picture = ({ id, kind, alt = '' }) => {
-  const src = pictures[id + '-' + kind] || pictures[id]
-  return src ? <img src={src} alt={alt} draggable="false" /> : <span className="pbNoPicture"><Icon name="Image" size={22} /></span>
-}
 
 export function WorkCard({ work, into, onOpen, wide }) {
   const fit = into && work.kind === 'module' ? fitOf(work.key, into) : null

@@ -60,7 +60,8 @@ body[data-theme='dark'] #browser :is(.main, .go) .glyph { filter: brightness(0) 
 .pbCover { position: relative; display: grid; place-items: center; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 14px; background: var(--fill); transition: background .15s }
 .pbOpen:hover .pbCover { background: var(--on) } .pbCover > img { transition: scale .2s } :is(.pbOpen:hover .pbCover, .pbLesson:hover .shot) > img, .pbPoster:hover > img { scale: 1.03 }
 .pbCover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
-.pbNoPicture { position: absolute; inset: 0; display: grid; place-items: center; background: var(--fill); color: var(--soft) }
+.pbNoPicture { position: absolute; inset: 0; display: grid; place-items: center; background: #e3e6eb; color: #a3a9b5 } body[data-theme='dark'] .pbNoPicture { background: #33353c; color: #6d717c }
+#browser .pbNoPicture > * { opacity: .35 } #browser .pbPoster:has(> .pbNoPicture) { color: var(--ink) } #browser .pbPoster:has(> .pbNoPicture) small { color: var(--soft) }
 .pbBoard { width: 100%; height: 100% } .pbNote { height: 100%; box-sizing: border-box; padding: 22px; font-size: 21px; line-height: 1.4; color: #181b22; overflow: hidden; border-radius: 4px; white-space: pre-line }
 .pbBlank { color: var(--soft) }
 .pbFoot { display: flex; align-items: center; gap: 10px; padding: 10px 2px 0 }

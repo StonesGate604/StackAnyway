@@ -16,7 +16,7 @@ const projectList = (() => {
     if (library['sample-' + id] || erased.includes(id)) return
     library['sample-' + id] = {
       data: { ...blankProject(title), sample: true, cover: id, nodes: [
-        { id: 'shot', type: 'picture', title: title + ' · 示意图', src: pictures[id], x: 0, y: 0, w: 380 },
+        { id: 'shot', type: 'picture', title: title + ' · 示意图', src: pictures[id] || pictures.blank, x: 0, y: 0, w: 380 },
         ...notes.map((text, i) => ({ id: 'note' + i, type: 'sticky', simple: true, title: text.split('\n')[0].slice(0, 24), text, x: 420 + i % 2 * 270, y: 20 + (i >> 1) * 250, w: 240, color: hues[i % hues.length] })),
       ] }, snaps: [], messages: [], updated: '示例', savedAt: Date.now() - hours * 3600000, news,
     }
