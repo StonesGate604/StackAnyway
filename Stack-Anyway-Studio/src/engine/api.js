@@ -12,6 +12,7 @@ connect({
   get projectList() { return projectList },
   get mode() { return mode },
   get portrait() { return portrait },
+  get installPortraitMotion() { return installPortraitMotion },
   get sel() { return sel },
   get hist() { return hist },
   get future() { return future },

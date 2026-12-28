@@ -26,8 +26,8 @@ export function WorkCard({ work, into, onOpen, wide }) {
   </article>
 }
 
-// A cover with its words inside. size: big (two by two), wide, or nothing.
-const Poster = ({ work, size, onOpen }) => <button type="button" className={cx('pbPoster', size)} onClick={() => onOpen('work', work.id)}>
+// A cover with its words inside. size: big (two by two), wide, hero (a full row), or nothing.
+export const Poster = ({ work, size, onOpen }) => <button type="button" className={cx('pbPoster', size)} onClick={() => onOpen('work', work.id)}>
   <Picture id={work.id} kind={size || 'poster'} />
   <span><b>{work.line}</b><small>{work.name}</small></span><By work={work} />
 </button>
