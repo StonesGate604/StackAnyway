@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Icon, cx } from '../lib/ui.jsx'
 import { boards, lessons, modules, states, works } from './works.js'
-import { pictures } from './pictures.js'
 import { Picture } from './Picture.jsx'
 
 // Modules go into the person's own designs. RoboCam is where most of them come from.
@@ -32,8 +31,8 @@ export const Poster = ({ work, size, onOpen }) => <button type="button" classNam
   <span><b>{work.line}</b><small>{work.name}</small></span><By work={work} />
 </button>
 
-export const LessonCard = ({ lesson, onOpen, small }) => <button type="button" className={cx('pbLesson', small && 'small')} onClick={() => onOpen('lesson', lesson.id)}>
-  <span className="pbCover shot"><img src={pictures['cover-' + lesson.id]} alt="" draggable="false" /></span><span><b>{lesson.name}</b><small>{lesson.about}</small><small>{lesson.steps.length} 步</small></span>
+export const LessonCard = ({ lesson, onOpen }) => <button type="button" className="pbLesson" onClick={() => onOpen('lesson', lesson.id)}>
+  <span className="pbCover"><Picture id={'cover-' + lesson.id} /></span><span><b>{lesson.name}</b><small>{lesson.about}</small></span>
 </button>
 
 const find = id => works.find(w => w.id === id)
@@ -71,7 +70,7 @@ export function Community({ rows, into, setInto, onOpen }) {
     {whole.length > 0 && <section className="pbList"><div className="pbBar"><h2>整机</h2><small>打开后，可以只拿走其中一个模块</small>{open && more('whole')}</div>
       <div className={open ? 'pbMix' : 'pbGrid'}>{(open ? whole.slice(0, 3) : whole).map((w, i) => <WorkCard key={w.id} work={w} onOpen={onOpen} wide={open && !i} />)}</div></section>}
     {taught && <section className="pbList"><div className="pbBar"><h2>教程</h2></div>
-      <div className="pbLearn"><LessonCard lesson={lessons[3]} onOpen={onOpen} /><div>{lessons.slice(0, 3).map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} small />)}</div></div></section>}
+      <div className="pbLearn">{lessons.map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div></section>}
     {!parts.length && !kits.length && !whole.length && !taught && <p className="pbNone">没有找到。去掉一个条件试试。</p>}
     <p className="pbFine">作者、使用次数、价格和核对结果均为示意，RoboCam 的数据来自原型。</p>
   </>

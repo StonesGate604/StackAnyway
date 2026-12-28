@@ -76,7 +76,7 @@ function Learn({ own, onOpen }) {
   const [open, setOpen] = useState(own < 4)
   return <section>
     <div className="pbBar"><h2>入门</h2><button type="button" className="pbDo" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '收起' : '展开'}<Icon name="ChevronDown" size={15} /></button></div>
-    {open && <div className="pbThree">{lessons.slice(0, 3).map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div>}
+    {open && <div className="pbLearn">{lessons.map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div>}
   </section>
 }
 
@@ -89,13 +89,12 @@ const Popular = ({ onOpen }) => <section>
 export default function Home({ rows, onOpen }) {
   const recent = rows.filter(row => row.opened)
   return <div className="pbHome">
-    <Start rows={rows} />
-    <News rows={rows} />
+    <div className="pbFirst"><Start rows={rows} /><News rows={rows} /></div>
     {recent.length > 0 && <section>
       <div className="pbBar"><h2>继续上次</h2><button type="button" className="pbDo" onClick={() => onOpen('all')}>全部项目<Icon name="ChevronRight" size={15} /></button></div>
-      <div className="pbThree">{recent.slice(0, 3).map(row => <Card key={row.id} row={row} />)}</div>
+      <div className="pbRecent">{recent.slice(0, 6).map(row => <Card key={row.id} row={row} />)}</div>
     </section>}
-    <Learn own={rows.filter(row => !row.robo).length} onOpen={onOpen} />
+    <Learn own={rows.filter(row => !row.robo && !row.sample).length} onOpen={onOpen} />
     <Popular onOpen={onOpen} />
   </div>
 }

@@ -16,7 +16,7 @@ export default function Results({ words, rows, onOpen, communityFirst }) {
   const mine = projects.length > 0 && <section className="pbList"><div className="pbBar"><h2>项目</h2></div>
       <div className="pbHits">{projects.map(({ row, note }) => <button key={row.id} type="button" onClick={() => engine.projectList.enter(row.id)}><Cover row={row} /><span><b>{row.title}</b><small>{note ? '便签：' + note.slice(0, 60) : '项目名称'}</small></span></button>)}</div></section>
   const theirs = found.length > 0 && <section className="pbList"><div className="pbBar"><h2>社区</h2></div><div className="pbGrid">{found.map(w => <WorkCard key={w.id} work={w} onOpen={onOpen} />)}</div></section>
-  const learn = taught.length > 0 && <section className="pbList"><div className="pbBar"><h2>教程</h2></div><div className="pbThree">{taught.map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div></section>
+  const learn = taught.length > 0 && <section className="pbList"><div className="pbBar"><h2>教程</h2></div><div className="pbLearn">{taught.map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div></section>
   return <>
     <div className="pbTop"><h1>搜索「{words}」</h1></div>
     {communityFirst ? <>{theirs}{mine}</> : <>{mine}{theirs}</>}

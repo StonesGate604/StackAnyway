@@ -54,6 +54,19 @@ const projectList = (() => {
     ['还没想好\n底座和夹爪用哪种舵机？', 1]], [...across, [4, 5, 1, 3]],
     { state: 'work', who: 2, text: '正在比较底座和夹爪用的舵机。', then: '舵机比较好了，底座和夹爪用不同大小。', note: '舵机选择\n底座用力矩大的，夹爪用小而轻的' })
 
+  seed('fan', '桌面小风扇', 170, '吹得到人，吹不乱纸', [
+    ['夏天坐着就出汗\n空调开低了，同事又冷。', 0],
+    ['风只吹到我\n桌上的纸不能飞起来。', 1],
+    ['还没想好\n用旋钮，还是自己感应？', 4]], across)
+  seed('bell', '静音门铃', 260, '孩子睡着了，也不错过敲门', [
+    ['铃一响，孩子就醒\n拔了电池，又会错过快递。', 3],
+    ['用灯代替声音\n客厅和书房各放一盏。', 1],
+    ['还没想好\n门口那一头怎么供电？', 4]], across)
+  seed('keys', '出门提醒灯', 390, '门都关上了，才想起钥匙', [
+    ['总在关门以后想起来\n钥匙、门卡、耳机，轮着忘。', 0],
+    ['挂在门边\n人走近就亮，少了哪样亮哪盏。', 2],
+    ['还没想好\n怎么知道东西还在不在？', 4]], across)
+
   // The sample task that is running finishes while the home page is open.
   let task = 0
   function watchTask() {
@@ -172,7 +185,7 @@ const projectList = (() => {
   // A demo conversation nobody has started is not a project yet.
   const real = p => !(p.data.liveBoard && !p.data.guideStep && !p.data.nodes.length)
   const rows = () => Object.entries(library).filter(([, p]) => real(p)).map(([id, p]) => ({
-    id, title: p.data.title, nodes: p.data.nodes, links: p.data.links || [], page: lastPage(p), savedAt: p.savedAt || 0,
+    id, title: p.data.title, sample: !!p.data.sample, page: lastPage(p), savedAt: p.savedAt || 0,
     cover: p.data.cover || (p.data.caseId === 'robocam-v1' && !p.data.liveBoard ? 'robo' : ''),
     robo: p.data.caseId === 'robocam-v1', opened: !!p.savedAt, starred: !!p.starred, trashedAt: p.trashedAt || 0,
     news: { ask: { state: 'ask', who: 0, text: '这次改动做好了，等你看过再应用。' }, work: { state: 'work', who: 0, text: '正在改，做好了告诉你。' } }[rcLab.pending(id)] || p.news,
