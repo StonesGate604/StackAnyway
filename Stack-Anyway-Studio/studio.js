@@ -1119,7 +1119,7 @@ function run(cmd,shift=false) {
       popView('project')
       break
     case 'projects':
-      projectList.open('home')
+      projectList.open('all')
       break
     case 'new':
       popView('newProject')

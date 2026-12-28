@@ -38,7 +38,7 @@ function ProjectName() {
   const { S, cloud } = useStudio()
   const title = S?.title || '未命名项目'
   return <div className="left">
-    <Command run="projects" className="icon" id="back" title="返回主页" aria-label="返回主页"><Icon name="ArrowLeft" size={19} /></Command>
+    <Command run="projects" className="icon" id="back" title="返回全部项目" aria-label="返回全部项目"><Icon name="ArrowLeft" size={19} /></Command>
     <Command run="project" id="project" title={S ? title + ' · 项目设置' : '项目设置'}><span>{title}</span><i><Icon name="ChevronDown" size={16} /></i></Command>
     <div id="cloud" title={cloud?.title || '本地自动保存'}>{cloud && <Icon name={cloud.icon} size={17} />}</div>
   </div>

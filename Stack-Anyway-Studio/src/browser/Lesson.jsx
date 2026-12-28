@@ -11,11 +11,11 @@ const go = {
   robo: () => engine.projectList.example(),
   take: () => engine.projectList.open('community'),
 }
-export default function Lesson({ id, from, onOpen }) {
+export default function Lesson({ id, onOpen }) {
   const lesson = lessons.find(l => l.id === id) || lessons[0]
   const [at, setAt] = useState(0), last = at === lesson.steps.length - 1
   return <>
-    <div className="pbTop"><button type="button" className="pbBack" onClick={() => onOpen(from)}><Icon name="ArrowLeft" size={17} />{from === 'community' ? '社区' : '主页'}</button></div>
+    <div className="pbTop"><button type="button" className="pbBack" onClick={() => onOpen('community')}><Icon name="ArrowLeft" size={17} />社区</button></div>
     <div className="pbDetail">
       <section className="pbStage shot"><img src={pictures[`lesson-${lesson.id}-${at + 1}`]} alt={lesson.steps[at][0]} /></section>
       <aside className="pbInfo"><h1>{lesson.name}</h1><p>{lesson.about}</p>

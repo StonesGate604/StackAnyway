@@ -4404,7 +4404,6 @@
 "决定：{0}": "Decision: {0}",
 "收到，按「{0}」继续。": "Got it. Going on with “{0}”.",
 "已记下": "Noted",
-"主页": "Home",
 "全部项目": "All projects",
 "回收站": "Trash",
 "社区": "Community",
@@ -4428,7 +4427,6 @@
 "星标": "Starred",
 "搜索项目和社区": "Search projects and community",
 "个人菜单": "Profile menu",
-"返回主页": "Back to home",
 "便签：{0}": "Note: {0}",
 "教程": "Tutorials",
 "搜索「{0}」": "Results for “{0}”",
@@ -4514,7 +4512,6 @@
 "显示方式": "View",
 "网格": "Grid",
 "列表": "List",
-"还没有项目。回到主页，写一句想做什么。": "No projects yet. Go to Home and write what you want to make.",
 "新建": "New",
 "{0} 个": "{0|project|projects}",
 "排序": "Sort",
@@ -4630,7 +4627,6 @@
 "打开示例，自己说一遍": "Open the example and try it",
 "新手 白板 便签": "beginner whiteboard note",
 "写一句最近的困扰": "Write down a recent annoyance",
-"在主页的输入框里，像跟朋友抱怨一样写下来。": "Use the box on Home, the way you’d complain to a friend.",
 "看小栈把它画出来": "Watch Stacky draw it out",
 "白板上会出现几张便签，说清楚事情卡在哪一步。": "A few notes appear on the whiteboard and show where things get stuck.",
 "回答它的问题": "Answer its questions",
@@ -4825,5 +4821,8 @@
 "钥匙、门卡、耳机，轮着忘。": "Keys, pass, earbuds. I forget them in turn.",
 "挂在门边": "By the door",
 "人走近就亮，少了哪样亮哪盏。": "Lights up when I come near and shows what’s missing.",
-"怎么知道东西还在不在？": "How does it know what’s there?"
+"怎么知道东西还在不在？": "How does it know what’s there?",
+"返回全部项目": "Back to all projects",
+"还没有项目。在上面写一句想做什么。": "No projects yet. Write what you want to make in the box above.",
+"在最上面的输入框里，像跟朋友抱怨一样写下来。": "Use the box at the top, the way you’d complain to a friend."
 }

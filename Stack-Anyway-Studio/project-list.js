@@ -1,14 +1,14 @@
 // The level above a single project: which page of it is open, and what can be done to a whole
 // project. The pages are drawn by src/browser/. Projects, versions and notes are the real ones.
 const projectList = (() => {
-  const pages = ['home', 'all', 'trash', 'community', 'work', 'lesson']
+  const pages = ['all', 'trash', 'community', 'work', 'lesson']
   const studioTitle = document.title
   let view = null, serial = 0
   // A preview frame may refuse to change the address. The pages work without it.
   const address = hash => { try { if (location.hash !== hash) location.hash = hash } catch {} }
 
   // Sample projects, so that these pages have something to show. They are ordinary projects.
-  // news is what the team reports on the home page. Its facts are written by hand.
+  // news is what the team reports on the project's card. Its facts are written by hand.
   const erasedKey = 'stack-anyway-v2:erased-samples'
   let erased = []
   try { erased = JSON.parse(localStorage.getItem(erasedKey)) || [] } catch {}
@@ -67,7 +67,7 @@ const projectList = (() => {
     ['挂在门边\n人走近就亮，少了哪样亮哪盏。', 2],
     ['还没想好\n怎么知道东西还在不在？', 4]], across)
 
-  // The sample task that is running finishes while the home page is open.
+  // The sample task that is running finishes while the list is open.
   let task = 0
   function watchTask() {
     clearTimeout(task)
@@ -88,7 +88,7 @@ const projectList = (() => {
     data.nodes.push(...notes.map(([text, hue], i) => ({ id: 'm' + uid++, type: 'sticky', simple: true, title: text.split('\n')[0], text, x: x + i * 280, y: 20, w: 240, color: hues[hue] })))
     if (id === pid) library[id].data = clone(S)
   }
-  // Answering on the home page is recorded in the project as a note and a version of its own.
+  // Answering on the card is recorded in the project as a note and a version of its own.
   function decide(id, i) {
     const { news } = library[id], [answer, cost] = news.options[i]
     save()
@@ -111,9 +111,9 @@ const projectList = (() => {
     }
     browsing = true
     document.body.dataset.browser = name
-    document.title = { home: '主页', all: '全部项目', trash: '回收站', community: '社区', work: '社区', lesson: '入门' }[name] + ' · Stack Anyway'
+    document.title = { all: '全部项目', trash: '回收站', community: '社区', work: '社区', lesson: '教程' }[name] + ' · Stack Anyway'
     view = { name, id }
-    if (name === 'home') watchTask()
+    if (name === 'all') watchTask()
     address('#' + name + (id ? '/' + id : ''))
     emit()
   }
@@ -185,9 +185,9 @@ const projectList = (() => {
   // A demo conversation nobody has started is not a project yet.
   const real = p => !(p.data.liveBoard && !p.data.guideStep && !p.data.nodes.length)
   const rows = () => Object.entries(library).filter(([, p]) => real(p)).map(([id, p]) => ({
-    id, title: p.data.title, sample: !!p.data.sample, page: lastPage(p), savedAt: p.savedAt || 0,
+    id, title: p.data.title, nodes: p.data.nodes, page: lastPage(p), savedAt: p.savedAt || 0,
     cover: p.data.cover || (p.data.caseId === 'robocam-v1' && !p.data.liveBoard ? 'robo' : ''),
-    robo: p.data.caseId === 'robocam-v1', opened: !!p.savedAt, starred: !!p.starred, trashedAt: p.trashedAt || 0,
+    starred: !!p.starred, trashedAt: p.trashedAt || 0,
     news: { ask: { state: 'ask', who: 0, text: '这次改动做好了，等你看过再应用。' }, work: { state: 'work', who: 0, text: '正在改，做好了告诉你。' } }[rcLab.pending(id)] || p.news,
   })).sort((a, b) => b.savedAt - a.savedAt)
 
@@ -228,7 +228,7 @@ const projectList = (() => {
   function route() {
     const [name, id = ''] = decodeURIComponent(location.hash.slice(1)).split('/')
     if (name === 'project' && library[id]) return browsing || id !== pid ? enter(id) : undefined
-    const next = pages.includes(name) ? name : 'home'
+    const next = pages.includes(name) ? name : 'all'
     if (view?.name !== next || view.id !== id) open(next, next === 'work' || next === 'lesson' ? id : '')
   }
   window.addEventListener('hashchange', route)

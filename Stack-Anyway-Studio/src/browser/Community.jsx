@@ -25,7 +25,7 @@ export function WorkCard({ work, into, onOpen, wide }) {
   </article>
 }
 
-// A cover with its words inside. size: big (two by two), wide, hero (a full row), or nothing.
+// A cover with its words inside. size: big (two by two), wide, or nothing.
 export const Poster = ({ work, size, onOpen }) => <button type="button" className={cx('pbPoster', size)} onClick={() => onOpen('work', work.id)}>
   <Picture id={work.id} kind={size || 'poster'} />
   <span><b>{work.line}</b><small>{work.name}</small></span><By work={work} />
@@ -63,14 +63,14 @@ export function Community({ rows, into, setInto, onOpen }) {
       </>}
     </div>
     {open && <section className="pbList pbPicked" aria-label="精选">{featured.map(([id, size]) => <Poster key={id} work={find(id)} size={size} onOpen={onOpen} />)}</section>}
+    {taught && <section className="pbList"><div className="pbBar"><h2>教程</h2></div>
+      <div className="pbLearn">{lessons.map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div></section>}
     {parts.length > 0 && <section className="pbList"><div className="pbBar"><h2>模块</h2></div>
       <div className="pbGrid">{parts.map(w => <WorkCard key={w.id} work={w} into={project?.id} onOpen={onOpen} />)}</div></section>}
     {kits.length > 0 && <section className="pbList"><div className="pbBar"><h2>入门套件</h2><small>清单和第一步都备好了，照着就能亮起来</small></div>
       <div className={cx('pbKits', open && 'two')}>{kits.map(w => <Poster key={w.id} work={w} size="wide" onOpen={onOpen} />)}</div></section>}
     {whole.length > 0 && <section className="pbList"><div className="pbBar"><h2>整机</h2><small>打开后，可以只拿走其中一个模块</small>{open && more('whole')}</div>
       <div className={open ? 'pbMix' : 'pbGrid'}>{(open ? whole.slice(0, 3) : whole).map((w, i) => <WorkCard key={w.id} work={w} onOpen={onOpen} wide={open && !i} />)}</div></section>}
-    {taught && <section className="pbList"><div className="pbBar"><h2>教程</h2></div>
-      <div className="pbLearn">{lessons.map(l => <LessonCard key={l.id} lesson={l} onOpen={onOpen} />)}</div></section>}
     {!parts.length && !kits.length && !whole.length && !taught && <p className="pbNone">没有找到。去掉一个条件试试。</p>}
     <p className="pbFine">作者、使用次数、价格和核对结果均为示意，RoboCam 的数据来自原型。</p>
   </>

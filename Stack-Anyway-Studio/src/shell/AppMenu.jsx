@@ -10,13 +10,13 @@ function rows(type, avatar, demo) {
     ['picture', 'Image', '更换头像'],
     ...(avatar.picture ? [['resetPicture', 'Undo2', '恢复默认头像']] : []),
     null,
-    ...(demo ? [['projects', 'House', '返回主页']] : []),
+    ...(demo ? [['projects', 'FolderOpen', '返回全部项目']] : []),
     ['help', 'CircleHelp', '操作帮助'],
     ...(demo ? [null, ['demoControls', demo.shown ? 'EyeOff' : 'Eye', demo.shown ? '隐藏演示控件' : '显示演示控件', 'Ctrl \\']] : []),
   ]
   if (type === 'file') return [
     ['new', 'Plus', '新建项目'],
-    ['projects', 'House', '返回主页'],
+    ['projects', 'FolderOpen', '返回全部项目'],
     ['rename', 'PenLine', '重命名项目'],
     null,
     ['snapshot', 'GitBranch', '保存当前版本'],
