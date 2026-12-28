@@ -95,6 +95,9 @@ Object.assign(glyphs, {
   IdeaTag: '<path d="M4 3h8l9 9q1 1 0 2l-7 7q-1 1-2 0L3 12V4q0-1 1-1Z"/><circle cx="7.5" cy="7.5" r="1.25"/>',
   IdeaLens:
     '<path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3"/><path d="M12 5.8c0 4-2.2 6.2-6.2 6.2 4 0 6.2 2.2 6.2 6.2 0-4 2.2-6.2 6.2-6.2-4 0-6.2-2.2-6.2-6.2Z"/>',
+  ShoppingBag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  ShoppingCart:
+    '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   HalfMoon: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',
   NoEye:
     '<path d="m3 3 18 18M10 5.2l2-.2c5.3 0 8.8 5 10 7a16 16 0 0 1-3 3.7M6 6.7A17 17 0 0 0 2 12c2.8 4.8 6.3 7.1 10 7.1q3 0 5.5-1.7M10 10a3 3 0 0 0 4 4"/>',

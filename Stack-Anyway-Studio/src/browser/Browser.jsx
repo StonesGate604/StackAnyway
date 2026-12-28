@@ -10,6 +10,8 @@ import { All, Trash } from './Projects.jsx'
 import { Community } from './Community.jsx'
 import Work from './Work.jsx'
 import Lesson from './Lesson.jsx'
+import { Cart, Product, Store } from './Store.jsx'
+import { useCart } from './goods.js'
 import Results from './Results.jsx'
 
 const Place = ({ name, icon, here, onOpen, children }) =>
@@ -21,6 +23,7 @@ export default function Browser({ avatar, theme }) {
   const { projectList } = useStudio()
   const { view } = projectList
   const [words, setWords] = useState('')
+  const inCart = useCart().count, selling = ['store', 'product', 'cart'].includes(view.name)
   const [menu, setMenu] = useState(null)
   // Which project the community checks its modules against. Kept while moving between pages.
   const [into, setInto] = useState('')
@@ -47,6 +50,7 @@ export default function Browser({ avatar, theme }) {
       <div className="pbPlaces" role="navigation" aria-label="项目之外">
         <Place name="all" icon="FolderOpen" here={at === 'all'} onOpen={open}>全部项目</Place>
         <Place name="community" icon="Blocks" here={['community', 'work', 'lesson'].includes(at)} onOpen={open}>社区</Place>
+        <Place name="store" icon="ShoppingBag" here={!words && selling} onOpen={open}>商城</Place>
         <Place name="trash" icon="Trash2" here={at === 'trash'} onOpen={open}>回收站</Place>
         {starred.length > 0 && <>
           <hr />
@@ -56,13 +60,17 @@ export default function Browser({ avatar, theme }) {
       </div>
     </aside>
     <div className="pbHead">
-      <label className="pbFind"><Icon name="Search" size={16} /><input ref={search} type="search" value={words} placeholder="搜索项目和社区" aria-label="搜索项目和社区" onChange={e => setWords(e.target.value)} onKeyDown={e => e.key === 'Escape' && setWords('')} /><kbd>Ctrl K</kbd></label>
+      <label className="pbFind"><Icon name="Search" size={16} /><input ref={search} type="search" value={words} placeholder="搜索项目、社区和商城" aria-label="搜索项目、社区和商城" onChange={e => setWords(e.target.value)} onKeyDown={e => e.key === 'Escape' && setWords('')} /><kbd>Ctrl K</kbd></label>
+      {(selling || inCart > 0) && <button type="button" className="pbToCart" aria-label={`购物车，${inCart} 件`} title="购物车" onClick={() => open('cart')}><Icon name="ShoppingCart" size={18} />{inCart > 0 && <i>{inCart}</i>}</button>}
       <Appearance {...theme} />
       <button type="button" className="pbMe" aria-haspopup="menu" aria-expanded={!!menu} aria-label="个人菜单" title="个人菜单" onClick={e => setMenu(menu ? null : e.currentTarget)}>{avatar.picture ? <img alt="" src={avatar.picture} /> : <DefaultPortrait />}</button>
     </div>
     <main className="pbPage" ref={page} key={words ? 'results' : view.name}>
       {words ? <Results words={words.trim()} rows={rows} onOpen={open} communityFirst={['community', 'work', 'lesson'].includes(view.name)} />
         : view.name === 'all' ? <All rows={rows} />
+        : view.name === 'store' ? <Store onOpen={open} />
+        : view.name === 'product' ? <Product key={view.id} id={view.id} onOpen={open} />
+        : view.name === 'cart' ? <Cart onOpen={open} />
         : view.name === 'trash' ? <Trash />
         : view.name === 'work' ? <Work key={view.id} id={view.id} rows={rows} into={into} setInto={setInto} onOpen={open} />
         : view.name === 'lesson' ? <Lesson key={view.id} id={view.id} onOpen={open} />

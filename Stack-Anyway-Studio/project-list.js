@@ -1,7 +1,7 @@
 // The level above a single project: which page of it is open, and what can be done to a whole
 // project. The pages are drawn by src/browser/. Projects, versions and notes are the real ones.
 const projectList = (() => {
-  const pages = ['all', 'trash', 'community', 'work', 'lesson']
+  const pages = ['all', 'trash', 'community', 'work', 'lesson', 'store', 'product', 'cart']
   const studioTitle = document.title
   let view = null, serial = 0
   // A preview frame may refuse to change the address. The pages work without it.
@@ -111,7 +111,7 @@ const projectList = (() => {
     }
     browsing = true
     document.body.dataset.browser = name
-    document.title = { all: '全部项目', trash: '回收站', community: '社区', work: '社区', lesson: '教程' }[name] + ' · Stack Anyway'
+    document.title = { all: '全部项目', trash: '回收站', community: '社区', work: '社区', lesson: '教程', store: '商城', product: '商城', cart: '购物车' }[name] + ' · Stack Anyway'
     view = { name, id }
     if (name === 'all') watchTask()
     address('#' + name + (id ? '/' + id : ''))
@@ -229,7 +229,7 @@ const projectList = (() => {
     const [name, id = ''] = decodeURIComponent(location.hash.slice(1)).split('/')
     if (name === 'project' && library[id]) return browsing || id !== pid ? enter(id) : undefined
     const next = pages.includes(name) ? name : 'all'
-    if (view?.name !== next || view.id !== id) open(next, next === 'work' || next === 'lesson' ? id : '')
+    if (view?.name !== next || view.id !== id) open(next, ['work', 'lesson', 'product'].includes(next) ? id : '')
   }
   window.addEventListener('hashchange', route)
   return {
