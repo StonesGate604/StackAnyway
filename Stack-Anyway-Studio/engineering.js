@@ -1962,6 +1962,8 @@ const rcLab = (() => {
     get nav() { return nav }, get freshness() { return freshness },
     index, foresee, hear,
     monitor,
+    // Whether a change is still being made, or finished and waiting for a decision. For the home page.
+    pending: id => { const f = projects.get(id)?.power?.f; return f ? f.phase === 'done' ? 'ask' : 'work' : '' },
     forget: (key) => {
       if (ui().power) { notify('请先应用或放弃这次修改'); return false }
       screens.unmake(key)

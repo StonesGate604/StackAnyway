@@ -82,6 +82,7 @@ export default function Finder({ open, onOpen, onClose }) {
   useEffect(() => {
     // Runs before the page's own shortcuts, which must not react to typing here.
     const keys = e => {
+      if (engine.browsing) return
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         e.stopImmediatePropagation()

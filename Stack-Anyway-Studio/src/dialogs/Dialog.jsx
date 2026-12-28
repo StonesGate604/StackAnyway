@@ -5,14 +5,14 @@ import { IconCommand } from '../lib/ui.jsx'
 import { Branch, Compare, History } from './versions.jsx'
 import Merge from './Merge.jsx'
 import DemoMenu from './DemoMenu.jsx'
-import { NewProject, Project, Projects } from './projects.jsx'
+import { NewProject, Project } from './projects.jsx'
 import { Change, Parameter } from './parameters.jsx'
 import { Help, References } from './misc.jsx'
 
 const views = {
   history: [History, '项目版本'], branch: [Branch, '新建分支'], compare: [Compare, '版本对比'], merge: [Merge, '合并分支'],
   demo: [DemoMenu, 'RoboCam · 演示目录'],
-  projects: [Projects, '我的项目'], project: [Project, '当前项目'], newProject: [NewProject, '新建项目'],
+  project: [Project, '当前项目'], newProject: [NewProject, '新建项目'],
   parameter: [Parameter, ''], change: [Change, '确认变更'],
   references: [References, '引用素材'], help: [Help, '操作帮助'],
 }

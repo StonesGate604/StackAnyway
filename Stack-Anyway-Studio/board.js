@@ -903,7 +903,7 @@ B.ondrop = (e) => {
   if (e.dataTransfer.files.length) importBoardFile(e.dataTransfer.files[0], pos(e.clientX, e.clientY))
 }
 document.addEventListener('paste', (e) => {
-  if (stage !== 'canvas' || D.open || inlineEdit || e.target.closest('textarea,input')) return
+  if (browsing || stage !== 'canvas' || D.open || inlineEdit || e.target.closest('textarea,input')) return
   const f = e.clipboardData.files[0],
     t = e.clipboardData.getData('text/plain'),
     p = pos(B.clientWidth * 0.5, B.offsetTop + B.clientHeight * 0.5)

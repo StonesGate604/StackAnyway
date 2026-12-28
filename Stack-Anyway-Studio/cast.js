@@ -272,7 +272,7 @@ const cast = (()=>{
   }
 
   function install(panel, composer) {
-    const transcript = panel.querySelector('.conversation')
+    const transcript = panel.querySelector('.conversation, .pbCrew')
     // Only observe the conversation's own children, never the SVG paths we animate.
     function mounted() {
       for (const box of transcript.querySelectorAll('.portraitBox.hello,.portraitBox.thinking')) {

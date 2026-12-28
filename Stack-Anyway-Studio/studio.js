@@ -13,6 +13,8 @@ const fields = {
 }
 // What is on screen, for the components: the dialog, the page and the saving state.
 let dialogView = null, pageView = null, cloud = null, views = 0
+// True while the pages above a project are open. The project behind them is not being worked on.
+let browsing = true
 let library = {},
   pid = 'p' + uid++,
   messages = [],
@@ -102,8 +104,12 @@ function save() {
     agentRooms,
     desk: isRobo() ? rcLab.desk() : undefined,
     plans,
-    updated: stamp(),
-    savedAt: Date.now(),
+    lastStage: browsing ? library[pid]?.lastStage : stage,
+    starred: library[pid]?.starred,
+    trashedAt: library[pid]?.trashedAt,
+    news: library[pid]?.news,
+    updated: browsing && library[pid]?.updated || stamp(),
+    savedAt: browsing ? library[pid]?.savedAt : Date.now(),
   }
   writeLibrary()
 }
@@ -604,6 +610,7 @@ const startBranch = (seq, name) => checkoutVersion(snaps.find(s => s.seq === seq
 function chooseProject(id) {
   save()
   loadProject(id)
+  projectList.follow()
   ox = oy = 0
   z = 1
   autoFit = true
@@ -1111,11 +1118,8 @@ function run(cmd,shift=false) {
     case 'project':
       popView('project')
       break
-    case 'open':
-      chooseProject(id)
-      break
     case 'projects':
-      popView('projects')
+      projectList.open('all')
       break
     case 'new':
       popView('newProject')
@@ -1124,8 +1128,7 @@ function run(cmd,shift=false) {
       loadExample()
       break
     case 'create':
-    case 'demo':
-      createProject(c === 'demo')
+      createProject()
       break
     case 'history':
       history()
@@ -1238,7 +1241,7 @@ D.addEventListener('cancel', (e) => {
 })
 installAssistant()
 document.addEventListener('keydown', (e) => {
-  if (D.open || e.isComposing || e.target.isContentEditable) return
+  if (browsing || D.open || e.isComposing || e.target.isContentEditable) return
   if (stage === 'canvas' && handleIdeaKey(e)) return
   if (e.key === 'Escape' && narrow.matches && chatVisible()) {
     toggleAI()

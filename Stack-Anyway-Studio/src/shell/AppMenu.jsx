@@ -10,14 +10,13 @@ function rows(type, avatar, demo) {
     ['picture', 'Image', '更换头像'],
     ...(avatar.picture ? [['resetPicture', 'Undo2', '恢复默认头像']] : []),
     null,
-    ['projects', 'FolderOpen', '我的项目'],
+    ...(demo ? [['projects', 'FolderOpen', '返回全部项目']] : []),
     ['help', 'CircleHelp', '操作帮助'],
-    null,
-    ['demoControls', demo.shown ? 'EyeOff' : 'Eye', demo.shown ? '隐藏演示控件' : '显示演示控件', 'Ctrl \\'],
+    ...(demo ? [null, ['demoControls', demo.shown ? 'EyeOff' : 'Eye', demo.shown ? '隐藏演示控件' : '显示演示控件', 'Ctrl \\']] : []),
   ]
   if (type === 'file') return [
     ['new', 'Plus', '新建项目'],
-    ['projects', 'FolderOpen', '我的项目'],
+    ['projects', 'FolderOpen', '返回全部项目'],
     ['rename', 'PenLine', '重命名项目'],
     null,
     ['snapshot', 'GitBranch', '保存当前版本'],
@@ -89,6 +88,7 @@ export default function AppMenu({ type, owner, last, avatar, demo, onOpen, onClo
       e.preventDefault()
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         const triggers = [...document.querySelectorAll('header [data-menu]')]
+        if (!triggers.includes(owner)) return
         const next = triggers.at((triggers.indexOf(owner) + (e.key === 'ArrowRight' ? 1 : -1)) % triggers.length)
         return onOpen({ type: next.dataset.menu, owner: next })
       }

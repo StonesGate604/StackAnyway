@@ -6,26 +6,7 @@ import AppMenu from './AppMenu.jsx'
 import wordmark from '../../assets/stack-anyway.svg'
 import DefaultPortrait from './DefaultPortrait.jsx'
 import PageTabs from './PageTabs.jsx'
-import { useAvatar } from './avatar.js'
-
-const Stroke = ({ children, ...rest }) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" aria-hidden="true" {...rest}>{children}</svg>
-const themes = [
-  ['light', '浅色', <Stroke strokeLinecap="round"><circle cx="12" cy="12" r="4.25" /><path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.5 4.5l1.8 1.8m11.4 11.4 1.8 1.8m0-15-1.8 1.8M6.3 17.7l-1.8 1.8" /></Stroke>],
-  ['dark', '深色', <Stroke strokeLinejoin="round"><path d="M21.2 14.5A9.5 9.5 0 0 1 9.5 2.8a9.5 9.5 0 1 0 11.7 11.7Z" /></Stroke>],
-]
-
-// index.html sets the saved palette before the first paint.
-function Appearance() {
-  const [theme, setTheme] = useState(document.body.dataset.theme)
-  function choose(next) {
-    document.body.dataset.theme = next
-    setTheme(next)
-    try { localStorage.setItem('stack-anyway-v2:appearance', next) } catch {}
-  }
-  return <div className="appearance" role="group" aria-label="软件外观">
-    {themes.map(([key, name, icon]) => <button key={key} type="button" data-theme-option={key} title={`切换到${name}模式`} aria-label={name + '模式'} aria-pressed={theme === key} onClick={() => choose(key)}>{icon}<span>{name}</span></button>)}
-  </div>
-}
+import { Appearance } from './Appearance.jsx'
 
 // The controls for presenting the prototype are not part of the product. They stay hidden
 // until asked for, from the personal menu or with Ctrl \. guide.css hides .demoOnly.
@@ -57,7 +38,7 @@ function ProjectName() {
   const { S, cloud } = useStudio()
   const title = S?.title || '未命名项目'
   return <div className="left">
-    <Command run="projects" className="icon" id="back" title="返回我的项目" aria-label="返回我的项目"><Icon name="ArrowLeft" size={19} /></Command>
+    <Command run="projects" className="icon" id="back" title="返回全部项目" aria-label="返回全部项目"><Icon name="ArrowLeft" size={19} /></Command>
     <Command run="project" id="project" title={S ? title + ' · 项目设置' : '项目设置'}><span>{title}</span><i><Icon name="ChevronDown" size={16} /></i></Command>
     <div id="cloud" title={cloud?.title || '本地自动保存'}>{cloud && <Icon name={cloud.icon} size={17} />}</div>
   </div>
@@ -75,12 +56,11 @@ function Usage() {
   </svg>
 }
 
-export default function Header({ onSearch }) {
+export default function Header({ avatar, theme, onSearch }) {
   const fresh = useStudio().newVersion?.()
   const demo = useDemoControls()
   // One menu is open at a time, under the button that opened it.
   const [menu, setMenu] = useState(null)
-  const avatar = useAvatar()
   const trigger = type => ({
     type: 'button', 'data-menu': type, 'aria-haspopup': 'menu', 'aria-controls': 'appMenu', 'aria-expanded': menu?.type === type,
     onClick: e => setMenu(menu?.type === type ? null : { type, owner: e.currentTarget }),
@@ -100,7 +80,7 @@ export default function Header({ onSearch }) {
         <button className="menuLabel" {...trigger('edit')}>编辑</button>
         <Command run="deck:menu" className="menuLabel demoMenu demoOnly" aria-haspopup="dialog"><i><Icon name="Contents" size={16} /></i>演示目录</Command>
         <ResumeDemo />
-        <Appearance />
+        <Appearance {...theme} />
       </div>
       <ProjectName />
       <PageTabs />
@@ -117,6 +97,5 @@ export default function Header({ onSearch }) {
       </div>
     </header>
     {menu ? <AppMenu key={menu.type} {...menu} avatar={avatar} demo={demo} onOpen={setMenu} onClose={() => setMenu(null)} /> : <div id="appMenu" role="menu" hidden />}
-    <input type="file" id="pickAvatar" ref={avatar.picker} accept="image/jpeg,image/png,image/webp" onChange={avatar.choose} hidden />
   </>
 }

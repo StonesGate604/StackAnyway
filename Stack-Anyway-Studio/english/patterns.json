@@ -258,5 +258,6 @@
 "卡片": "\\bcard",
 "眨眼": "\\bblink|\\bwink",
 "验证": "verif|\\btest|\\bcheck",
-"实测": "measured|real hardware"
+"实测": "measured|real hardware",
+"[，。,.!！?？\\n]": "[.,!?;:\\n]"
 }
