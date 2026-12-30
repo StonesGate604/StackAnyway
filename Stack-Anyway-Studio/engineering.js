@@ -693,7 +693,7 @@ const rcLab = (() => {
           <label>外形尺寸<output id="cadDims"></output></label>
           ${control || '<p>'+esc(!u.branch && S.cadEdits?.last || (u.part ? cadInfo[u.part] : node.members.length+' 个实体 · 选择零件查看属性'))+'</p>'}
           <footer>${cmd('isolate', u.isolated?'退出隔离':u.branch?'单独查看':assembly.inside(u)?'原始视图':'显示内部')}
-          ${editable ? cmd('dimension','预览修改','cadPrimary') : cmd('ask',I('Sparkles',14)+'询问小栈','cadPrimary')}</footer>
+          ${editable ? cmd('dimension','预览修改','cadPrimary') : cmd('ask',I('Sparkles',14)+`询问${answerer()}`,'cadPrimary')}</footer>
         </div>
       </div>
     </div>`
@@ -727,16 +727,18 @@ const rcLab = (() => {
         ${cadButton('lasso','draw',r?'重新圈选':'圈选修改',u.drawing||r,r?'重选':'圈选修改')}
       </div>`
   }
+  // Whoever is in front of the chat answers.
+  const answerer = () => getRole() ? roles[getRole()] : '小栈'
   function cadMarker(u) {
     if (!u.region) return ''
-    if (u.waiting) return '<div class="cadBusy" role="status">小栈正在检查选区…</div>'
+    if (u.waiting) return `<div class="cadBusy" role="status">${u.waiting.hand ? '正在交给结构工程师…' : answerer() + '正在检查选区…'}</div>`
     const target = u.region.hits.length > 1
       ? '<select aria-label="选择圈内零件" id="elTarget">'+u.region.hits.map(({id}) =>
         '<option value="'+id+'" '+(id===u.part?'selected':'')+'>'+(id===u.part?markedPart(u):cadNames[id])+'</option>').join('')+'</select>'
       : esc(markedPart(u))
     return `<div class="cadHead">${cadIcons.draw}${target}<span class="elGrow"></span>${icon('clear','X','取消圈选')}</div>
       <textarea maxlength="600" rows="2" id="cadPrompt" aria-label="局部修改要求" placeholder="例如，${cadHints(u)[0]}">${esc(u.cadText||'')}</textarea>
-      <footer>${cmd('cadchat','发给小栈 '+I('ArrowUpRight',13),'','在右侧继续对话')}<span class="elGrow"></span>
+      <footer>${cmd('cadchat',`发给${answerer()} `+I('ArrowUpRight',13),'','在右侧继续对话')}<span class="elGrow"></span>
       ${cmd('cadsend',cadGlyph('M12 20V4M5 11l7-7 7 7'),'cadPrimary','发送修改要求')}</footer>`
   }
   function cadOverlay(u) {
@@ -1146,21 +1148,57 @@ const rcLab = (() => {
       hit = r.hits.find((h) => h.id === target)
     const patch = cadChange(q, target)
     patch.base = JSON.stringify(S.cadEdits)
-    const m = {
+    const { span, tw, th, ox, oy } = r
+    patch.overview = { tw, th, ox, oy }
+    patch.focus = patch.aperture
+      ? { id: target, span, xyz: hit.xyz, base: S.cadEdits?.[target] || [0, 0, 0] }
+      : disposeView.partFocus(target)
+    const mark = {
       q,
       ids: ['cad-' + target],
       ctx: '圈选 · ' + pos,
       workspaceEvent: true,
-      at: Date.now(),
       rev: S.rev,
       area: { pic: r.pic, pos, target, xyz: hit.xyz },
-      a: patch.a || '已生成局部预览。' + patch.title + '。可以切换修改前后对比，确认后再应用到草稿。',
     }
-    u.waiting = { m, patch }
+    const reply = patch.a || '预览在模型上了。' + patch.title + '。' + patch.note + '可以切换修改前后对比，确认后再应用到草稿。'
+    u.from = carried || { text: q }
     u.cadText = ''
+    // Shape belongs to the structural engineer. 小栈 only passes on the marked spot and the
+    // words, and the answer appears in 结构. A mark about light or code is not theirs.
+    const about = genSubjects(q), theirs = patch.edits || !about.length || about.some(k => genRemit[k].includes(4))
+    if (getRole() !== 4 && theirs) {
+      const fresh = !screens.places().includes('structure')
+      const m = { ...mark, at: Date.now(), a: `「${pos}」的结构归结构工程师管。\n` +
+        (fresh ? '生成了「结构」界面，你圈的位置和任务卡都转过去了。' : '你圈的位置和任务卡都转过去了。') }
+      u.waiting = { m, patch, hand: true }
+      u.joining = { m, key: 'structure', mark: { ...mark, a: reply, task: taskBrief('shape', q, { shape: { pos, title: patch.title } }) } }
+      repaintCad()
+      postTurn(m)
+      return true
+    }
+    const m = { ...mark, at: Date.now(), a: reply }
+    u.waiting = { m, patch }
     repaintCad()
     postTurn(m)
     return true
+  }
+  // The engineer takes over the marked spot once their panel is in front.
+  function takeMark(u, project, mark) {
+    const { patch } = u.waiting, m = { ...mark, at: Date.now() }
+    if (pid !== project) { u.waiting = u.region = null; return }
+    if (active() && getRole() === 4) {
+      u.waiting = { m, patch }
+      repaintCad()
+      passed = 0
+      try { postTurn(m) } finally { passed = null }
+      return
+    }
+    // The person looked elsewhere meanwhile. The answer waits in the engineer's panel.
+    ;(agentRooms.structure ||= emptyRoom()).messages.push({ ...m, from: 0, name: roles[4], speaker: 4 })
+    u.waiting = null
+    if (patch.edits) Object.assign(u, { review: patch, before: false, region: null })
+    if (active()) repaint()
   }
   const pill = i => cmd('idea:' + benchIdeas.indexOf(i), i.screen ? i.q : i.q.replace(/[？?]$/, ''), 'ideaChip')
   function syncCad() {
@@ -1168,7 +1206,7 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft, up, say, later, m, draws, task } = u.joining
+      const { key, run, spec, soft, up, say, later, m, draws, task, mark } = u.joining, project = pid
       u.joining = null
       if (up) {
         queueMicrotask(() => reportUp(() => {
@@ -1187,6 +1225,7 @@ const rcLab = (() => {
         // Asking again shows the interface being put together again too.
         if (draws) { boardWork.prepare(draws - 1); u.built = 'circuit' }
         const next = () => {
+          if (mark) return takeMark(u, project, mark)
           if (draws) return boardWork.begin()
           if (!later || !active() || getRole() !== role) return
           passed = 0
@@ -1206,20 +1245,14 @@ const rcLab = (() => {
       return
     }
     if (u.review && u.review.base !== JSON.stringify(S.cadEdits)) u.review = null
-    if (u.waiting && !pendingTurns.has(u.waiting.m)) {
+    if (u.waiting && !u.waiting.hand && !pendingTurns.has(u.waiting.m)) {
       const { m, patch } = u.waiting
       u.waiting = null
       if (
         patch.edits &&
         patch.base === JSON.stringify(S.cadEdits) &&
-        agentRooms.main?.messages.includes(m)
+        Object.values(agentRooms).some(room => room?.messages?.includes(m))
       ) {
-        const { span, hits, tw, th, ox, oy } = u.region
-        patch.overview = { tw, th, ox, oy }
-        const hit = hits.find((h) => h.id === u.part)
-        patch.focus = patch.aperture
-          ? { id: u.part, span, xyz: hit.xyz, base: S.cadEdits?.[u.part] || [0, 0, 0] }
-          : disposeView.partFocus(u.part)
         u.review = patch
         u.before = false
         u.region = null
@@ -1342,7 +1375,7 @@ const rcLab = (() => {
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
     screens.open([key])
     if (u.gen?.host === key && u.gen.spec) closeCadPanels(u)
-    else if (key === 'structure' && (!u.power || u.built === key)) { closeCadPanels(u); u.parts = true }
+    else if (key === 'structure' && (!u.power || u.built === key)) { closeCadPanels(u); u.parts = !u.region }
     else if (to.host || key === 'home') u.parts = false
     eng = to.eng
     structureJob.stage(u)
@@ -1604,6 +1637,7 @@ const rcLab = (() => {
     if (k === 'screen') {
       // The other functions change the model themselves, so they wait for the pending change.
       if (u.power && benchScreens[arg]?.host && !benchShared.includes(arg)) { notify('请先应用或放弃这次修改'); return true }
+      if (u.waiting) { notify(answerer() + '正在查看选区'); return true }
       growth?.skip()
       show(arg)
       return true
@@ -1672,7 +1706,7 @@ const rcLab = (() => {
       }
       if (u.waiting && !pendingTurns.has(u.waiting.m)) syncCad()
       if (u.waiting && k !== 'origin') {
-        notify('小栈正在查看选区')
+        notify(answerer() + '正在查看选区')
         return true
       }
       if (u.review && !['before','after','apply','discard','origin'].includes(k)) {
