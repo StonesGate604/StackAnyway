@@ -693,7 +693,7 @@ const rcLab = (() => {
           <label>外形尺寸<output id="cadDims"></output></label>
           ${control || '<p>'+esc(!u.branch && S.cadEdits?.last || (u.part ? cadInfo[u.part] : node.members.length+' 个实体 · 选择零件查看属性'))+'</p>'}
           <footer>${cmd('isolate', u.isolated?'退出隔离':u.branch?'单独查看':assembly.inside(u)?'原始视图':'显示内部')}
-          ${editable ? cmd('dimension','预览修改','cadPrimary') : cmd('ask',I('Sparkles',14)+`询问${answerer()}`,'cadPrimary')}</footer>
+          ${editable ? cmd('dimension','预览修改','cadPrimary') : cmd('ask',I('Sparkles',14)+(getRole() ? '询问工程师' : '询问小栈'),'cadPrimary')}</footer>
         </div>
       </div>
     </div>`
@@ -1016,7 +1016,8 @@ const rcLab = (() => {
       const fresh = ['structure', 'circuit', 'firmware'].filter(k => !screens.has(k))
       return '会改到结构、电路、固件和用料' + (fresh.length ? `，并生成${names(fresh)}界面` : '')
     }
-    const key = benchAsked(q, 'home'), at = key && benchPlace(key)
+    const { key, bill } = route(q, 'home'), at = key && benchPlace(key)
+    if (bill) return '系统架构师会来回答'
     if (!key || screens.has(key)) return ''
     const who = benchScreens[at].role ? `需要${roles[benchScreens[at].role]}，` : ''
     return `${who}会生成${screens.has(at) ? '' : `「${benchScreens[at].name}」界面${key === at ? '' : '和里面的'}`}${key === at ? '' : names([key])}`
@@ -1028,13 +1029,28 @@ const rcLab = (() => {
     openAI()
     setTimeout(() => ask(q), 350)
   }
+  // Whose work a request is. 小栈 only assigns: `key` is the interface or tool it needs, `later`
+  // means its colleague answers there with a panel, and `bill` is for the architect, who has no
+  // interface and works on the whole model.
+  function route(q, here) {
+    const u = ui(), named = benchAsked(q, here)
+    if (named) return { key: named, bill: named === 'cost' }
+    // Changes to the open panel, the battery and general notes are answered where they are.
+    if (u.gen?.spec && /也|加上|去掉/.test(q) || S.power && /电池|背夹|头部/.test(q) && !/续航|多久|几个小时|几小时/.test(q) || powerJob.wants(q) || passed === null && /注意事项|帮我检查|核对当前/.test(q)) return {}
+    const owner = genRemit[genSubjects(q)[0]]?.[0], home = genPlaces[owner]
+    if (owner === 1) return { key: 'home', bill: true, later: true }
+    const tool = home && benchAsked(q, home)
+    return tool ? { key: tool } : { key: home, later: !!home }
+  }
   // A screen asked for by name joins once the answer has been given.
   function askScreen(q) {
-    const u = ui(), here = screens.place(), r = getRole(), subject = passed && genSubjects(q)[0], home = genPlaces[genRemit[subject]?.[0]]
+    const u = ui(), here = screens.place(), r = getRole()
     // A question without a tool of its own is asked again once its colleague is in front.
     const draws = benchAsked(q, here) === 'circuit' && boardAsked(q), which = /灯板|眼睛/.test(q) ? 1 : 0
-    const later = !benchAsked(q, here) && home, key = benchAsked(q, here) || later
     if (u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
+    // A colleague in front has already passed on what is not theirs.
+    const { key, later, bill } = r && !benchAsked(q, here) ? {} : route(q, here)
+    if (bill && r === 1 && later) return false
     if (!key) return benchWants(q) && composeScreen(q)
     if (key === 'structure' && here === 'structure') return false
     const at = benchPlace(key), fresh = !screens.places().includes(at), soft = at === 'desktop' && key !== at
@@ -1042,9 +1058,10 @@ const rcLab = (() => {
     const made = fresh ? `生成了「${benchScreens[at].name}」界面，用到${benchMade(benchScreens[at])}。\n` : ''
     const say = draws ? boardWork.intro(which) : soft ? software.reply(key, q) : fresh || benchScreens[key].host || key === 'home' || passed !== null ? benchReplies[key] : key === 'circuit' ? '电路界面在这里。想重新看它怎么生成，就说“能帮我设计一下电路板吗”。' : `回到${benchScreens[at].name}界面了。`
     // 小栈 only assigns a colleague's work; the answer waits in that colleague's panel.
-    const owner = benchScreens[at].role, assign = !r && owner && (draws || fresh || key !== at || passed !== null)
-    const m = { q, a: made + (assign ? fresh ? `我写好了任务卡，交给新来的${roles[owner]}。` : `这件事归${roles[owner]}，任务卡转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
-    u.joining = { m, key, later: later && q, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, task: taskBrief(draws ? 'draw' : key, q, { board: which }), run: key === 'check' && !/实测/.test(q) }
+    const owner = bill ? 1 : benchScreens[at].role, assign = !r && owner && (draws || fresh || later || key !== at || passed !== null)
+    if (later) screens.learn(q)
+    const m = { q, a: made + (assign ? fresh ? `我写好了任务卡，交给新来的${roles[owner]}。` : `这件事归${bill ? roomTitle('arch') : roles[owner]}，任务卡转过去了。` : say), ctx: context(), at: Date.now(), rev: S.rev, workspaceEvent: true }
+    u.joining = { m, key, later: later && q, bill, say: assign && !later && say, soft: soft && q, draws: draws && which + 1, task: taskBrief(draws ? 'draw' : key === 'cost' ? 'parts' : key, q, { board: which }), run: key === 'check' && !/实测/.test(q) }
     postTurn(m)
     return true
   }
@@ -1091,7 +1108,7 @@ const rcLab = (() => {
   let passed = null
   function beyond(q) {
     const u = ui(), here = screens.place(), role = getRole()
-    if (!role || role !== screens.role() || u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
+    if (!role || role !== 1 && role !== screens.role() || u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
     if (powerJob.wants(q)) return !S.power
     const key = benchAsked(q, here), at = key && benchPlace(key)
     if (!key) {
@@ -1099,6 +1116,7 @@ const rcLab = (() => {
       if (u.gen?.spec && /也|加上|去掉/.test(q)) return false
       return benchWants(q) || about.length > 0 && !about.some(k => genRemit[k].includes(role))
     }
+    if (role === 1) return key !== 'cost'
     if (at === here || key === 'home' || benchScreens[at].role === role) return false
     return !(key === at && screens.places().includes(at) && /^(请|帮我)?(打开|切换?到|回到|去|看看?|进入)/.test(q))
   }
@@ -1108,6 +1126,7 @@ const rcLab = (() => {
     postTurn(m)
     return true
   }
+  const shapeReply = patch => patch.a || '预览在模型上了。' + patch.title + '。' + patch.note + '可以切换修改前后对比，确认后再应用到草稿。'
   function askCad(q) {
     if (!active()) return false
     const told = eng === 1 && boardWork.heard(q)
@@ -1115,6 +1134,12 @@ const rcLab = (() => {
     if (beyond(q)) return handUp(q)
     if (settled(ui())) ui().from = carried || { text: q }
     ui().menu = ui().places = false
+    // A mark about light or cost is not a change of shape, so its owner answers without it.
+    if (ui().region && !ui().waiting) {
+      const about = genSubjects(q)
+      if (about.length && !about.some(k => genRemit[k].includes(4)) && !cadChange(q, ui().part).edits) command('lab-clear')
+    }
+    if (askShape(q)) return true
     if (askScreen(q)) return true
     screens.learn(q)
     if (!cadActive()) {
@@ -1161,33 +1186,48 @@ const rcLab = (() => {
       rev: S.rev,
       area: { pic: r.pic, pos, target, xyz: hit.xyz },
     }
-    const reply = patch.a || '预览在模型上了。' + patch.title + '。' + patch.note + '可以切换修改前后对比，确认后再应用到草稿。'
+    const reply = shapeReply(patch)
     u.from = carried || { text: q }
     u.cadText = ''
-    // Shape belongs to the structural engineer. 小栈 only passes on the marked spot and the
-    // words, and the answer appears in 结构. A mark about light or code is not theirs.
-    const about = genSubjects(q), theirs = patch.edits || !about.length || about.some(k => genRemit[k].includes(4))
-    if (getRole() !== 4 && theirs) {
-      const fresh = !screens.places().includes('structure')
-      const m = { ...mark, at: Date.now(), a: `「${pos}」的结构归结构工程师管。\n` +
-        (fresh ? '生成了「结构」界面，你圈的位置和任务卡都转过去了。' : '你圈的位置和任务卡都转过去了。') }
-      u.waiting = { m, patch, hand: true }
-      u.joining = { m, key: 'structure', mark: { ...mark, a: reply, task: taskBrief('shape', q, { shape: { pos, title: patch.title } }) } }
-      repaintCad()
-      postTurn(m)
-      return true
-    }
-    const m = { ...mark, at: Date.now(), a: reply }
-    u.waiting = { m, patch }
-    repaintCad()
+    return giveShape(u, mark, reply, patch, pos)
+  }
+  // Shape belongs to the structural engineer. 小栈 only passes on the spot and the words, and
+  // the answer appears in 结构.
+  function giveShape(u, mark, reply, patch, pos) {
+    const own = getRole() === 4, fresh = !screens.places().includes('structure'), sent = mark.area ? '你圈的位置和任务卡都转过去了。' : '任务卡转过去了。'
+    const m = { ...mark, at: Date.now(), a: own ? reply : `「${pos}」的结构归结构工程师管。\n` + (fresh ? '生成了「结构」界面，' : '') + sent }
+    u.waiting = { m, patch, hand: !own }
+    if (!own) u.joining = { m, key: 'structure', mark: { ...mark, a: reply, task: taskBrief('shape', mark.q, { shape: { pos, title: patch.title } }) } }
+    if (cadActive()) repaintCad()
     postTurn(m)
     return true
+  }
+  // A move that names its part needs no circle.
+  const shapeNames = [[/背夹|夹子/, 5], [/前面板|面罩/, 1], [/内部支撑/, 3], [/转轴|上夹座/, 4], [/灯板/, 7], [/主控板/, 8], [/摄像头/, 14], [/外壳|机身/, 2]]
+  function askShape(q) {
+    const u = ui(), role = getRole(), id = shapeNames.find(([test]) => test.test(q))?.[1]
+    if (!id || role && role !== 4 || /电池/.test(q) || u.power || u.review || u.waiting || u.region || u.gen?.wait || u.joining) return false
+    const patch = cadChange(q, id)
+    if (!patch.edits) return false
+    patch.base = JSON.stringify(S.cadEdits)
+    patch.part = id
+    if (role === 4) aim(u, patch)
+    return giveShape(u, { q, ctx: cadNames[id], workspaceEvent: true, rev: S.rev }, shapeReply(patch), patch, cadNames[id])
+  }
+  function aim(u, patch) {
+    if (!patch.part || patch.focus) return
+    if (u.gen) generator.close(u, false)
+    if (screens.current() !== 'structure') show('structure')
+    closeCadPanels(u)
+    patch.focus = disposeView.partFocus(patch.part)
+    repaintCad()
   }
   // The engineer takes over the marked spot once their panel is in front.
   function takeMark(u, project, mark) {
     const { patch } = u.waiting, m = { ...mark, at: Date.now() }
     if (pid !== project) { u.waiting = u.region = null; return }
     if (active() && getRole() === 4) {
+      aim(u, patch)
       u.waiting = { m, patch }
       repaintCad()
       passed = 0
@@ -1197,7 +1237,7 @@ const rcLab = (() => {
     // The person looked elsewhere meanwhile. The answer waits in the engineer's panel.
     ;(agentRooms.structure ||= emptyRoom()).messages.push({ ...m, from: 0, name: roles[4], speaker: 4 })
     u.waiting = null
-    if (patch.edits) Object.assign(u, { review: patch, before: false, region: null })
+    if (patch.edits && patch.focus) Object.assign(u, { review: patch, before: false, region: null })
     if (active()) repaint()
   }
   const pill = i => cmd('idea:' + benchIdeas.indexOf(i), i.screen ? i.q : i.q.replace(/[？?]$/, ''), 'ideaChip')
@@ -1206,7 +1246,7 @@ const rcLab = (() => {
     if (!active()) return
     const u = ui()
     if (u.joining && !pendingTurns.has(u.joining.m)) {
-      const { key, run, spec, soft, up, say, later, m, draws, task, mark } = u.joining, project = pid
+      const { key, run, spec, soft, up, say, later, m, draws, task, mark, bill } = u.joining, project = pid
       u.joining = null
       if (up) {
         queueMicrotask(() => reportUp(() => {
@@ -1220,8 +1260,10 @@ const rcLab = (() => {
       if (spec) screens.make(key, spec)
       if (soft) software.take(key, soft)
       queueMicrotask(() => {
-        const { role, room } = benchScreens[benchPlace(key)], open = () => { show(key); if (run) verifier.start() }
+        const { role, room } = bill ? benchScreens.cost : benchScreens[benchPlace(key)]
+        const open = () => { show(key); if (bill) { screens.hire(); roleOverride = 1; syncChrome() } if (run) verifier.start() }
         if (say) (agentRooms[room] ||= emptyRoom()).messages.push({ q: m.q, a: say, from: 0, task, name: roles[role], speaker: role, ctx: m.ctx, at: Date.now(), rev: S.rev, workspaceEvent: true })
+        if (bill) return handOver(role, open, () => { if (later && active() && getRole() === role) { passed = 0; try { generator.ask(later) } finally { passed = null } } })
         // Asking again shows the interface being put together again too.
         if (draws) { boardWork.prepare(draws - 1); u.built = 'circuit' }
         const next = () => {
@@ -1373,6 +1415,8 @@ const rcLab = (() => {
     u.screen = key
     u.reached = u.reached?.filter(k => k !== benchPlace(key))
     if (leaving && eng === 3) Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
+    // The architect answers for the price list, except while 小栈 is running a change.
+    if (key === 'cost' && !u.power) { screens.hire(); roleOverride = 1 }
     screens.open([key])
     if (u.gen?.host === key && u.gen.spec) closeCadPanels(u)
     else if (key === 'structure' && (!u.power || u.built === key)) { closeCadPanels(u); u.parts = !u.region }

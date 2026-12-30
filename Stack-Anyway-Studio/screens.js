@@ -125,6 +125,13 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     agentColors[benchScreens[key].role] = bound(key)
     ui().built = key
   }
+  // The architect works on the whole model, so their colour is their own. The blue needs
+  // light text, which follows the open interface, so it is not used here.
+  function hire() {
+    const d = desk(), used = Object.values(d.hues)
+    d.hues.cost ||= benchPalette.slice(0, 3).find(c => !used.includes(c)) || benchColors[4]
+    agentColors[1] = d.hues.cost
+  }
   function unmake(key) {
     const d = desk()
     d.made = d.made.filter(k => k !== key)
@@ -213,11 +220,12 @@ function createScreens({ ui, cmd, generated, busy, touches }) {
     const tone = place() === 'home' ? '' : bound(place())
     // Two interfaces can share a colleague, who then wears the colour of the open one.
     if (r && tone) agentColors[r] = tone
+    if (desk().hues.cost) agentColors[1] = desk().hues.cost
     document.body.style.setProperty('--lamp', genTones[genTone(S)].hex)
     document.body.style.setProperty('--place-hue', tone || 'transparent')
     document.body.style.setProperty('--bench-hue', tone || '#ffffff')
     document.body.dataset.ink = benchInk(tone)
     markBench({ key: place(), name: benchScreens[place()].name, icon: benchScreens[place()].icon, tone })
   }
-  return { bound, desk, pack, places, has, make, unmake, current, place, role, open, shut, learn, ideas, nav, tint, ripple }
+  return { bound, desk, pack, places, has, make, unmake, hire, current, place, role, open, shut, learn, ideas, nav, tint, ripple }
 }
