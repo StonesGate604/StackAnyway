@@ -36,9 +36,16 @@ const briefShared = {
   firmware: ['firmware', () => ({ goal: '用电池时省电，提醒照常送达', input: '现有固件和新的供电上限', limits: '一次只动一颗舵机，静止时断电', output: '要改的参数和代码位置', check: '最大电流不超过供电上限；改动逐条标出' })],
   arch: ['cost', () => ({ goal: '重算加电池后的单台用料', input: '现有用料清单和新增零件', limits: '没有报价的零件标成待询价', output: '更新后的用料和合计', check: '新增项单独列出，合计能对上' })],
 }
-function taskBrief(key, q, { board = 0, spec, plan } = {}) {
+// A change to a marked part. Without a size or direction the first job is to find out.
+const briefShape = ({ pos, title }) => ({
+  goal: title || `看清「${pos}」能不能这样改`, input: `圈选的位置「${pos}」和 RoboCam 的 Fusion v20 装配模型`,
+  limits: '只改圈到的零件；先预览，用户确认后才应用', output: title ? '模型上的修改前后对比' : '结论，以及能预览的改法',
+  check: title ? '能切换原始和修改后；写明还要在 Fusion 里复核什么' : '说清能改什么、不能改什么',
+})
+function taskBrief(key, q, { board = 0, spec, plan, shape } = {}) {
   let sheet
-  if (plan) sheet = briefShared[key]?.[1](plan)
+  if (shape) sheet = briefShape(shape)
+  else if (plan) sheet = briefShared[key]?.[1](plan)
   else if (spec) sheet = { goal: spec.about || spec.name, input: '用户的描述和 RoboCam 的现有数据', limits: '只用现有组件；估算值要标明', output: `「${spec.name}」界面`, check: '能直接操作；待核对的项目单独列出' }
   else if (key === 'draw') sheet = briefSheets.draw(board)
   else if (briefTopics[key]) sheet = { goal: briefTopics[key][0], input: briefTopics[key][1], limits: '没有实测的数值按估算标明；改动先预览', output: '一个可以调整的功能面板和结论', check: '先回答问题，再给出依据' }
