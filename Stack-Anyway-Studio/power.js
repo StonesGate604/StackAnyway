@@ -46,7 +46,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
   const unpriced = (plan, quotes = {}) => parts(plan).filter(([id, , , price]) => (quotes[id] ?? price) == null).length
   const yuan = n => '¥' + n.toFixed(2)
   const brief = (plan, rule = ruleNow()) => ({
-    shape: plan === 'clip' ? powerPlans.clip.shape : rule === 'weight' ? '放得下，但头会变重' : '放得下，不碰零件',
+    shape: plan === 'clip' ? powerPlans.clip.shape : rule === 'weight' ? '放得下，但头会变重' : '头部左后方放得下，不碰零件',
     circuit: plan === 'clip' ? '电池就近接主板' : rule === 'wire' ? '电池线穿过转轴' : '接通，供电够用',
     code: plan === 'head' && rule === 'wire' ? '省电，限制点头' : '省电，动作不变',
     cost: `新增 ${parts(plan).length} 项用料`,
@@ -82,7 +82,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
       q, ctx: 'RoboCam 整机', at: Date.now(), rev: S.rev, workspaceEvent: true,
       a: plan === 'head' && old
         ? rule ? `可以放回头部，但这和你定的「${powerRules[rule].text}」冲突。我照做，并把冲突标出来，你再比较。` : '好，放回头部左后方的空位，其余几项一起重算。'
-        : plan === 'head' ? '可以。不插线时，完成提醒改走 Wi‑Fi，视频还是要接 USB。\n头部左后方有一块空位，先把电池放在那里。我把结构、电路、固件和成本分给四位同事一起改。'
+        : plan === 'head' ? '可以。不插线时，完成提醒改走 Wi‑Fi，视频还是要接 USB。\n电池放在哪里，由结构工程师量过空位再定。我把结构、电路、固件和成本分给四位同事一起改。'
         : why === 'wire' ? '你说得对。放得下、接得通，但头会转，电池线每次都要跟着弯。我们各查各的，漏了这一点。\n' + cost + keep
         : why === 'weight' ? '你说得对。电池放在头部，会转的部分更重，舵机也更吃力。\n' + cost + keep
         : '好。' + cost,
@@ -91,7 +91,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
       drawing: false, region: null, points: [], explode: 0, tilt: 0, cadMode: 0 })
     const source = activeRoom, text = brief(plan, rule), limit = rule && plan === 'clip' ? powerRules[rule].limit : ''
     const tasks = [['structure', '量空位和装配间隙', text.shape], ['circuit', '改供电路径', text.circuit], ['firmware', '改省电和动作', text.code], ['cost', '重算用料', text.cost]]
-      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result, task: taskBrief(benchScreens[key].room, q, { plan: { ...powerPlans[plan], limit } }) })).filter(t => t.key !== source)
+      .map(([key, label, result]) => ({ key: benchScreens[key].room, label, result, task: taskBrief(benchScreens[key].room, q, { plan: { ...powerPlans[plan], limit, open: plan === 'head' && !old } }) })).filter(t => t.key !== source)
     m.planId = m.at + '-' + source
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, atMost(160)), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,

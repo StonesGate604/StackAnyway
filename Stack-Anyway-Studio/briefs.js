@@ -15,7 +15,7 @@ const briefSheets = {
   firmware: () => ({ goal: '让用户能看懂并定位固件参数', input: 'RoboCam 的固件源码', limits: '只读快照，改动要在本机编译后联调', output: '固件界面：文件、代码和模拟输出', check: '能找到亮度、角度和接口所在的行' }),
   produce: () => ({ goal: '排出小批量生产的步骤', input: '现有用料清单和零件关系', limits: '还没有真正装过一台，步骤只能当草稿', output: '分步生产计划和要准备的东西', check: '每步写清要做什么；缺的文件单独列出' }),
   energy: () => ({ goal: '估算电池能用多久', input: '电池容量、待机电流、每小时提醒次数和微笑时长', limits: '全部是估算，转换效率按 85%，摄像头不算在内', output: '续航曲线和可以调的数值', check: '改数值后续航跟着变；写明哪些是假设' }),
-  cost: () => ({ goal: '比较零件型号和总价', input: '现有用料清单和已知报价', limits: '没有报价的零件标成待询价，不猜价格', output: '选型表和合计', check: '换型号或改数量后，合计跟着变' }),
+  parts: () => ({ goal: '比较零件型号和总价', input: '现有用料清单和已知报价', limits: '没有报价的零件标成待询价，不猜价格', output: '选型表和合计', check: '换型号或改数量后，合计跟着变' }),
   stress: () => ({ goal: '判断推一下头部，颈座会不会断', input: '外壳模型和材料的典型强度', limits: '打印件按一半强度算；仿真不代替实测', output: '标在模型上的受力分布', check: '指出最弱的位置；推力可以调' }),
   clash: () => ({ goal: '找出点头时会碰到的地方', input: '外壳模型和固件允许的角度', limits: '按模型计算，没有拿实物验证', output: '每个角度的间隙和碰撞位置', check: '写明从多少度开始碰到' }),
   walls: () => ({ goal: '找出太薄、不好打印的外壳', input: '全部外壳零件的模型', limits: '按设定的最小壁厚判断', output: '每个零件的壁厚和标红的位置', check: '列出低于设定值的零件' }),
@@ -32,7 +32,7 @@ const briefTopics = {
 }
 const briefShared = {
   hardware: ['circuit', p => ({ goal: '改供电路径，不插线也能工作', input: `电池 ${p.mAh} mAh，充放电芯片 IP5306`, limits: '芯片最大输出 2.1 A，舵机不能一起动' + (p.limit ? '；' + p.limit : ''), output: '新的供电路径和新增用料', check: '标出新增的线路，核对供电上限' })],
-  structure: ['structure', p => ({ goal: `在${p.name}里放下电池`, input: `现有外壳模型，电池 ${p.size.join(' × ')} mm`, limits: '不能碰到其他零件' + (p.limit ? '；' + p.limit : ''), output: '电池位置和需要改的外壳', check: '写明空位尺寸和装配间隙' })],
+  structure: ['structure', p => ({ goal: p.open ? '找到能放下电池的空位' : `在${p.name}里放下电池`, input: `现有外壳模型，电池 ${p.size.join(' × ')} mm`, limits: '不能碰到其他零件' + (p.limit ? '；' + p.limit : ''), output: '电池位置和需要改的外壳', check: '写明空位尺寸和装配间隙' })],
   firmware: ['firmware', () => ({ goal: '用电池时省电，提醒照常送达', input: '现有固件和新的供电上限', limits: '一次只动一颗舵机，静止时断电', output: '要改的参数和代码位置', check: '最大电流不超过供电上限；改动逐条标出' })],
   arch: ['cost', () => ({ goal: '重算加电池后的单台用料', input: '现有用料清单和新增零件', limits: '没有报价的零件标成待询价', output: '更新后的用料和合计', check: '新增项单独列出，合计能对上' })],
 }

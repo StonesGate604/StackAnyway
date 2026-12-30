@@ -193,9 +193,15 @@ function genCheck(raw) {
     open: !!raw.open, blocks, set: values(raw.set), next: (Array.isArray(raw.next) ? raw.next : []).map(s => text(s, 22)).filter(Boolean).slice(0, 2) }
 }
 // Which colleagues can take a topic, and where its owner works.
-const genRemit = { tone: [3, 2], light: [3, 2], face: [6, 3], power: [2], runtime: [2], cost: [1], tilt: [4, 3], bore: [4], inside: [4], code: [3], board: [2] }
+const genRemit = { tone: [3], light: [3], face: [6, 3], power: [2], runtime: [2], cost: [1], tilt: [4, 3], bore: [4], inside: [4], code: [3], board: [2] }
 const genPlaces = { 2: 'circuit', 3: 'firmware', 4: 'structure', 6: 'desktop' }
-const genSubjects = q => Object.keys(genTopics).filter(k => genRemit[k] && genTopics[k].test.test(q))
+const genSubjects = q => {
+  const hits = Object.keys(genTopics).filter(k => genRemit[k] && genTopics[k].test.test(q))
+  // A line on the board is about the board, not about how much power there is.
+  // Whether a smile uses more power is a question about power.
+  if (hits.includes('power') && /费电|耗电/.test(q)) return ['power']
+  return hits.includes('board') ? hits.filter(k => k !== 'power') : hits
+}
 // Which specialist answers for a panel.
 function genOwner({ blocks }) {
   const has = t => blocks.some(b => b.type === t), uses = k => blocks.some(b => b.params?.includes(k))
@@ -522,6 +528,7 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       roleOverride = null
       stageModel(u, next)
       show(next.host)
+      if (next.owner === 1) { roleOverride = 1; syncChrome(); updateAssistant(true) }
       return true
     }
     if (!g) return true
