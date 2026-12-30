@@ -329,7 +329,8 @@ function createGenerator({ ui, screen, cmd, icon, assembly, paint, fresh, refres
       return
     }
     const { spec, source, v, known } = g.ready
-    Object.assign(g, { spec, owner: genOwner(spec), source, v, ready: null, wait: false, old: null, fresh: spec.blocks.filter(b => !known.includes(genKey(b))).map(genKey) })
+    // The panel names the colleague who answered.
+    Object.assign(g, { spec, owner: g.turn.speaker || genOwner(spec), source, v, ready: null, wait: false, old: null, fresh: spec.blocks.filter(b => !known.includes(genKey(b))).map(genKey) })
     u.gens = [...(u.gens || []).filter(x => x.id !== g.id), g].slice(-4)
     // A function stays in the place where it was asked for. Only one that needs the model
     // moves, to the structure.
