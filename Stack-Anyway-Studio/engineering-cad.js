@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 import { engine } from './src/bridge.js'
+import { finish, studioLight, makeHalo } from './studio-light.js'
 
 // Archive coordinates are in cm with Z up. Keep occurrence transforms intact.
 // The browser only changes the viewing transform and temporary exploded offsets.
@@ -225,14 +226,7 @@ function loadAssembly(data) {
     if (!materials.has(key))
       materials.set(
         key,
-        new T.MeshBasicMaterial({
-          color: palette[key],
-          vertexColors: true,
-          side: T.DoubleSide,
-          polygonOffset: true,
-          polygonOffsetFactor: 1,
-          polygonOffsetUnits: 1,
-        }),
+        finish(key, palette[key]),
       )
     return materials.get(key)
   }
@@ -247,6 +241,7 @@ function loadAssembly(data) {
       })
     } else mat = material(key)
     const part = new T.Mesh(geo, mat)
+    part.castShadow = part.receiveShadow = true
     part.matrixAutoUpdate = false
     part.matrix.copy(transform(t))
     if (!geo.attributes.color) faceTones(geo, part.matrix)
@@ -283,14 +278,7 @@ function loadAssembly(data) {
     geometries.set(geo.uuid, geo)
     place(14, geo, data.cameraPose, key)
   }
-  const selected = new T.MeshBasicMaterial({
-    color: 0x86b5ef,
-    vertexColors: true,
-    side: T.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-  })
+  const selected = finish('selected', 0x6ea8f5)
   const outline = new T.ShaderMaterial({
     side: T.BackSide,
     uniforms: { screen: { value: new T.Vector2() } },
@@ -305,8 +293,8 @@ function loadAssembly(data) {
       }`,
     fragmentShader: `void main(){gl_FragColor=vec4(.27,.30,.31,1.);}`,
   })
-  const silverLine = new T.LineBasicMaterial({ color: 0x8f939d, transparent: true, opacity: 0.68 })
-  const edges = new T.LineBasicMaterial({ color: 0x181c24, transparent: true, opacity: 0.49 })
+  const silverLine = new T.LineBasicMaterial({ color: 0x8f939d, transparent: true, opacity: 0.12 })
+  const edges = new T.LineBasicMaterial({ color: 0x2a0f06, transparent: true, opacity: 0.2 })
   for (const group of groups.slice(1, 7))
     for (const m of group.children) {
       m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 25), group === groups[1] ? silverLine : edges))
@@ -340,6 +328,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-9, 9, 9, -9, 0.01, 600)
   scene.add(root)
+  const studio = studioLight(renderer, scene)
   // Battery proposal. It follows its host group, so exploding or tilting stays correct.
   const packs = Object.fromEntries(Object.entries(engine.powerPlans).map(([key, plan]) => {
     const pack = new T.Group(), cell = new T.Group()
@@ -373,6 +362,9 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       lamp.position.set(mid.x + eye * 2.63 + (i % 6 - 2.5) * 0.5, front - 0.03, mid.z + 0.41 - (Math.floor(i / 6) - 2.5) * 0.5)
       lamp.rotation.x = Math.PI / 2
       lamp.userData.pixel = i
+      const halo = makeHalo()
+      halo.position.z = 0.02
+      lamp.add(halo)
       lamps.add(lamp)
     }
     root.add(lamps)
@@ -383,7 +375,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     lamps.position.copy(groups[1].position)
     lamps.rotation.copy(groups[1].rotation)
     const hue = u.lampHue?.() || '#ffffff'
-    if (eye) for (const lamp of lamps.children) lamp.material.color.set(hue), lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0
+    if (eye) for (const lamp of lamps.children) lamp.material.color.set(hue), lamp.material.opacity = eye[lamp.userData.pixel] ? 0.35 + 0.65 * eye[lamp.userData.pixel] : 0,
+      lamp.children[0].material.color.set(hue), lamp.children[0].material.opacity = 0.3 * eye[lamp.userData.pixel]
   }
   // r8 is the rear cover of the clip, the only shell part this change moves.
   const cover = groups[5].children[1], coverHome = cover.matrix.clone()
@@ -556,6 +549,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
         g.position.sub(neck).applyAxisAngle(new T.Vector3(0, 0, 1), g.rotation.z).add(neck)
       }
     })
+    renderer.shadowMap.needsUpdate = true
     placePower()
     glow()
     root.updateMatrixWorld(true)
@@ -596,6 +590,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       h = Math.max(1, host.clientHeight)
     const change = edits()
     placeParts({})
+    studio.rest(groups[5])
     const bounds = new T.Box3()
     for (const g of groups)
       if (g.visible) for (const m of g.children) if (m.visible) bounds.union(new T.Box3().setFromObject(m))
@@ -647,7 +642,7 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
         : new T.Vector3(...xyz).multiplyScalar(0.1)
       const before = new T.Vector3(...base),
         after = new T.Vector3(...(review.edits[id] || base))
-      const extent = review.aperture ? 5.8 : Math.max(3, span * 1.65 + before.distanceTo(after) * 0.1)
+      const extent = review.aperture ? 5.8 : Math.max(3, span * 2.75 + before.distanceTo(after) * 0.1)
       pivot.addScaledVector(before.lerp(after, 0.5), 0.1)
       groups[id].localToWorld(pivot)
       controls.target.copy(pivot)
@@ -655,7 +650,9 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
       camera.zoom =
         review.camera?.z ??
         T.MathUtils.clamp((2 * r * Math.min(1, w / h)) / extent, u.camera?.z || 1, controls.maxZoom)
-      offset.x = offset.y = 0
+      // Leave the head in the picture: the part under review sits a little below the middle.
+      offset.x = 0
+      offset.y = review.aperture || review.camera?.z ? 0 : (0.2 * r) / camera.zoom
     }
     Object.assign(camera, {
       left: offset.x - (r * w) / h,
@@ -734,9 +731,10 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
         const seen = u.power && body < 6 || dim
         // The silhouette shell has no clipping shader. Hide it in a section
         // so the back of the cutaway cannot obscure the interior.
-        for (const edge of m.children) edge.visible = !u.noEdges && !((u.section || seen) && edge.isMesh) && !(dim && u.heat.fade)
+        for (const edge of m.children) edge.visible = !u.noEdges && !edge.isMesh && !(dim && u.heat.fade)
         m.material = seen ? ghost : h && m.userData.hot ? heatMat :
           controls.enabled && !u.isolated && !u.review && u.selected.has(occurrence) ? selected : base
+        m.castShadow = m.material !== ghost
       }
       g.visible = g.children.some((m) => m.visible)
     }
@@ -787,7 +785,8 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     ghost.dispose()
     heatMat.dispose()
     lampGeo.dispose()
-    for (const lamp of lamps.children) lamp.material.dispose()
+    for (const lamp of lamps.children) lamp.material.dispose(), lamp.children[0].material.dispose()
+    studio.dispose()
     for (const pack of Object.values(packs)) pack.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })
     destroy()
     renderer.dispose()
