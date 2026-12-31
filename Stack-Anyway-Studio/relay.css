@@ -192,9 +192,9 @@ body[data-theme='light'] #assistant.hasStack #chatCard {
   display:block;
   max-width:none;
 }
-.budAnchor {translate:-50% -50%}
+.budAnchor {translate:-50% -50%;width:30px;height:30px}
 .cornerBud.frontBud{z-index:4}
-.budFace,.budFace>svg{width:100%;height:100%}
+.budFace{width:100%;height:100%}
 .budFace{transform-origin:center}
 .budFace .joy{transform-box:fill-box;transform-origin:center;scale:1.46 1.62}
 .budFace .joy path{stroke-width:8px}
@@ -205,29 +205,18 @@ body[data-theme='light'] #assistant.hasStack #chatCard {
 #assistant #agentBack:has(.roleEdge) {position:relative}
 #assistant .headerMark:has(.roleEdge) {margin-right:1px}
 #assistant .headerMark[data-agent='3']:has(.roleEdge) {margin-right:6px}
-#assistant .headerMark > .roleEdge,
-#assistant .specialistBud .roleEdge,
-#assistant .relayCheek {
+#assistant .headerMark > .roleEdge {
   width:60px;height:40px;position:absolute;
   left:0;top:0;display:block;overflow:visible;pointer-events:none;
 }
 #assistant #agentBack .headerMark > .roleEdge {left:-1px;top:-1px}
-.paperEdge {fill:var(--edge-paper,transparent)}
-/* The outline of the leaning head, in the hairline the panels have. Only drawn while it leans. */
-.paperRim {fill:none;stroke:none}
-.cornerBud .paperRim {stroke:var(--rim-line,#1b22332e);stroke-width:1;translate:-.5px -.5px}
-body[data-theme='dark'] .cornerBud .paperRim {--rim-line:#ffffff2e}
 .roleEdge :is(.hatPose,.framePose) {transform-origin:0 0;transform-box:view-box}
 .roleEdge .edgeEyes,.roleEdge .lensShine,.roleEdge .edgeTrim {
   transform-box:fill-box;transform-origin:center;
 }
-#assistant .specialistBud .budAnchor {width:30px;height:30px;left:var(--face-x);top:var(--face-y)}
-#assistant .specialistBud .roleEdge {left:calc(15px - var(--face-x));top:calc(15px - var(--face-y))}
 @container chat (max-width:339px) {
   #assistant .headerMark:has(.roleEdge) {margin-right:5px}
 }
-#assistant:has(.rearBud) #agentBack{border-color:transparent;box-shadow:none}
-#assistant:has(.frontBud) #chatCard{border-color:transparent}
 /* Busy and navigable are independent. A locked stage still receives work. */
 body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark rect,
 body[data-theme="light"] #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark rect{
@@ -443,6 +432,8 @@ body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark{fill:#1
   filter: drop-shadow(0 2px 3px #11141a66)
     drop-shadow(0 0 7px color-mix(in srgb, currentColor 46%, transparent));
 }
+/* A bar and the letter it sends have one colour, so the letter gets a white edge there. */
+.letterRoute[data-near='true'] .letter rect {stroke:#fff}
 .letterRoute .arrival {
   position: absolute;
   border: 2px solid currentColor;

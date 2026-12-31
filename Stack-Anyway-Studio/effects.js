@@ -253,9 +253,9 @@ function reportUp(then) {
 }
 function passLetter(run, down, tone, done) {
   const { peek, letter } = relayTiming, received = peek + letter
-  const rear = unfurl(run, true, down ? 0 : 65, received + (down ? 60 : 200)), front = unfurl(run, false, down ? 65 : 0, received + (down ? 200 : 60))
+  const rear = liveFace(run, true, received + 450), front = liveFace(run, false, received + 450)
   if (rear && front) exchangeLetter(run, down ? rear : front, down ? front : rear, tone, down ? 'specialist' : 'main')
-  afterBeat(run, received + (rear && front ? 640 : 0), done)
+  afterBeat(run, received + (rear && front ? 460 : 0), done)
 }
 
 // The switcher, the accent bar and the page tab turn from one interface to the next, and the

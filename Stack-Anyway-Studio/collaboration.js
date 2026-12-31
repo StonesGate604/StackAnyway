@@ -222,8 +222,8 @@ function teamJobs() {
 const relayTiming = {
   report: 520,
   swap: 1070,
-  peek: 470,
-  letter: 780,
+  peek: 380,
+  letter: 620,
   pause: 1510,
   get review() { return this.report + this.swap + this.peek + this.letter },
   get dispatch() { return this.review + this.pause },
