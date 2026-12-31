@@ -71,7 +71,8 @@ body[data-phase='engine'] .wbMain .elRoot { min-height: 0 }
    The row stays in the same spot in the other interfaces, where panels start below it. */
 body[data-phase='engine']:has(.wbMain > .cadWorkspace) {
   --canvas: #fafaf9;
-  &[data-theme='dark'] { --canvas: #222328 }
+  /* Darker than the chat (#202126), so the two read as separate planes. */
+  &[data-theme='dark'] { --canvas: #131417; & header #phases { --back: #1a1b1e } }
   &[data-place='home'] header #phases { --sheet: var(--canvas) }
   & #workspace.engine { overflow: visible; clip-path: inset(0 -100vw 0 0) }
   & #workspace.engine::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 100vw; background: var(--canvas); pointer-events: none }
