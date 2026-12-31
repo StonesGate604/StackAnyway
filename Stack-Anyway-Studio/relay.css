@@ -203,8 +203,7 @@ body[data-theme='light'] #assistant.hasStack #chatCard {
 #assistant .departingSheet:has(.roleEdge) {overflow:visible}
 #assistant .assistantHead:has(.roleEdge),
 #assistant #agentBack:has(.roleEdge) {position:relative}
-#assistant .headerMark:has(.roleEdge) {margin-right:1px}
-#assistant .headerMark[data-agent='3']:has(.roleEdge) {margin-right:6px}
+#assistant .headerMark:has(.roleEdge) {margin-right:12px}
 #assistant .headerMark > .roleEdge {
   width:60px;height:40px;position:absolute;
   left:0;top:0;display:block;overflow:visible;pointer-events:none;
@@ -213,9 +212,6 @@ body[data-theme='light'] #assistant.hasStack #chatCard {
 .roleEdge :is(.hatPose,.framePose) {transform-origin:0 0;transform-box:view-box}
 .roleEdge .edgeEyes,.roleEdge .lensShine,.roleEdge .edgeTrim {
   transform-box:fill-box;transform-origin:center;
-}
-@container chat (max-width:339px) {
-  #assistant .headerMark:has(.roleEdge) {margin-right:5px}
 }
 /* Busy and navigable are independent. A locked stage still receives work. */
 body #phases button:disabled:is(.agentRunning,.replayWorking) .phaseMark rect,

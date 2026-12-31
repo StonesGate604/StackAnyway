@@ -195,6 +195,8 @@ function unfoldPanel(run, role, { bar, face, body, mine, theirs }) {
   movePart(run, plain, [{ transform: still + `scale(${g})`, opacity: 1 }, { transform: still + `scale(${g})`, opacity: 1, offset: part(50) }, { transform: still + `scale(${g},${g * .08})`, opacity: 1, offset: part(109) }, { transform: still + `scale(${g},${g * .08})`, opacity: 0, offset: part(110) }, { transform: still + `scale(${g},.1)`, opacity: 0 }], full, 0, 'linear', 'both')
   const seat = (sx, sy, opacity, ms, more) => ({ transform: `scale(${sx},${sy})`, opacity, offset: part(ms), ...more })
   movePart(run, theirs.querySelector('.headerMark'), [seat(g, .06, 0, 0), seat(g, .06, 0, 109), seat(g, .06, 1, 110, { easing: 'cubic-bezier(.2,.8,.3,1)' }), seat(g * 1.16, g * 1.26, 1, 230, { easing: 'ease-in-out' }), seat(g * .97, g * .95, 1, 310, { easing: 'ease-in-out' }), seat(g, g, 1, 380), seat(g, g, 1, splitHold, { easing: fall }), seat(1, 1, 1, full)], full, 0, 'linear', 'both')
+  // The eyes grow, the head does not, so what is worn on the head keeps its size.
+  movePart(run, theirs.querySelector('.hatPose'), [{ transform: `${faceAt} scale(${1 / g}) translate(-20.5px,-26.5px)` }, { transform: `${faceAt} scale(${1 / g}) translate(-20.5px,-26.5px)`, offset: part(splitHold), easing: fall }, { transform: `${faceAt} scale(1) translate(-20.5px,-26.5px)` }], full, 0, 'linear', 'both')
   const rear = Math.max(20, front.offsetTop - back.offsetTop)
   movePart(run, mine, [
     pulse(bar.x, 1, 1, { backgroundColor: body }), pulse(bar.x, 1, 1, { backgroundColor: body, offset: part(splitHold - 40), easing: fall }),

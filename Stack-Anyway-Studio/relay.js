@@ -225,31 +225,28 @@ function stackSwap(change,automatic,rate=1) {
 }
 const bodyIsLight = () => document.body.dataset.theme === 'light'
 
-// Where the eyes and the job's feature sit on a title bar. The headset is worn level around
-// the eyes, inside the bar; hats rest on the bar's corner.
-const facePlace = role => {
-  const eyes = `translate(${role===1 ? 19.5 : 20.5}px,26.5px)`
-  return { eyes, trim: role===3 ? eyes : role===1 ? 'translate(6.4px,12.4px) rotate(-31deg)' : 'translate(10.3px,11.6px) rotate(-24deg)' }
-}
+// The left end of a title bar is the character's head: the bar's top edge is the top of the
+// head and its rounded corner is the head's corner. What a character wears sits there level,
+// as on its portrait, whose square head (96 wide, from 16,20) is scaled to the bar's 41 px.
+const faceAt = 'translate(20.5px,26.5px)'
 // Reuse the full-size silhouettes for the trim; the chat sheet itself is the body.
 const plainEyes = '<g class="gaze"><g class="edgeEyes"><rect x="-9.3" y="-4.9" width="4.5" height="9.8" rx="2.25"/><rect x="4.8" y="-4.9" width="4.5" height="9.8" rx="2.25"/></g></g>'
 const edgeArt = {
-  1: '<g transform="scale(.37) translate(-55 -32)"><path d="M53 9l-2-5" stroke="#653D80" stroke-width="5"/><path d="M12 27C12 15 32 7 55 7S98 15 98 27C98 33 83 34 55 34S12 33 12 27Z" fill="#653D80"/></g>',
+  1: '<g transform="scale(.427) translate(-16 -20)"><g transform="rotate(-17 56 23)"><path d="M53 9l-2-5" stroke="#653D80" stroke-width="5"/><path d="M12 27C12 15 32 7 55 7S98 15 98 27C98 33 83 34 55 34S12 33 12 27Z" fill="#653D80"/></g></g>',
   2: '',
-  3: '<g fill="#B94728"><path d="M-14.5 0V-3A14.5 14 0 0 1 14.5-3V0" fill="none" stroke="#B94728" stroke-width="2.8"/><rect x="-17.3" y="-6.2" width="5.6" height="12.4" rx="2.6"/><rect x="11.7" y="-6.2" width="5.6" height="12.4" rx="2.6"/></g>',
-  4: '<g transform="scale(.33) translate(-64 -41)"><path d="M16 39Q18 11 53 11H75Q110 11 112 39Z" fill="#FFA45A"/><rect x="8" y="36" width="112" height="11" rx="5.5" fill="#FFBF73"/><rect x="56" y="7" width="16" height="29" rx="4" fill="#FFBF73"/></g>',
-  5: '<g transform="scale(.33) translate(-64 -40)"><path d="M16 41Q13 10 55 10H74Q107 10 112 35L16 41Z" fill="#18955E"/><path d="M15 41C44 28 95 19 120 29Q129 35 112 40Q99 43 79 41Q47 38 15 44Z" fill="#116C4C"/></g>',
-  6: '<g transform="scale(.35) translate(-64 -33)">'+cast.hair+'</g>'
+  3: '<g fill="#B94728"><path d="M0 26.5V14A14 14 0 0 1 14 0H27A14 14 0 0 1 41 14V26.5" fill="none" stroke="#B94728" stroke-width="3.4"/><rect x="-3.75" y="18" width="7.5" height="17" rx="3.45"/><rect x="37.25" y="18" width="7.5" height="17" rx="3.45"/></g>',
+  4: '<g transform="scale(.427) translate(-16 -20)"><path d="M16 39Q18 11 53 11H75Q110 11 112 39Z" fill="#FFA45A"/><rect x="8" y="36" width="112" height="11" rx="5.5" fill="#FFBF73"/><rect x="56" y="7" width="16" height="29" rx="4" fill="#FFBF73"/></g>',
+  5: '<g transform="scale(.427) translate(-16 -20)"><path d="M16 41Q13 10 55 10H74Q107 10 112 35L16 41Z" fill="#18955E"/><path d="M15 41C44 28 95 19 120 29Q129 35 112 40Q99 43 79 41Q47 38 15 44Z" fill="#116C4C"/></g>',
+  6: '<g transform="scale(.427) translate(-16 -20)">'+cast.hair+'</g>'
 }
 function specialistMark(role) {
   const architecture = cast.index(role) === 2
-  const place = facePlace(role)
   const glasses = architecture
-    ? '<g fill="none" stroke="#1C1C24" stroke-width="1.6"><rect x="-13.4" y="-7" width="12.4" height="14" rx="3.4"/><rect x="1" y="-7" width="12.4" height="14" rx="3.4"/><path d="M-18-1h4M-1-1h2M14-1h4"/></g>'
+    ? '<g fill="none" stroke="#1C1C24" stroke-width="1.6"><rect x="-13.4" y="-7" width="12.4" height="14" rx="3.4"/><rect x="1" y="-7" width="12.4" height="14" rx="3.4"/><path d="M-19.7-1h6.3M-1-1h2M13.4-1h5"/></g>'
     : role===2 ? '<g fill="none" stroke="#1C1C24" stroke-width="1.7"><circle cx="7" r="8.3"/><path d="M15.5 0h2.2"/></g>' : ''
   return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" fill="#1C1C24" stroke-linecap="round" stroke-linejoin="round">
-    <g class="hatPose" style="transform:${place.trim}"><g class="edgeTrim">${architecture?'':edgeArt[role]}</g></g>
-    <g class="framePose" style="transform:${place.eyes}">${glasses}${plainEyes}</g>
+    <g class="hatPose"><g class="edgeTrim">${architecture?'':edgeArt[role]}</g></g>
+    <g class="framePose" style="transform:${faceAt}">${glasses}${plainEyes}</g>
   </svg>`
 }
 function assistantMark() {
