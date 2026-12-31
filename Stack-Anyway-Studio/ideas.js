@@ -159,7 +159,7 @@ function updateAssistant(force = false, view = null) {
         const snippet = m.brief ? btn('showNote:' + m.brief.id, I('StickyNote', 13) + '<span>来自白板：' + esc(m.brief.text) + '</span>', 'quote fromNote') : m.ids?.length ? `<small class="quote">${I('Link2', 13)}${esc(m.ctx)}</small>` : ''
         return (
           outgoingMessage((m.area?.pic?'<img class="pvThumb" alt="圈选局部" src="'+esc(m.area.pic)+'">':'')+snippet + (m.task ? taskCard(m.task) : esc(m.q)), m.from ?? null, m.from === 0 ? '分配任务' : m.from ? '转交' : '') +
-          (pendingTurns.has(m) ? pendingReply(m) : response(esc(spaced(m.a)), action, speaker))
+          (pendingTurns.has(m) ? pendingReply(m) : response(m.result ? rcLab.results.card(m.result) : esc(spaced(m.a)), action, speaker))
         )
       })
       .join('')
