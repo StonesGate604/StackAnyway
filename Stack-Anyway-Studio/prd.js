@@ -968,8 +968,8 @@ const prd = (() => {
     if (introRun && !fast) {
       const run = introRun
       afterBeat(run, settle, () => {
-        const sender = unfurl(run, true, 0, fold)
-        const receiver = unfurl(run, false, 65, fold + 115)
+        const sender = liveFace(run, true, fold)
+        const receiver = liveFace(run, false, fold)
         if (!sender || !receiver) return
         exchangeLetter(run, sender, receiver, '#ffffff', 'design')
       })
