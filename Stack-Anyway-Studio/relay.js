@@ -225,32 +225,41 @@ function stackSwap(change,automatic,rate=1) {
 }
 const bodyIsLight = () => document.body.dataset.theme === 'light'
 
-// All specialists share the same moving sheet edge. Trim rests on the
-// curved rim and turns independently from the horizontal eyes below it.
-function cornerPose(t, role=1) {
+// The left end of a title bar is its character's head. At rest it is the bar's own corner;
+// leaning out, it is a rounded square tilted by `lean`, joined to the bar by two soft curves.
+// `high` is the visible height of the bar, so a bar at the back never reaches over the one in front.
+const lean = -20, barHigh = 52
+function cornerPose(t, role=1, high=barHigh) {
   const blend=(a,b)=>a+(b-a)*t
-  const p=(x,y,u,v)=>blend(x,u)+' '+blend(y,v)
-  const d=`M0 46 C0 39 ${p(0,35,-2,39)} ${p(0,30,-9,37)}
-    C${p(0,27,-17,35)} ${p(0,25,-28,25)} ${p(0,22,-28,17)}
-    C${p(0,16,-28,12)} ${p(2,11,-25,9)} ${p(6,7,-21,5)}
-    C${p(10,3,-16,1)} ${p(16,0,-9,-5)} ${p(22,0,-4,-5)}
-    C${p(27,0,2,-5)} ${p(32,0,5,0)} 40 0 V3 H20 V9 H8 V23 H1 V46 Z`
-  const place=(x,y,a,s=1)=>`translate(${x}px,${y}px) rotate(${a}deg) scale(${s})`
-  const phones=role===3
-  const [x,y,a]=role===1 ? [6.4,12.4,-31] : phones ? [9.5,10,-45] : [10.3,11.6,-24]
-  const fx=blend(role===1 ? 19.5 : 20.5,-6), fy=blend(26.5,21)
-  return {
-    d:d.replace(/\s+/g,' '),fx,fy,
-    hat:place(blend(x,phones?-14:-13.8),blend(y,3.4),blend(a,-39),blend(1,phones?1:.92)),
-    frames:place(fx,fy,-30*t,blend(1,.84)),
-  }
+  const half=high<48 ? 16.5 : 18.5, round=12, cx=-7, cy=high<48 ? 17.5 : 20, foot=high-1.5
+  const c=Math.cos(lean*Math.PI/180), s=Math.sin(lean*Math.PI/180)
+  const at=(x,y)=>[cx+x*c-y*s, cy+x*s+y*c], k=.4477*round, h=half, q=half-round
+  // Each point: where it lies on the plain corner, then where it lies on the leaning head.
+  const points=[
+    [[0,foot],[0,foot]],
+    [[0,foot-3],[0,foot-7]], [[0,foot-6],at(-q+4,h)], [[0,foot-9],at(-q,h)],
+    [[0,foot-11],at(-h+k,h)], [[0,foot-14],at(-h,h-k)], [[0,foot-17],at(-h,q)],
+    [[0,26],at(-h,q/3)], [[0,20],at(-h,-q/3)], [[0,14],at(-h,-q)],
+    [[0,6.3],at(-h,-h+k)], [[6.3,0],at(-h+k,-h)], [[14,0],at(-q,-h)],
+    [[17,0],at(-q/3,-h)], [[20,0],at(q/3,-h)], [[24,0],at(q,-h)],
+    [[31,0],at(q+11,-h)], [[38,0],[34,0]], [[48,0],[48,0]],
+  ].map(([a,b])=>blend(a[0],b[0]).toFixed(2)+' '+blend(a[1],b[1]).toFixed(2))
+  const rim='M'+points[0]+points.slice(1).map((p,i)=>(i%3?' ':'C')+p).join('')
+  const place=(x,y,a,sx=1,sy=sx)=>`translate(${x}px,${y}px) rotate(${a}deg) scale(${sx},${sy})`
+  const fx=blend(role===1 ? 19.5 : 20.5,cx), fy=blend(26.5,cy)
+  // The headset is worn level around the eyes. Hats rest on the corner and move to the top of the head.
+  const hat=role===3
+    ? place(fx,fy,lean*t,blend(1,1.1),blend(1,.84))
+    : (([x,y,a],[u,v])=>place(blend(x,u),blend(y,v),blend(a,lean-3),blend(1,.95)))(role===1 ? [6.4,12.4,-31] : [10.3,11.6,-24], at(-1,-h+1))
+  // Inside the bar the fill stops at once, so the shadow that falls on the bar stays whole.
+  return { d:rim+`L48 1.5 L16 2 L6 6 L1.5 16 L1.5 ${foot} Z`, rim, fx, fy, hat, frames:place(fx,fy,lean*t,blend(1,.92)) }
 }
 // Reuse the full-size silhouettes for the trim; the chat sheet itself is the body.
 const plainEyes = '<g class="gaze"><g class="edgeEyes"><rect x="-9.3" y="-4.9" width="4.5" height="9.8" rx="2.25"/><rect x="4.8" y="-4.9" width="4.5" height="9.8" rx="2.25"/></g></g>'
 const edgeArt = {
   1: '<g transform="scale(.37) translate(-55 -32)"><path d="M53 9l-2-5" stroke="#653D80" stroke-width="5"/><path d="M12 27C12 15 32 7 55 7S98 15 98 27C98 33 83 34 55 34S12 33 12 27Z" fill="#653D80"/></g>',
   2: '',
-  3: '<g transform="scale(.34) translate(-64 -27)" fill="#B94728"><path d="M11 67V51C11 21 38 9 64 9S117 21 117 51V67" fill="none" stroke="#B94728" stroke-width="6"/><rect x="4" y="47" width="19" height="40" rx="9"/><rect x="105" y="47" width="19" height="40" rx="9"/></g>',
+  3: '<g fill="#B94728"><path d="M-16 0V-11.5A16 16 0 0 1 16 -11.5V0" fill="none" stroke="#B94728" stroke-width="2.1"/><rect x="-19.2" y="-6.6" width="6.4" height="13.2" rx="3.1"/><rect x="12.8" y="-6.6" width="6.4" height="13.2" rx="3.1"/></g>',
   4: '<g transform="scale(.33) translate(-64 -41)"><path d="M16 39Q18 11 53 11H75Q110 11 112 39Z" fill="#FFA45A"/><rect x="8" y="36" width="112" height="11" rx="5.5" fill="#FFBF73"/><rect x="56" y="7" width="16" height="29" rx="4" fill="#FFBF73"/></g>',
   5: '<g transform="scale(.33) translate(-64 -40)"><path d="M16 41Q13 10 55 10H74Q107 10 112 35L16 41Z" fill="#18955E"/><path d="M15 41C44 28 95 19 120 29Q129 35 112 40Q99 43 79 41Q47 38 15 44Z" fill="#116C4C"/></g>',
   6: '<g transform="scale(.35) translate(-64 -33)">'+cast.hair+'</g>'
@@ -262,7 +271,7 @@ function specialistMark(role) {
     ? '<g fill="none" stroke="#1C1C24" stroke-width="1.6"><rect x="-13.4" y="-7" width="12.4" height="14" rx="3.4"/><rect x="1" y="-7" width="12.4" height="14" rx="3.4"/><path d="M-18-1h4M-1-1h2M14-1h4"/></g>'
     : role===2 ? '<g fill="none" stroke="#1C1C24" stroke-width="1.7"><circle cx="7" r="8.3"/><path d="M15.5 0h2.2"/></g>' : ''
   return `<svg class="roleEdge" viewBox="0 0 60 40" aria-hidden="true" focusable="false" fill="#1C1C24" stroke-linecap="round" stroke-linejoin="round">
-    <path class="paperEdge" d="${rest.d}"/>
+    <path class="paperEdge" d="${rest.d}"/><path class="paperRim" d="${rest.rim}"/>
     <g class="hatPose" style="transform:${rest.hat}"><g class="edgeTrim">${architecture?'':edgeArt[role]}</g></g>
     <g class="framePose" style="transform:${rest.frames}">${glasses}${plainEyes}</g>
   </svg>`
@@ -295,6 +304,17 @@ function greetSpecialist(mark,role,working) {
       {transform:'translateY(-.9px) rotate(-2deg)',offset:.7},{transform:'none'}],450)
   }
 }
+// A copy that leaves the title bar also leaves the rules that colour it there.
+function keepInk(mark, copy) {
+  const filter = selector => { const part = mark.querySelector(selector); return part ? getComputedStyle(part).filter : 'none' }
+  for (const [from, to] of [['.eyelids', '.eyelids'], ['.edgeEyes', '.edgeEyes'], ['.roleEdge', '.framePose']]) {
+    const part = copy.querySelector(to)
+    if (part) part.style.filter = filter(from)
+  }
+}
+// The colour behind a title. 小栈's own title bar is transparent and shows its panel.
+const paperOf = (...nodes) => nodes.map(n => getComputedStyle(n).backgroundColor).find(c => c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') || '#fff'
+const visibleHeight = (rear, bounds) => rear ? Math.min(barHigh, $('#chatCard').getBoundingClientRect().top - bounds.top) : bounds.height
 function specialistHandoff(run, rear, head, mark, delay, foldAt) {
   const role=Number(mark.dataset.agent)
   const shell=$('#assistant'), base=shell.getBoundingClientRect(), bounds=head.getBoundingClientRect()
@@ -303,17 +323,20 @@ function specialistHandoff(run, rear, head, mark, delay, foldAt) {
   slot.className='cornerBud specialistBud '+(rear?'rearBud':'frontBud')
   slot.style.left=bounds.left-base.left-shell.clientLeft+'px'
   slot.style.top=bounds.top-base.top-shell.clientTop+'px'
-  slot.style.setProperty('--edge-paper',getComputedStyle(head).backgroundColor)
+  slot.style.setProperty('--edge-paper',paperOf(head))
+  slot.style.setProperty('--agent-color',agentColors[role])
+  const high=visibleHeight(rear,bounds)
   const amount=bounds.left<54 ? .32 : 1
-  const end=cornerPose(amount,role)
+  const end=cornerPose(amount,role,high)
   slot.style.setProperty('--face-x',end.fx+'px')
   slot.style.setProperty('--face-y',end.fy+'px')
   // Use a stable replica through transcript updates, which rebuild the titles.
   slot.innerHTML='<span class="budAnchor"><span class="budFace"></span></span>'
-  slot.firstElementChild.dataset.tilt=-30*amount
+  slot.firstElementChild.dataset.tilt=lean*amount
   const face=slot.querySelector('.budFace')
   face.dataset.agent=role
   face.append(mark.querySelector('.roleEdge').cloneNode(true))
+  keepInk(mark,face)
   shell.append(slot)
   run.corners.add(slot)
   const duration=foldAt+395-delay
@@ -321,9 +344,9 @@ function specialistHandoff(run, rear, head, mark, delay, foldAt) {
     [0,0],[270,1.055],[405,1],[560,.94],[690,1.025],[820,1],
     [foldAt-delay,1],[duration,0]
   ]
-  const frames=stops.map(([ms,t])=>({offset:ms/duration,...cornerPose(t*amount,role)}))
+  const frames=stops.map(([ms,t])=>({offset:ms/duration,...cornerPose(t*amount,role,high)}))
   for (const [selector,key,value] of [
-    ['.paperEdge','d',f=>'path("'+f.d+'")'],['.hatPose','transform',f=>f.hat],
+    ['.paperEdge','d',f=>'path("'+f.d+'")'],['.paperRim','d',f=>'path("'+f.rim+'")'],['.hatPose','transform',f=>f.hat],
     ['.framePose','transform',f=>f.frames]
   ]) {
     movePart(run,slot.querySelector(selector),frames.map(f=>({
@@ -334,12 +357,7 @@ function specialistHandoff(run, rear, head, mark, delay, foldAt) {
   return slot.querySelector('.budAnchor')
 }
 
-// The paper folds inwards. Two small tangent turns soften the ends of the
-// diagonal without distorting the rest of the chat card or its shadow at rest.
-function clippedHeader(w,h) {
-  const k = .14
-  return `path("M0 ${h*(1+k)} Q0 ${h} ${k*w} ${h*(1-k)} L${w*(1-k)} ${h*k} Q${w} 0 ${w*(1+k)} 0 H4096 V4096 H0 Z")`
-}
+// 小栈 leans out in the same way, drawn with its own plain eyes.
 function unfurl(run, rear, delay, foldAt) {
   const head = rear ? $('#agentBack') : $('#chatCard .assistantHead')
   const mark = head?.querySelector('.headerMark')
@@ -352,18 +370,17 @@ function unfurl(run, rear, delay, foldAt) {
   slot.innerHTML = '<span class="budAnchor"></span>'
   const face = mark.cloneNode(true)
   face.className = 'budFace'
+  keepInk(mark,face)
   const anchor = slot.querySelector('.budAnchor')
   anchor.append(face)
   shell.append(slot)
   run.corners.add(slot)
   const bounds = head.getBoundingClientRect(), base = shell.getBoundingClientRect()
   const icon = mark.getBoundingClientRect()
-  const surface = rear ? head : shell.classList.contains('hasStack') ? $('#chatCard') : shell
-  const h = rear ? $('#chatCard').getBoundingClientRect().top - bounds.top : bounds.height
+  const h = visibleHeight(rear,bounds)
   const scale = Math.min(1, h/46)
-  const greeting = mark.dataset.agent === '0' && (run.f.source !== 'main' || run.f.recipient) && bounds.left >= 54
-  const tilt = greeting ? -26 : -13, x = greeting ? -7 : 24
-  const y = (greeting ? 18 : rear ? 27 : 31)*scale, size = 34*scale
+  const amount = bounds.left < 54 ? .32 : 1, pose = cornerPose(amount,0,h)
+  const tilt = lean*amount, x = pose.fx, y = pose.fy, size = 34*scale
   slot.style.left = bounds.left - base.left - shell.clientLeft + 'px'
   slot.style.top = bounds.top - base.top - shell.clientTop + 'px'
   anchor.dataset.tilt = tilt
@@ -383,18 +400,11 @@ function unfurl(run, rear, delay, foldAt) {
       {[key]:initial}
     ],total,delay,'linear','both')
   }
-  let clip
-  if (greeting) {
-    // The rounded white edge leans towards the other title; gaze and mail still
-    // follow the same timeline and return to the original title marks.
-    slot.insertAdjacentHTML('afterbegin','<svg class="relayCheek" viewBox="0 0 60 40"><path/></svg>')
-    const edge=slot.querySelector('.relayCheek path')
-    edge.style.fill=getComputedStyle(head).backgroundColor
-    const shape=t=>'path("'+cornerPose(t).d+'")'
-    unfold(edge,'d',shape(0),shape(1.05),shape(1))
-  } else {
-    unfold(surface,'clipPath',clippedHeader(0,0),clippedHeader(41,31*scale),clippedHeader(39,29*scale))
-    clip = run.animations.at(-1)
+  slot.insertAdjacentHTML('afterbegin','<svg class="relayCheek" viewBox="0 0 60 40"><path class="paperEdge"/><path class="paperRim"/></svg>')
+  slot.style.setProperty('--edge-paper',rear ? paperOf(head) : paperOf(head,$('#chatCard'),shell))
+  for (const [part,key] of [['.paperEdge','d'],['.paperRim','rim']]) {
+    const shape=t=>'path("'+cornerPose(t*amount,0,h)[key]+'")'
+    unfold(slot.querySelector(part),'d',shape(0),shape(1.05),shape(1))
   }
   unfold(face,'transform',start,
     `translate(0px,-1px) rotate(${tilt-2}deg) scale(1.025)`,
@@ -402,7 +412,6 @@ function unfurl(run, rear, delay, foldAt) {
 
   // Only the assistant uses the plain, two-eye mark.
   afterBeat(run, delay+total, () => {
-    clip?.cancel()
     slot.remove()
     run.corners.delete(slot)
   })
@@ -563,9 +572,9 @@ function sendLetter(run, from, to, hue, config = {}) {
   const frames = samples.map((point,i)=>{
     const t = i/48, offset = Math.min(1,t*6,(1-t)*6)
     const tilt = (report?-1:1)*(-14+29*t)
-    const scale = (.28+.8*offset)*(compact ? .72 : 1)
+    const scale = (.4+.68*offset)*(compact ? .72 : 1)
     return {
-      opacity:Math.min(1,offset*1.6),
+      opacity:Math.min(1,offset*3.5),
       transform:`translate3d(${point.x}px,${point.y}px,0) rotate(${tilt}deg) scale(${scale})`
     }
   })
@@ -578,7 +587,7 @@ function sendLetter(run, from, to, hue, config = {}) {
     echo.className = 'letterEcho'
     echo.style.setProperty('--strength',strength+'%')
     node.append(echo)
-    movePart(run,echo,frames,duration,delay+lag,ease)
+    movePart(run,echo,frames.map((f,i)=>({...f,opacity:Math.min(1,i/16,(48-i)/16)})),duration,delay+lag,ease)
   }
   if (report) {
     const gaze = to.querySelector('.budFace .gaze')
