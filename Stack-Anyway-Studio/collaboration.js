@@ -344,12 +344,12 @@ function planPanel(f, main = false, recipient = false) {
   const summary = oldPlan(f)
     ? '参数或版本已变更，本轮结论仅供参考。'
     : f.phase === 'done' && main
-      ? f.summary
+      ? f.result ? '' : f.summary
       : ''
   return `<section class="planPanel${main ? ' onMain' : ''}${recipient ? ' onRecipient' : ''}" data-plan="${esc(f.id)}" data-progress="${f.phase}" aria-label="协作进度">
        ${relayBlock(f, recipient)}
        ${summary ? `<div class="planSummary">${esc(summary)}</div>` : ''}
-     </section>`
+     </section>${f.result && f.phase === 'done' && main ? rcLab.results.card(f.result) : ''}`
 }
 function teamEntry(m, f) {
   const main = m.assignment === 'main'

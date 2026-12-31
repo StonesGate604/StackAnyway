@@ -31,7 +31,7 @@ const powerWhy = q => /重|沉|晃/.test(q) ? 'weight' : /线|弯|断|扯|转|�
 // Battery parts in the plan on screen, read by the selection page so its total agrees.
 let powerExtra = () => null
 
-function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
+function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open, results }) {
   const CHIP = 1.05
   const wants = q => /(加|装|放|用|换).{0,4}电池|不连电脑|不插电脑|不接电脑|脱离电脑|无线使用/.test(q)
   const parts = plan => [
@@ -96,6 +96,8 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     const f = plans[m.planId] = { id: m.planId, source, bench: true, iteration: true, question: q.slice(0, atMost(160)), report: m.a,
       start: Date.now(), rev: S.rev, sec: S.sec, pin: S.pin, wall: S.wall, phase: 'reply', count: 0, tasks,
       summary: '四项都改好了。点左上角切换界面，可以逐个查看，成本在整机的「选型」里。满意再应用。' }
+    f.result = { id: m.at, plan, title: `加电池 · 放在${powerPlans[plan].name}`, note: '点左上角切换界面，可以逐个查看。成本在整机的「选型」里。' }
+    if (old && !old.saved) results().settle(old.f?.result, 'replaced')
     Object.assign(u, { file: 'Config.h', line: 5, end: 5 })
     const fix = plan === 'clip' && old ? { q, what: '电池从头部移到背夹' + (why === 'wire' ? '，电池线不再穿过转轴' : why === 'weight' ? '，转动的部分不再变重' : '') + '。结构、电路、固件和用料一起重算。' } : null
     u.power = track({ m, f, plan, rule, fix, compare: innerWidth > 1250, before: false, draft: (old?.draft || 0) + 1,
@@ -260,6 +262,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
     if (k === 'pwapply') {
       const moved = S.power && j.fix
       store({ plan: j.plan, quotes: j.quotes, rule: j.rule })
+      results().settle(j.f?.result, 'applied')
       S.reason = moved ? j.fix.what : `加电池，不连电脑也能收到提醒。${powerPlans[j.plan].mAh} mAh 电池放在${powerPlans[j.plan].name}，同步修改结构、电路、固件和用料。`
       credit(moved ? { text: j.fix.q } : null)
       // The correction is kept as its own line, in the person's words.
@@ -283,6 +286,7 @@ function createPowerJob({ ui, cmd, icon, glyphs, paint, base, screen, open }) {
         store({ plan: j.plan, quotes: j.quotes, rule: j.rule })
         save()
       }
+      if (k === 'pwdiscard') results().settle(j.f?.result, 'dropped')
       u.power = null
     }
     paint()
