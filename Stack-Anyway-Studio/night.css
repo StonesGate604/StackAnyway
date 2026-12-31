@@ -26,8 +26,9 @@ body[data-theme='dark'] {
 }
 @media (min-width: 901px) {
   body[data-theme='dark'] {
-    /* 白板: a step lighter than the page header, so its tab still reads as in front. */
-    &[data-phase='canvas'] { --phase-bg: #222328; --phase-dot: #45474f; --phase-surface: #2f3037; --phase-border: #ffffff1f }
+    /* 白板: the same dark canvas as 整机 and 结构, a clear step below the chat. The tabs behind
+       stay close to the page header, so the open one still reads as in front. */
+    &[data-phase='canvas'] { --phase-bg: #131417; --phase-dot: #3a3c44; --phase-surface: #2f3037; --phase-border: #ffffff1f; & header #phases { --back: #1a1b1e } }
     & #board :is(#ideaHead, #guideBar:not([hidden])) { box-shadow: 0 6px 18px #0000004d }
     /* 交付 */
     & .hoPage .hoRow { --high: #f1f1f5; --soft: #ffffff17; --low: #b9bbc6; color: #f1f1f5 }
