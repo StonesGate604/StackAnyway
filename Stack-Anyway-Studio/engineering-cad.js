@@ -798,19 +798,6 @@ window.mountEngineeringCad = (host, u, select, mark, edits, savedPower = () => n
     return { id, span:box.getSize(new T.Vector3()).length()*.52, xyz:local.multiplyScalar(10).toArray(), base:edits()[id]||[0,0,0] }
   }
   dispose.refresh = refresh
-  // A small picture of what is in the middle of the canvas, once the camera is still.
-  dispose.picture = () => {
-    if (flight || !canvas.width || !canvas.height) return ''
-    const out = document.createElement('canvas')
-    out.width = 252
-    out.height = 198
-    const ctx = out.getContext('2d'), high = Math.min(canvas.height, canvas.width * 198 / 252), wide = high * 252 / 198
-    ctx.fillStyle = getComputedStyle(host).getPropertyValue('--rail')
-    ctx.fillRect(0, 0, 252, 198)
-    draw()
-    ctx.drawImage(canvas, (canvas.width - wide) / 2, (canvas.height - high) / 2, wide, high, 0, 0, 252, 198)
-    return out.toDataURL('image/webp', 0.86)
-  }
   // One frame of a rehearsal. The camera and the framing stay where they are.
   dispose.act = () => { placeParts(edits()); draw() }
   return dispose

@@ -1,6 +1,6 @@
-// What a colleague hands back: one card with a picture, the change and where it stands.
+// What a colleague hands back: one card with the change and where it stands.
 // Green is kept for changes that are in the draft. Until then the card says it is waiting.
-function createResults({ ui, cmd, shot, open, repaint }) {
+function createResults({ ui, cmd, open, repaint }) {
   const all = () => [...Object.values(agentRooms).flatMap(room => room?.messages || []).map(m => m.result), ...Object.values(plans).map(f => f.result)].filter(Boolean)
   const find = id => all().find(r => r.id === id)
   const waiting = r => r.plan ? ui().power?.f?.result?.id === r.id : ui().review?.id === r.id
@@ -12,7 +12,7 @@ function createResults({ ui, cmd, shot, open, repaint }) {
   function inner(r) {
     const now = status(r)
     const act = now === 'waiting' ? cmd('resultshow:' + r.id, '看前后对比' + I('ArrowRight', 14)) : now !== 'done' && same(r) ? cmd('resultopen:' + r.id, '重新预览' + I('ArrowRight', 14)) : ''
-    return `<span class="resultPic">${r.pic ? `<img src="${esc(r.pic)}" alt="">` : I('Box', 22)}${now === 'done' ? `<i>${I('Check', 12)}</i>` : ''}</span><div><b>${esc(r.title)}</b><small role="status">${words[now]}</small>${act}</div>`
+    return `<b>${esc(r.title)}</b><small role="status">${now === 'done' ? I('Check', 14) : ''}${words[now]}</small>${act}`
   }
   const card = r => `<section class="resultCard" data-result="${r.id}" data-state="${status(r)}" aria-label="修改结果">${inner(r)}</section>${r.note ? `<p class="resultNote">${esc(r.note)}</p>` : ''}`
   // Cards change in place, so the conversation does not scroll.
@@ -20,21 +20,12 @@ function createResults({ ui, cmd, shot, open, repaint }) {
     for (const el of thread.querySelectorAll('.resultCard')) {
       const r = find(+el.dataset.result)
       if (!r) continue
-      const now = status(r), key = now + !!r.pic + same(r)
+      const now = status(r), key = now + same(r)
       if (el.dataset.key === key) continue
       el.dataset.key = key
       el.dataset.state = now
       el.innerHTML = inner(r)
     }
-  }
-  // The picture is taken from the model once the camera has settled on the change.
-  function picture(r, tries = 12) {
-    const project = pid
-    setTimeout(() => {
-      if (pid !== project || r.pic || !waiting(r)) return
-      const pic = (r.plan ? ui().power : ui()).before ? '' : shot()
-      if (pic) { r.pic = pic; sync(); save() } else if (tries) picture(r, tries - 1)
-    }, 500)
   }
   function settle(r, state) {
     if (!r) return
@@ -65,5 +56,5 @@ function createResults({ ui, cmd, shot, open, repaint }) {
     sync()
     return true
   }
-  return { card, sync, picture, settle, find, command, stop: () => clearTimeout(timer) }
+  return { card, sync, settle, find, command, stop: () => clearTimeout(timer) }
 }

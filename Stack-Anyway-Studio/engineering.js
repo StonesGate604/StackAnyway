@@ -665,7 +665,7 @@ const rcLab = (() => {
     repaintFrame()
     bindTools(ui())
   }
-  const results = createResults({ ui, cmd, shot: () => cadActive() && disposeView.picture?.() || '', repaint: () => { if (active()) repaint() },
+  const results = createResults({ ui, cmd, repaint: () => { if (active()) repaint() },
     open(r, again) {
       if (r.plan) return
       if (screens.current() !== 'structure') show('structure')
@@ -675,7 +675,6 @@ const rcLab = (() => {
       aim(u, patch)
       Object.assign(u, { review: patch, before: false })
       repaint()
-      results.picture(r)
     } })
   addEventListener('workbench-ask', (e) => { if (active()) ask(e.detail) })
   const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
@@ -1253,11 +1252,7 @@ const rcLab = (() => {
     // The person looked elsewhere meanwhile. The answer waits in the engineer's panel.
     ;(agentRooms.structure ||= emptyRoom()).messages.push({ ...m, from: 0, name: roles[4], speaker: 4 })
     u.waiting = null
-    if (patch.edits && patch.focus) {
-      Object.assign(u, { review: patch, before: false, region: null })
-      const r = results.find(patch.id)
-      if (r) results.picture(r)
-    }
+    if (patch.edits && patch.focus) Object.assign(u, { review: patch, before: false, region: null })
     if (active()) repaint()
   }
   const pill = i => cmd('idea:' + benchIdeas.indexOf(i), i.screen ? i.q : i.q.replace(/[？?]$/, ''), 'ideaChip')
@@ -1319,8 +1314,7 @@ const rcLab = (() => {
         u.review = patch
         u.before = false
         u.region = null
-        const r = results.find(patch.id)
-        if (r) results.picture(r)
+        results.sync()
       }
       if ($('.elCad') && disposeView.refresh) repaintCad()
     }
@@ -1522,7 +1516,6 @@ const rcLab = (() => {
     // Late or in the background: whatever is missing is added at once.
     else if (f.phase === 'work') { if (growth) { growth = null; stopHandoff() } growAll(f) }
     if (f.phase === 'review' || f.phase === 'report') return
-    if (f.phase === 'done' && f.result) results.picture(f.result)
     if (eng === 3) repaintCad()
     else repaint()
   }
