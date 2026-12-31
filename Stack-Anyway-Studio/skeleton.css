@@ -47,3 +47,15 @@ body[data-phase='canvas'] { --frame: var(--phase-bg); & header #phases { --sheet
 
 /* The published page fetches the 3D model after the first screen. */
 .modelWait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 14px; color: #5d636e }
+
+/* Light canvas: a clear step below the white chat, as in the dark theme (places.css and
+   night.css). The page header goes one step further down, so the open tab, which has the
+   canvas's colour, still stands out from it. */
+@media (min-width: 901px) {
+  body[data-theme='light'][data-phase] {
+    & :where(#root) > header { background: #dfe2e8 }
+    & header #phases { --back: #d3d7de }
+    &[data-phase='canvas'] { --phase-bg: #eef0f3; --phase-dot: #cbd0d8; --board: #eef0f3 }
+    &[data-phase='engine']:has(.wbMain > .cadWorkspace) { --canvas: #eef0f3 }
+  }
+}
