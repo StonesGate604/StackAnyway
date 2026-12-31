@@ -610,7 +610,7 @@ const rcLab = (() => {
     return costBook
   }
   let costOf = null
-  const powerJob = createPowerJob({ ui, cmd, icon, paint: () => eng === 3 ? repaintCad() : repaint(), base: () => costs().amount(), screen: () => screens.current(),
+  const powerJob = createPowerJob({ results: () => results, ui, cmd, icon, paint: () => eng === 3 ? repaintCad() : repaint(), base: () => costs().amount(), screen: () => screens.current(),
     glyphs: { send: cadGlyph('M12 20V4M5 11l7-7 7 7') } })
   // The panel edits the native 6 × 6 frame, after the firmware's own scaling.
   function eyeFrame(face = 0) {
@@ -665,6 +665,17 @@ const rcLab = (() => {
     repaintFrame()
     bindTools(ui())
   }
+  const results = createResults({ ui, cmd, repaint: () => { if (active()) repaint() },
+    open(r, again) {
+      if (r.plan) return
+      if (screens.current() !== 'structure') show('structure')
+      if (!again) return
+      const u = ui(), patch = { ...structuredClone(r), focus: null }
+      Object.assign(u, { region: null, drawing: false, measure: false, points: [] })
+      aim(u, patch)
+      Object.assign(u, { review: patch, before: false })
+      repaint()
+    } })
   addEventListener('workbench-ask', (e) => { if (active()) ask(e.detail) })
   const boreSize = (edits) => (6.6 + (edits?.bore || 0)).toFixed(2)
   const buildSteps = [
@@ -1126,7 +1137,9 @@ const rcLab = (() => {
     postTurn(m)
     return true
   }
-  const shapeReply = patch => patch.a || '预览在模型上了。' + patch.title + '。' + patch.note + '可以切换修改前后对比，确认后再应用到草稿。'
+  const shapeReply = patch => patch.a || '改好了，等你确认。' + patch.title + '。' + patch.note
+  // The card beside the answer. Without a change to show, the answer stays plain text.
+  const shapeResult = patch => patch.edits && { id: patch.id = Date.now(), part: patch.part, aperture: patch.aperture, title: patch.title, note: patch.note, edits: patch.edits, base: patch.base }
   function askCad(q) {
     if (!active()) return false
     const told = eng === 1 && boardWork.heard(q)
@@ -1173,6 +1186,7 @@ const rcLab = (() => {
       hit = r.hits.find((h) => h.id === target)
     const patch = cadChange(q, target)
     patch.base = JSON.stringify(S.cadEdits)
+    patch.part = target
     const { span, tw, th, ox, oy } = r
     patch.overview = { tw, th, ox, oy }
     patch.focus = patch.aperture
@@ -1195,9 +1209,10 @@ const rcLab = (() => {
   // the answer appears in 结构.
   function giveShape(u, mark, reply, patch, pos) {
     const own = getRole() === 4, fresh = !screens.places().includes('structure'), sent = mark.area ? '你圈的位置和任务卡都转过去了。' : '任务卡转过去了。'
-    const m = { ...mark, at: Date.now(), a: own ? reply : `「${pos}」的结构归结构工程师管。\n` + (fresh ? '生成了「结构」界面，' : '') + sent }
+    const result = shapeResult(patch) || undefined
+    const m = { ...mark, at: Date.now(), result: own ? result : undefined, a: own ? reply : `「${pos}」的结构归结构工程师管。\n` + (fresh ? '生成了「结构」界面，' : '') + sent }
     u.waiting = { m, patch, hand: !own }
-    if (!own) u.joining = { m, key: 'structure', mark: { ...mark, a: reply, task: taskBrief('shape', mark.q, { shape: { pos, title: patch.title } }) } }
+    if (!own) u.joining = { m, key: 'structure', mark: { ...mark, result, a: reply, task: taskBrief('shape', mark.q, { shape: { pos, title: patch.title } }) } }
     if (cadActive()) repaintCad()
     postTurn(m)
     return true
@@ -1242,6 +1257,7 @@ const rcLab = (() => {
   }
   const pill = i => cmd('idea:' + benchIdeas.indexOf(i), i.screen ? i.q : i.q.replace(/[？?]$/, ''), 'ideaChip')
   function syncCad() {
+    results.sync()
     $('#bar .elCadRef')?.remove()
     if (!active()) return
     const u = ui()
@@ -1298,6 +1314,7 @@ const rcLab = (() => {
         u.review = patch
         u.before = false
         u.region = null
+        results.sync()
       }
       if ($('.elCad') && disposeView.refresh) repaintCad()
     }
@@ -1718,6 +1735,7 @@ const rcLab = (() => {
       $(k === 'menu' ? '.wbMenu' : '.wbPlace')?.focus({ preventScroll: true })
       return true
     }
+    if (results.command(k, arg)) return true
     if (powerJob.command(k, arg)) return true
     if (verifier.command(k, arg)) return true
     // The tree and the editing tools need the panel's space.
@@ -1788,17 +1806,20 @@ const rcLab = (() => {
           repaintCad()
           return true
         case 'discard':
+          results.settle(results.find(u.review?.id), 'dropped')
           u.review = null
           u.before = false
           assembly.locate(u, 0)
           repaint()
+          save()
           return true
         case 'apply': {
           if (!u.review) return true
-          const { edits, title } = u.review
+          const { edits, title, id } = u.review
           remember()
           invalidate()
           S.cadEdits = edits
+          results.settle(results.find(id), 'applied')
           S.reason = '结构修改 · ' + title
           credit()
           u.review = null
@@ -2024,6 +2045,7 @@ const rcLab = (() => {
     workbenchReply,
     syncCad,
     onPlan,
+    results,
     greeting,
     screen: () => active() ? screens.current() : '',
     role: () => active() ? screens.role() : 0,
